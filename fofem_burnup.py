@@ -3,6 +3,7 @@ from fofem_globdefines import *
 from fofem_utils import *
 from fofem_es_calc import *
 from fofem_duff import*
+from fofem_hsf import*
 
 #Run Burnup
 
@@ -735,7 +736,7 @@ def DuffBurn(wdf, dfm, f_DufConPerCent):
     else:
         ad_Duf_CPTS = (ff*wdf)/tdf 
 
-    return ad_Duf_CPTS #duff consumed per timestep
+    return ad_Duf_CPTS, tdf, dfi #duff consumed per timestep
 
 '''
 NAME: OvLaps
@@ -1124,8 +1125,10 @@ Desc: Run burnup.
        2 - burnup can't ignite
        0 - Error, the message is in the object
 '''
-def brn_run():
-    d_HerShr = f_ConHerb + f_ConShrb #total herb shrub load
+def brn_run(f_DufConPerCent, d_ConHerb, d_ConShrb, d_ConBraFol, d_ConWooLit):
+    nruns = 0
+    
+    d_HerShr = d_ConHerb + d_ConShrb #total herb shrub load
     
     if ntimes == 0 or number == 0:
         print('ntimes = 0 or number = 0')
@@ -1136,30 +1139,30 @@ def brn_run():
     
     #Consume duff
     f_DufConPerCent = duff_manager(duff_load, depth, dfm, cover_group, region) #percent duff consumed
-    DuffBurn(wdf, dfm, f_DufConPerCent, d_Duf_Sec)
-    d_Duf_Tot = d_Duf_Sec * d_tdf
     
-    SetComponents(1, f, 0, con_amount)
+    d_tdf, ad_Duf_CPTS = DuffBurn(wdf, dfm, f_DufConPerCent)
+    d_Duf_Tot = ad_Duf_CPTS * d_tdf
+
     
     #do the first time step (60 seconds)
-    i = Start(d_Time, now, nruns, d_ConWooLit)
+    i = start(d_Time, now, nruns, d_ConWooLit)
     if i != 0:
         ret = 2
     
     fi = FireIntensity()
-    d_DuffCon = Duff_CPTS(d_Duf_Tot, d_Duf_Sec, 60)
+    d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 60)
     
     HSBI_FirstMinute(d_HerShr, fi, d_HSt, d_HSfi)
     
-    d_FBfi = BRN_Intensity(f_COnBraFol, 60)
+    d_FBfi = BRN_Intensity(d_ConBraFol, 60)
     
     d = tpa_to_kisq(d_HSt)
-    d = d + tpa_to_kisq(f_ConBraFol) 
+    d = d + tpa_to_kisq(d_ConBraFol) 
     
     d_1FI = fi + d_HSfi
     
     #calculate consumption 
-    consumption_calc(con_amount:consumption_t, d_ConWooLit, d_DuffCon, d_HSFB, d_Time, f_FireInt) 
+    consumption_calc(con_amount, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi) 
 
     fi = fi + d_HSfi + d_FBfi #fire intensity for all fuels
         
@@ -1190,10 +1193,10 @@ def brn_run():
         d_HSkg = tpa_to_kisq(d_HSt) #herb shrub to kilograms
         fi  = fi + d_HSfi #fire intensity wood litter herb shrub
         
-        d_DuffCon = Duff_CPTS(d_Duf_Tot, d_Duf_Sec, 15) #duff that burns this time step
+        d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 15) #duff that burns this time step
         
     #calculate consumption
-    consumption_calc(con_amount:consumption_t, d_ConWooLit, d_DuffCon, d_HSFB, d_Time, f_FireInt) 
+    consumption_calc(con_amount, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi) 
 
     #save outputs
     burnedup['fi'] = fi    
@@ -1204,11 +1207,10 @@ def brn_run():
     if fi <= fimin: #minimum fire intensity needed to maintain burning
         if d_Duf_Tot != 0:
             continue
-        break
     
         
     compdump()
-    return i_ret
+    return
         
                   
 

@@ -39,6 +39,7 @@ ch2o = 4186.0
 tpdry = 253.0
 
 gf_CriInt = 15 #fire intensity that decides smoldering vs flaming 
+fimin = 0.1
 
 #duff load limits
 e_DufMin = 0.1                 #min duff load limit (tons per acre)

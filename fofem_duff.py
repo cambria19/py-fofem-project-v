@@ -332,12 +332,12 @@ def duff_manager(duff_load, depth, dfm, cover_group, region):
     if duff_load > 0:
         if cover_group == "piles":                      #calculate percent consumed for outlier cover_groups
             #piles always consume 10%
-            f_DufConPerCent = 10
-            return f_DufConPerCent 
+            return 10
+           
         elif cover_group == "shrub_chaparral":
             #always 100% consumption in chaparall
-            f_DufConPerCent = 100
-            return f_DufConPerCent
+            return 100
+            
         else:                                           #calculate percent consumed for regions
             if region == 'pacific_west' or region == 'interior_west':
                 f_DufConPerCent = duff_default(dfm)
