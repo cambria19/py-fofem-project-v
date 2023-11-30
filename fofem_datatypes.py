@@ -1,8 +1,97 @@
 #define NamedTuple to hold consumption per time step data 
 #my version of cpp Emmision Structure (ES_)
-from collections import namedtuple
+from enum import Enum
 
-class consumption_t:
+class e_CoverGroup(Enum):
+    #cover groups
+    SageBrush           = "SB"
+    ShrubGroup          = "SG"
+    ShrubGroupChaparral = "SGC"  
+    Pocosin             = "PC"
+    Ponderosa           = "PN"
+    WhiPinHem           = "WPH"
+    RedJacPin           = "RJP"
+    BalBRWSpr           = "BBS"
+    PinFlaWoo           = "PFL"
+    
+class e_Season(Enum):
+    #seasons
+    e_Winter  = "Winter"
+    e_Spring  = "Spring"
+    e_Summer  = "Summer"
+    e_Fall    = "Fall" 
+    
+class e_Regions(Enum):
+    #regions
+    e_SouthEast    = "SouthEast"
+    e_InteriorWest = "InteriorWest"
+    e_PacificWest  = "PacificWest"
+    e_NorthEast    = "NorthEast" 
+    
+class e_FuelCats(Enum):
+    #fuel catagories
+    e_Natural  = "Natural"
+    e_Piles    = "Piles"
+    e_Slash    = "Slash"
+    
+
+
+class FuelloadInput:
+    def __init__(self):
+        #fuel load inputs for burnup from the FCCS fuelbed
+        self.f_Lit = 0                          # Litter                                    
+        self.f_DW1                          # 1 Hr, 0->1/4 inch                         
+        self.f_DW10                         # 10 Hr, 1/4 -> 1 inch                      
+        self.f_DW100                        # 100 Hr, 1 -> 3 inch  
+                             
+        self.f_Snd_DW3                      # Large Wood Sound 1000 Hr        
+        self.f_Snd_DW6                      # 3,6,9 & 20+ size classes  
+        self.f_Snd_DW3                     
+        self.f_Snd_DW6        
+        self.f_Rot_DW3                      # Large Wood Rotten 1000 Hr       
+        self.f_Rot_DW6
+        self.f_Rot_DW9
+        self.f_Rot_DW20   
+        #fuel load inputs for non burnup calc
+        self.f_CroFol                       # Crown Foliage Load                             
+        self.f_CroBra                       # Crown Branch Load                              
+        self.f_Pc_CroBrn                    # Percent of Crown that burns 0 -> 100 whole num 
+        self.f_Herb                         # Herb Load                                      
+        self.f_Shrub                        # Shrub Load    
+        #these fields are populated by HSF_Mng
+        self.f_HSFCon                       #Herb,Shrub,Foliage,Branch consumed
+        self.f_PerDufCon
+        
+    def set_f_Lit(self, value):
+        #check of value is valid and if so set as self.f_Lit, otherwise print error code
+        
+        #do this for all
+        
+class SimParams:
+    def __init__(self):
+        
+        self.l_MAX_TIMES;                   # maximum number iterations burnup does, default 3000   
+        self.f_INTENSITY;                   # intensity of the igniting surface fire, kW/m2 sq m, 40.0 -> 1.0e5, burnup vars
+        self.f_IG_TIME;                     # residence time of the ignition surface fire, secon               
+                                            # default = 60.0, fofem's burnup input file uses 30.0                 
+                                            # burnup var = ti,   limits 10.0 -> 200.0            
+        self.f_WINDSPEED;                   # windspeed at top of fuelbed meters/second                   
+                                            # burnup var = u, default 0, limits 0.0 -> 5.0
+        self.f_DEPTH;                       # fuel depth, meters,                                        
+                                            # burnup var = d, defualt 0.3, limits 0.1 -> 5
+        self.f_AMBIENT_TEMP;                # ambient air temperature, degrees Celcus                      
+                                            # burnup var = tamb, default 21.0  was --> 27,                
+                                            # if ( tamb-273 < tam1 || tamb-273 > tam2)                   
+                                            # const double tam1 = -40.0,  tam2 = 40.0; 
+        self.f_R0;                          # fire environment minumum dimension paramter                  
+                                            # default 1.83                              
+        self.f_DR;                          # fire environment increment temp parameter                      
+                                            # default 0.40                              
+        self.f_TIMESTEP;                    # time step for integration of burning rates.                 
+                                            # TIMESTEP * MAX_TIMES gives max simulation p
+                                            
+
+class Consumption:
     def __init__(self):
         self.timestep = 0 
         self.dN_count = 0

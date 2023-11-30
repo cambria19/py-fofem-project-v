@@ -1,3 +1,5 @@
+
+
 MAXNO = 20 #Max number of fuel loadings allowed
 MAXTYPES = 3
 MAXKL = (MAXNO * ( MAXNO + 1 ) / 2 + MAXNO )

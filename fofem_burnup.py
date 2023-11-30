@@ -224,7 +224,7 @@ def func(h, theta):
     c = 0.1282064
     return h*(b-h*(c-h))-(1.0-theta)/a
 
-def Get_cons(d_old, d_new):
+def Get_Cons(d_old, d_new):
     return(d_old - d_new)
 
 '''
@@ -388,6 +388,13 @@ def start(dt, now):
     ncalls = 0
     return 0
 
+start_test1 = start(0, 0) 
+start_test1 = start(15, 0) 
+start_test1 = start(15, 60) 
+
+print(start_test1)
+print(start_test1)
+print(start_test1)
 '''
 // subroutine STEP( dt , MXSTEP , now , maxno , number , wo , alfa ,
 //   +                 dendry , fmois , cheat , condry , diam , tpig ,
@@ -577,7 +584,7 @@ def Step(dt, tin, fid, ncalls, ad_Con):
                 ddt = min(dt, (tout[kl] - tnow))
                 wodot[kl] = (WOO[kl] - wnext) / ddt
                 diam[kl] = dnext
-                *ad_Con += Get_Cons(WOO[kl], wnext)
+                ad_Con += Get_Cons(WOO[kl], wnext)
                 WOO[kl] = wnext
                 continue
             
@@ -627,7 +634,7 @@ def Step(dt, tin, fid, ncalls, ad_Con):
             #heat input and driving temperature difference , predict drying start
             if tnow < dryt:
                 factor = fmois[k- 1] * dendry[k - 1]
-               conwet = condry[k - 1] + 4.27e-04 * factor
+                conwet = condry[k - 1] + 4.27e-04 * factor
             if l == 0:
                    r = r0
                    gi = fi + fid
@@ -1195,18 +1202,18 @@ def brn_run(f_DufConPerCent, d_ConHerb, d_ConShrb, d_ConBraFol, d_ConWooLit):
         
         d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 15) #duff that burns this time step
         
-    #calculate consumption
-    consumption_calc(con_amount, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi) 
+        #calculate consumption
+        consumption_calc(con_amount, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi) 
 
-    #save outputs
-    burnedup['fi'] = fi    
-    burnedup['timestep'] = d_Time    
-    burnedup['FlameCon'] = con_amount.dN_FlaCon
-    burnedup['SmolderCon'] = con_amount.dN_SmoCon
-        
-    if fi <= fimin: #minimum fire intensity needed to maintain burning
-        if d_Duf_Tot != 0:
-            continue
+        #save outputs
+        burnedup['fi'] = fi    
+        burnedup['timestep'] = d_Time    
+        burnedup['FlameCon'] = con_amount.dN_FlaCon
+        burnedup['SmolderCon'] = con_amount.dN_SmoCon
+            
+        if fi <= fimin: #minimum fire intensity needed to maintain burning
+            if d_Duf_Tot != 0:
+                break
     
         
     compdump()

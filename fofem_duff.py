@@ -1,32 +1,4 @@
-from fofem_datatypes import *
-from fofem_globdefines import *
-from fofem_utils import *
 
-#import fuelbed data
-FCCS_FILE = "/Users/jessica/Documents/SJSU/Work/fofem code/fofem fccs inputs.csv"
-fof_fccs = pd.read_csv(FCCS_FILE)
-
-#covergroup code dictionary
-cover_group_dict = {
-    'GG' : 'grass', 
-    'SG' : 'shrub',
-    'SCG' : 'shrub_chaparral',
-    'PN' : 'ponderosa',
-    'PC' : 'pocosin',
-    'BBS' : 'balsom_black_red_white_spruce',
-    'RJP' : 'red_jack_pine',
-    'WPH' : 'white_pine_hemlock',
-    'PPL' : 'pine_flatwoods',
-    '' : 'no_covergroup'
-}
-
-fuelbed_id = fof_fccs['Fuelbed']
-duff_load = fof_fccs['Duff']
-depth = fof_fccs['Depth']
-litter = fof_fccs['Litter'] 
-woody_1h = fof_fccs['1Hr']
-woody_10h = fof_fccs['10Hr']
-cover_group = fof_fccs['CTG'].map(cover_group_dict).fillna(fof_fccs['CTG']) #remap cover group codes with names, preserve empty covergroups
 
 """!!!!!!!USER INPUTS!!!!!!!"""
 dfm = 0.1  #this will come from real data eventually
