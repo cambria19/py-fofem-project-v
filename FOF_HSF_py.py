@@ -9,6 +9,7 @@ import numpy as np
 import math 
 import pandas as pd
 from copy import deepcopy
+from fofem_duff import*
 
 
 # In[2]:
@@ -106,7 +107,7 @@ def process_equation(a_CI, af_Con, af_Post, af_Percent, i_Equ):
     else:
         af_Con = af_Post = af_Percent = 0
 
-    return i_Equ  # Equation used
+    return i_Equ, af_Post, af_Percent  # Equation used
 
 
 # In[5]:
@@ -239,7 +240,7 @@ def CON(a_CI, af_Con, af_Post, af_Percent):
     else:
         af_Con = af_Post = af_Percent = 0
 
-    return i_Equ
+    return i_Equ, af_Post, af_Percent
 
 
 # In[9]:
@@ -249,7 +250,7 @@ def CON(a_CI, af_Con, af_Post, af_Percent):
 def Herb_Eq222(f_Lit, f_Herb, ai_Equ):
     f = -0.059 + (0.004 * f_Lit) + (0.917 * f_Herb)
     ai_Equ = 222
-    return f
+    return f, ai_Equ
 
 
 # In[10]:
@@ -259,7 +260,7 @@ def Herb_Eq222(f_Lit, f_Herb, ai_Equ):
 def Herb_Eq221(f_Herb, ai_Equ):
     f = f_Herb * 0.9
     ai_Equ =221
-    return f
+    return f, ai_Equ
 
 
 # In[11]:
@@ -268,7 +269,7 @@ def Herb_Eq221(f_Herb, ai_Equ):
 #Herb_Eq22
 def Herb_Eq22(f_Herb, ai_Equ):
     ai_Equ =22
-    return f_Herb #/* 100 percent */
+    return f_Herb, ai_Equ #/* 100 percent */
 
 
 # In[12]:
@@ -296,7 +297,7 @@ def BUE_Herb(a_CI, af_Con, ai_Equ, cr_ErrMes):
         cr_ErrMes += "    Valid Numbers: 22, 221, 222, 223"
         return 0
 
-    return 1
+    return 1, af_Con
 
 
 # In[13]:
@@ -316,7 +317,7 @@ def HerbConsumed(a_CI, ai_Eq):
     
     if f < 0:
         f = 0
-    return f
+    return f, ai_Eq
 
 
 # In[14]:
@@ -327,7 +328,7 @@ def HerbConsumed(a_CI, ai_Eq):
 #to short circut Burnup. 
 def LitterSouthEast(f_Litter, ai_Equ):
     ai_Equ = 998;
-    return f_Litter * 0.8
+    return f_Litter * 0.8, ai_Equ
 
 
 # In[15]:
@@ -353,7 +354,7 @@ def Calc_CrownBranch(a_CI, af_Con, af_Post, af_Percent):
         af_Con = af_Post = af_Percent = 0
 
     return 38  # Equ 38 for all
-
+    return af_Post, af_Percent
 
 # In[16]:
 
@@ -374,7 +375,7 @@ def Calc_CrownFoliage(a_CI, af_Con, af_Post, af_Percent):
     af_Percent = a_CI.f_Pc_CroBrn  # percent
 
     return 37  # Equ 37 for all
-
+    return af_Post, af_Percent
 
 # In[17]:
 
@@ -432,7 +433,7 @@ def PFW_Litter_Eq997(load, moist, ai_EqNum):
 
     ai_EqNum = 997
 
-    return g
+    return g, ai_EqNum
 
 
 # In[19]:
@@ -456,7 +457,7 @@ def PFW_Herb_Eq223(Lh, ai_EqNum):
 
     Ch = Lh * 0.9944
 
-    return Ch
+    return Ch, ai_EqNum
 
 
 # In[20]:
@@ -478,7 +479,7 @@ def Mega_To_Ton(M):
 # In[21]:
 
 
-class SampleData:
+class Conditions:
     def __init__(self, f_Lit=0.0, f_Duff=0.0, f_DW10=0.0, f_DW1=0.0, f_MoistDuff=0.0, f_Shrub=0.0, cr_Region=" ", f_Herb=0.0, cr_BatchEqu=" ", ai_Eq=0.0, af_Con=0.0, af_Post=0.0, af_Percent=0.0, i_EqHerb=0.0, ai_Equ=0.0, i_Equ=0.0, i_EqShrub=0.0,f_Litter=0.0,f_Pc_CroBrn=0.0, f_CroBra=0.0,f_CroFol=0.0):
         self.f_Lit = f_Lit
         self.f_Duff = f_Duff
@@ -557,7 +558,7 @@ def Calc_Shrub(a_CI):
     else:
         i_Equ = 23
     af_Con = Shrub_Equ(a_CI, i_Equ)
-    return i_Equ
+    return i_Equ, af_Con
 # Test your function with sample data
 #Test 1
 sample_data = {
@@ -646,15 +647,15 @@ def Shrub_Equ(a_CI, i_Equ):
     return -1
 ##Shrub_Equ Test
 #Test 1
-test_ShrubEqu1 = SampleData(f_Shrub=0.80)
+test_ShrubEqu1 = Conditions(f_Shrub=0.80)
 result = Shrub_Equ(test_ShrubEqu1, 23)
 print("Result_ShrubEq1:",result)
 #Test 2
-test_ShrubEqu2 = SampleData(f_Shrub=0.30)
+test_ShrubEqu2 = Conditions(f_Shrub=0.30)
 result = Shrub_Equ(test_ShrubEqu2, 231)
 print("Result_ShrubEq2:",result)
 #Test 3
-test_ShrubEqu3 = SampleData(f_Shrub=1.0)
+test_ShrubEqu3 = Conditions(f_Shrub=1.0)
 result = Shrub_Equ(test_ShrubEqu3, 233)
 print("Result_ShrubEq3:",result)
 
@@ -664,21 +665,21 @@ print("Result_ShrubEq3:",result)
 
 #Equation_234 Test
 #Test 1
-test_Eq234 = SampleData(f_Lit=0.9, f_Duff=0.8, f_DW10=0.45, f_DW1=0.75, f_MoistDuff=0.65, f_Shrub=0.8)
+test_Eq234 = Conditions(f_Lit=0.9, f_Duff=0.8, f_DW10=0.45, f_DW1=0.75, f_MoistDuff=0.65, f_Shrub=0.8)
 result = Equ_234_Per(test_Eq234)
 print("Result_Eq234:", result)
 #Test 2
-test_Eq2342 = SampleData(f_Lit=0.7, f_Duff=0.7, f_DW10=0.90, f_DW1=0.8, f_MoistDuff=0.6, f_Shrub=0.5)
+test_Eq2342 = Conditions(f_Lit=0.7, f_Duff=0.7, f_DW10=0.90, f_DW1=0.8, f_MoistDuff=0.6, f_Shrub=0.5)
 result = Equ_234_Per(test_Eq2342)
 print("Result_Eq234_2:", result)
 
 #Equation_16 Test
 #Test 1
-test_Eq16 = SampleData(f_Lit=0.7, f_Duff=0.9, f_DW10=0.8, f_DW1=0.9, f_MoistDuff=0.77)
+test_Eq16 = Conditions(f_Lit=0.7, f_Duff=0.9, f_DW10=0.8, f_DW1=0.9, f_MoistDuff=0.77)
 result = Equation_16(test_Eq16)
 print("Result_Eq16:", result)
 #Test 2
-test_Eq162 = SampleData(f_Lit=0.5, f_Duff=0.6, f_DW10=0.75, f_DW1=0.8, f_MoistDuff=0.9)
+test_Eq162 = Conditions(f_Lit=0.5, f_Duff=0.6, f_DW10=0.75, f_DW1=0.8, f_MoistDuff=0.9)
 result = Equation_16(test_Eq162)
 print("Result_Eq16_2:", result)
 
@@ -716,11 +717,11 @@ print("Result_Eq22_2:",test_Eq22_2)
 
 #Herb_Consumed Test
 #Test 1
-input_HerbConsumed = SampleData(cr_Region="SOUTHEAST", f_Herb=0.5)
+input_HerbConsumed = Conditions(cr_Region="SOUTHEAST", f_Herb=0.5)
 test_HerbConsumed = HerbConsumed(input_HerbConsumed, ai_Eq=22)
 print("Result_HerbConsumed:",test_HerbConsumed)
 #Test 2
-input_HerbConsumed2 = SampleData(cr_Region="SOUTHEAST", f_Herb=0.8)
+input_HerbConsumed2 = Conditions(cr_Region="SOUTHEAST", f_Herb=0.8)
 test_HerbConsumed = HerbConsumed(input_HerbConsumed2, ai_Eq=22)
 print("Result_HerbConsumed2:",test_HerbConsumed)
 
@@ -738,12 +739,12 @@ print("Result_LitterSouthEast2:",test_LitterSouthEast2)
 
 #Calc_CrownBranch Test
 #Test 1
-test_CalcCrownBranch = SampleData(f_Pc_CroBrn=0.8,f_CroBra=0.7)
+test_CalcCrownBranch = Conditions(f_Pc_CroBrn=0.8,f_CroBra=0.7)
 af_Con, af_Post, af_Percent = 0, 0, 0
 result = Calc_CrownBranch(test_CalcCrownBranch, af_Con, af_Post, af_Percent)
 print("Result_CalcCrownBranch:", result)
 #Test 2
-test_CalcCrownBranch2 = SampleData(f_Pc_CroBrn=0.45,f_CroBra=0.8)
+test_CalcCrownBranch2 = Conditions(f_Pc_CroBrn=0.45,f_CroBra=0.8)
 af_Con, af_Post, af_Percent = 0, 0, 0
 result = Calc_CrownBranch(test_CalcCrownBranch2, af_Con, af_Post, af_Percent)
 print("Result_CalcCrownBranch2:", result)
@@ -754,12 +755,12 @@ print("Result_CalcCrownBranch2:", result)
 
 #Calc_CrownFoliage
 #Test 1
-test_CalcCrownFoliage = SampleData(f_Pc_CroBrn=0.6,f_CroBra=0.5,f_CroFol=0.8)
+test_CalcCrownFoliage = Conditions(f_Pc_CroBrn=0.6,f_CroBra=0.5,f_CroFol=0.8)
 af_Con, af_Post, af_Percent = 0, 0, 0
 result = Calc_CrownFoliage(test_CalcCrownFoliage, af_Con, af_Post, af_Percent)
 print("Result_CalcCrownFoliage:", result)
 #Test 2 
-test_CalcCrownFoliage2 = SampleData(f_Pc_CroBrn=0.4,f_CroBra=0.7,f_CroFol=0.6)
+test_CalcCrownFoliage2 = Conditions(f_Pc_CroBrn=0.4,f_CroBra=0.7,f_CroFol=0.6)
 af_Con, af_Post, af_Percent = 0, 0, 0
 result = Calc_CrownFoliage(test_CalcCrownFoliage2, af_Con, af_Post, af_Percent)
 print("Result_CalcCrownFoliage2:", result)
