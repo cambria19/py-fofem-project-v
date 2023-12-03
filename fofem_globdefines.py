@@ -1,4 +1,12 @@
+#!!!!!!!USER INPUTS!!!!!!!!!!!
+#these will come from the geospatial, fuel moisture and weather data source for WRF-SFIRE
 
+dfm = 0.1  #duff fuel moisture
+fuelbed_input = '008 Western hemlock -- Douglas-fir -- western redcedar' 
+fuel_cat = "Natural" #default
+season = "Summer"    #default
+
+###############################
 
 MAXNO = 20 #Max number of fuel loadings allowed
 MAXTYPES = 3
