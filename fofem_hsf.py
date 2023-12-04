@@ -9,7 +9,6 @@ import numpy as np
 import math 
 import pandas as pd
 from copy import deepcopy
-from fofem_duff import*
 
 
 # In[2]:
@@ -260,7 +259,7 @@ def Herb_Eq222(f_Lit, f_Herb, ai_Equ):
 def Herb_Eq221(f_Herb, ai_Equ):
     f = f_Herb * 0.9
     ai_Equ =221
-    return f, ai_Equ
+    return f
 
 
 # In[11]:
@@ -327,7 +326,7 @@ def HerbConsumed(a_CI, ai_Eq):
 #It's Burnup's job to do litter so this function will get called
 #to short circut Burnup. 
 def LitterSouthEast(f_Litter, ai_Equ):
-    ai_Equ = 998
+    ai_Equ = 998;
     return f_Litter * 0.8
 
 
