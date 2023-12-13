@@ -1,4 +1,5 @@
 import fofem_duff as fd
+import fofem_es_calc as fes
 from fofem_datatypes import *
 import logging
 import math
@@ -159,7 +160,7 @@ def test_duff_se():
     duff_input = DuffCon()
     fl_input = FuelloadInput()
     
-    cg_cases = [(e_Covergroup.Pocosin, 20), (e_Covergroup.RedJacPin, 16)]
+    cg_cases = [(e_Covergroup.Pocosin, 20), (e_Covergroup.CGNone, 16)]
     
     for cg, output in cg_cases:
         fl_input.covergroup = cg
@@ -182,15 +183,24 @@ def test_duff_ne():
         
        
     
-#test that duff manager runs, final output testing not well suited to unit test framework    
+#test that duff manager runs  
 def test_duff_manager():
     params = SimParams()
     duff_input = DuffCon()
     fl_input = FuelloadInput()
     fd.duff_manager(duff_input, fl_input, params)
 
-
+#test the ES calc code runs
+def test_es_con_calc():
+    con = Consumption()
+    sigma = SigmaVals()
+    conout = ConOutput()
+    emi = Emission()
+    fes.es_calc(con, sigma, emi, conout, 16)
     
+
             
 
+test_duff_mng0 = fd.duff_manager(duff, flinput, params)                
 
+print("test_duff_mng0 = " + str(test_duff_mng0)) 

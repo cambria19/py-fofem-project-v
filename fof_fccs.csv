@@ -1,4 +1,4 @@
-#reg,reg,reg,reg,Num-Name,F,Litter,Duff,Depth,Shrub,Herb,1Hr,10Hr,100Hr,3-9S,9-20S,20+S,3-9R,9-20R,20+R,Foli,Bran,CTG, Flame EF,Duff EF, Smolder 1K EF
+#reg,reg,reg,reg,Num-Name,F,Litter,Duff,Depth,Shrub,Herb,1Hr,10Hr,100Hr,3-9S,9-20S,20+S,3-9R,9-20R,20+R,Foli,Bran,CTG,Flame EF,Duff EF,Smolder 1K EF
 P,I,N,S,000 Bare Ground,x,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,,3,8,7
 P,I,,,001 Black cottonwood -- Douglas-fir -- quaking aspen riparia,x,1.3,16,2,2.7,0.2,0.2,0.8,3.5,0.5,0.5,0,3,4,5,22.94,5.74,,3,8,7
 P,I,,,002 Western hemlock -- western redcedar -- Douglas-fir fores,x,1.46,18,3,3.76,0.16,1,2,4,2,3,6,1,3,4,16.83,4.21,WPH,3,8,7

@@ -1,49 +1,46 @@
 from fofem_datatypes import *
 from fofem_globdefines import *
 from fofem_utils import *
+import logging
+logging.basicConfig(level=logging.DEBUG)
 
-'''
-In the original version the "ES" part of the code calculates emmisions and consumption, but we just use the part that calculates consumption
-'''
-e_Snd_dendry = 513.0      # ovendry mass density, kg/cum Sound       
-e_Rot_dendry = 224.0      # ovendry mass density, kg/cum Rotten 
+
 
 #sigma input parameters used by burnup
 #sigma is Surface Area to Volume ratio (SAV)
-e_SURat_Lit = 8200
-e_SURat_DW1 = 1480
-e_SURat_DW10 = 394
-e_SURat_DW100 = 105
-e_SURat_DWk_3_6 = 39.4
-e_SURat_DWk_6_9 = 21.9
-e_SURat_DWk_9_20 = 12.7
-e_SURat_DWk_20 = 5.91 
+#e_SURat_Lit = 8200
+#e_SURat_DW1 = 1480
+#e_SURat_DW10 = 394
+#e_SURat_DW100 = 105
+#e_SURat_DWk_3_6 = 39.4
+#e_SURat_DWk_6_9 = 21.9
+#e_SURat_DWk_9_20 = 12.7
+#e_SURat_DWk_20 = 5.91 
 
 #fire intensity componant array
 #dendry is dry bulk density
 #wnoduff is woody fuels no duff
+sigma = SigmaVals()
 FIC = [
     #[e_SURat, e_dendry, term, test, wnoduff, cr_FS]
-    [e_SURat_Lit,     0,   0, 0, 0,  "" ],  
-    [e_SURat_DW1,     0,   0, 0, 0,  "" ], 
-    [e_SURat_DW10,     0,   0, 0, 0,  "" ],  
-    [e_SURat_DW100,    0,   0, 0, 0,  "" ], 
+    [sigma.e_SURat_Lit,     0,   0, 0, 0,  "" ],  
+    [sigma.e_SURat_DW1,     0,   0, 0, 0,  "" ], 
+    [sigma.e_SURat_DW10,     0,   0, 0, 0,  "" ],  
+    [sigma.e_SURat_DW100,    0,   0, 0, 0,  "" ], 
                              
-    [e_SURat_DWk_3_6,  e_Snd_dendry,   0, 0, 0,  "F" ], 
-    [e_SURat_DWk_6_9,  e_Snd_dendry,   0, 0, 0,  "F" ],
-    [e_SURat_DWk_9_20, e_Snd_dendry,   0, 0, 0,  "S" ], 
-    [e_SURat_DWk_20,   e_Snd_dendry,   0, 0, 0,  "F" ],  
-                                              
-    [e_SURat_DWk_3_6,   e_Rot_dendry,   0, 0, 0,  "S"],  
-    [e_SURat_DWk_6_9,   e_Rot_dendry,   0, 0, 0,  "S" ], 
-    [e_SURat_DWk_9_20,  e_Rot_dendry,   0, 0, 0,  "S" ],
-    [e_SURat_DWk_20,    e_Rot_dendry,   0, 0, 0,  "S" ], 
+    [sigma.e_SURat_DWk_3_6,  e_Snd_dendry,   0, 0, 0,  "F" ], 
+    [sigma.e_SURat_DWk_6_9,  e_Snd_dendry,   0, 0, 0,  "F" ],
+    [sigma.e_SURat_DWk_9_20, e_Snd_dendry,   0, 0, 0,  "S" ], 
+    [sigma.e_SURat_DWk_20,   e_Snd_dendry,   0, 0, 0,  "F" ],  
+                                             
+    [sigma.e_SURat_DWk_3_6,   e_Rot_dendry,   0, 0, 0,  "S"],  
+    [sigma.e_SURat_DWk_6_9,   e_Rot_dendry,   0, 0, 0,  "S" ], 
+    [sigma.e_SURat_DWk_9_20,  e_Rot_dendry,   0, 0, 0,  "S" ],
+    [sigma.e_SURat_DWk_20,    e_Rot_dendry,   0, 0, 0,  "S" ], 
 
     [-1, 0, 0, 0, 0, ""]
    ]
 
-
- 
 
 '''
 Name: FIC_Put
@@ -52,7 +49,7 @@ Desc: for the current time step save each components info
        component went up in flame or smolder
 '''
 
-def FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
+def FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, sigma:SigmaVals):
     for i in range(12):
         if FIC[i][0] < 0:                   #neg fuel case
             FIC[i][2] = 0
@@ -60,7 +57,7 @@ def FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
             FIC[i][4] = 0
             FIC[i][5] = ""
     
-    if d_SURat < (e_SURat_DWk_3_6 + 1): #1000 h fuel case
+    if d_SURat < (sigma.e_SURat_DWk_3_6 + 1): #1000 h fuel case
         for i in range(12):
             if FIC[i][0] == d_SURat and FIC[i][1] == d_dendry:
                 FIC[i][2] = term
@@ -77,9 +74,6 @@ def FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
                 FIC[i][5] = cr_FS
                 return
             
-FIC_Put(394, 2, 3, 4, 5, "F")
-print(FIC)
-
 
 
 def FIC_SmoPercent(d_SURat):
@@ -90,21 +84,18 @@ def FIC_SmoPercent(d_SURat):
             else:
                 return 0
             
-
-print('fic_smopercent = ' + str(FIC_SmoPercent(394)))
-
 '''
 Name: FIC_1kSmoPercent
 Desc: Get the percent of 1k hour fuel that goes up in smoldering
 '''
-def FIC_1kSmoPercent():
+def FIC_1kSmoPercent(sigma:SigmaVals):
     tot = 0
     smo = 0
     f = 0
     for i in range(0, 100):
         if FIC[i][0] < 0:
             break
-        elif FIC[i][0]  > (e_SURat_DWk_3_6 + 1): #only want 1k fuels
+        elif FIC[i][0]  > (sigma.e_SURat_DWk_3_6 + 1): #only want 1k fuels
             continue
         
         tot = tot + FIC[i][4] #total 1000k load
@@ -118,7 +109,6 @@ def FIC_1kSmoPercent():
         f = smo/tot #take percent
     return f
 
-print('fic_1ksmokercent = ' + str(FIC_1kSmoPercent()))
 
 '''
 Name: FIC_Percent
@@ -138,9 +128,6 @@ def FIC_Percent():
     f = Smo + Fla
     g = Smo/f
     return g
-
-fic_percent_test1 = (FIC_Percent()) 
-print('fic_percent = ' + str(fic_percent_test1) )    
             
 '''            
 Name: SetComponents
@@ -177,14 +164,12 @@ Name: SetComponents
   Ret: the consumed amount in burnup units, Kg Sq m
 '''      
 
-con_amount = consumption_t()
 
     
-def SetComponents(iS_Init, af_TPA, d_Time, con_amount:consumption_t):
-    if iS_Init == 1:
-        gf_TotConTPA = 0
-        for i in range(MAXNO):
-            dr_Lst[i] = dr_Cur[i] = dr_Dif[i] = dr_Done[i] = dr_DD[i] = 0
+def SetComponents(d_time, con:Consumption, sigma:SigmaVals):
+    gf_TotConTPA = 0
+    for i in range(MAXNO):
+        dr_Lst[i] = dr_Cur[i] = dr_Dif[i] = dr_Done[i] = dr_DD[i] = 0
     rem = 0
     
     for m in range(1, number + 1): #for each fuel componant
@@ -195,29 +180,30 @@ def SetComponents(iS_Init, af_TPA, d_Time, con_amount:consumption_t):
             rem += wd
         dr_Cur[m - 1] = rem #save the amount for each componant
 
-    if iS_Init == 1:
-        for i in range(number):
-            dr_Lst[i] = dr_Cur[i]
-        return 0
+  
+    for i in range(number):
+        dr_Lst[i] = dr_Cur[i]
+    return 0
+
     #save the burn out time for each fuel componant, see note-3
     for i in range(number):
         d_Con = dr_Lst[i] - dr_Cur[i]
         if d_Con > 0:
-            dr_Done[i] = d_Time
+            dr_Done[i] = d_time
 
     for i in range(number):
         dr_Dif[i] = dr_Lst[i] - dr_Cur[i] #take the difference since last time step
 
     #for i in range(number):
-    #    ES_SetComp(i, dr_Lst[i], dr_Dif[i], con_amount)  
+    #    ES_SetComp(i, dr_Lst[i], dr_Dif[i], con)  
 
-    con_amount.d_cn_SmoConPC = FIC_Percent()  #total woody litter consumed in smoldering
+    con.d_cn_SmoConPC = FIC_Percent()  #total woody litter consumed in smoldering
 
     for i in range(number):
         dr_Lst[i] = dr_Cur[i]
 
     d_Coarse = 0
-    d_SAV = e_SURat_DWk_3_6 + 1.0  
+    d_SAV = sigma.e_SURat_DWk_3_6 + 1.0  
     for i in range(number):
         s = sigma[i] 
         if s <= d_SAV:
@@ -229,7 +215,6 @@ def SetComponents(iS_Init, af_TPA, d_Time, con_amount:consumption_t):
     gf_TotConTPA += f
 
     return d_Coarse
-SetComponents(1, 40, 0, con_amount)
 
 
 
@@ -238,163 +223,245 @@ SetComponents(1, 40, 0, con_amount)
 Name: SetComp
 Desc: set the individual fuel componant values for consumed, remaining fuel, and percent smolder consumed
 '''
-def SetComp(i, d_Rem, d_Con, con_amount:consumption_t):
-    d_SURat_DW1 = e_SURat_DW1 + 1.0
-    d_SURat_DW10 = e_SURat_DW10 + 1.0
-    d_SURat_DW100 = e_SURat_DW100 + 1.0
-    d_SURat_DWk_3_6 = e_SURat_DWk_3_6 + 1.0
+def SetComp(i, d_Rem, d_Con, con:Consumption, sigma:SigmaVals):
+    d_SURat_DW1 = sigma.e_SURat_DW1 + 1.0
+    d_SURat_DW10 = sigma.e_SURat_DW10 + 1.0
+    d_SURat_DW100 = sigma.e_SURat_DW100 + 1.0
+    d_SURat_DWk_3_6 = sigma.e_SURat_DWk_3_6 + 1.0
 
     if i == 0:
-        con_amount.d_rm_Lit = 0
-        con_amount.d_rm_1Hr = 0
-        con_amount.d_rm_10Hr = 0
-        con_amount.d_rm_100Hr = 0
-        con_amount.d_rm_1kHr = 0
+        con.d_rm_Lit = 0
+        con.d_rm_1Hr = 0
+        con.d_rm_10Hr = 0
+        con.d_rm_100Hr = 0
+        con.d_rm_1kHr = 0
 
-        con_amount.d_cn_Lit = 0
-        con_amount.d_cn_1Hr = 0
-        con_amount.d_cn_10Hr = 0
-        con_amount.d_cn_100Hr = 0
-        con_amount.d_cn_1kHr = 0
+        con.d_cn_Lit = 0
+        con.d_cn_1Hr = 0
+        con.d_cn_10Hr = 0
+        con.d_cn_100Hr = 0
+        con.d_cn_1kHr = 0
 
-        con_amount.d_cn_LitSmoPerCent = 0
-        con_amount.d_cn_1HrSmoPerCent = 0
-        con_amount.d_cn_10HrSmoPerCent = 0
-        con_amount.d_cn_100HrSmoPerCent = 0
-        con_amount.d_cn_1kSmoPerCent = 0
+        con.d_cn_LitSmoPerCent = 0
+        con.d_cn_1HrSmoPerCent = 0
+        con.d_cn_10HrSmoPerCent = 0
+        con.d_cn_100HrSmoPerCent = 0
+        con.d_cn_1kSmoPerCent = 0
 
     if sigma[i] <= d_SURat_DWk_3_6:
-        con_amount.d_rm_1kHr += d_Rem
-        con_amount.d_cn_1kHr += d_Con
-        con_amount.d_cn_1kSmoPerCent = FIC_1kSmoPercent()
+        con.d_rm_1kHr += d_Rem
+        con.d_cn_1kHr += d_Con
+        con.d_cn_1kSmoPerCent = FIC_1kSmoPercent()
 
     elif sigma[i] <= d_SURat_DW100:
-        con_amount.d_rm_100Hr += d_Rem
-        con_amount.d_cn_100Hr += d_Con
-        con_amount.d_cn_100HrSmoPerCent = FIC_SmoPercent(e_SURat_DW100)
+        con.d_rm_100Hr += d_Rem
+        con.d_cn_100Hr += d_Con
+        con.d_cn_100HrSmoPerCent = FIC_SmoPercent(sigma.e_SURat_DW100)
 
     elif sigma[i] <= d_SURat_DW10:
-        con_amount.d_rm_10Hr += d_Rem
-        con_amount.d_cn_10Hr += d_Con
-        con_amount.d_cn_10HrSmoPerCent = FIC_SmoPercent(e_SURat_DW10)
+        con.d_rm_10Hr += d_Rem
+        con.d_cn_10Hr += d_Con
+        con.d_cn_10HrSmoPerCent = FIC_SmoPercent(sigma.e_SURat_DW10)
 
     elif sigma[i] <= d_SURat_DW1:
-        con_amount.d_rm_1Hr += d_Rem
-        con_amount.d_cn_1Hr += d_Con
-        con_amount.d_cn_1HrSmoPerCent = FIC_SmoPercent(e_SURat_DW1)
+        con.d_rm_1Hr += d_Rem
+        con.d_cn_1Hr += d_Con
+        con.d_cn_1HrSmoPerCent = FIC_SmoPercent(sigma.e_SURat_DW1)
 
     else:
-        con_amount.d_rm_Lit += d_Rem
-        con_amount.d_cn_Lit += d_Con
-        con_amount.d_cn_LitSmoPerCent = FIC_SmoPercent(e_SURat_Lit)
+        con.d_rm_Lit += d_Rem
+        con.d_cn_Lit += d_Con
+        con.d_cn_LitSmoPerCent = FIC_SmoPercent(sigma.e_SURat_Lit)
 
     return 1
 
 
 
-setcomp_test1 = SetComp(0, 30, 10, con_amount)
-print(setcomp_test1)
-
   
-'''
- Name: ES_FlaSmo
- Desc: Total up consumed amounts of smolder and flame, save to 
-  out: af_Smo...1,10,100, lit
-       af_Fla...1,10,100, lit
-       af_1kSmo...1000 hr smolder
-       af_1kFla...1000 hr flaming 
-'''
+#
+# Name: ES_FlaSmo
+# Desc: Total up consumed amounts of smolder and flame, save to 
+#  out: af_Smo...1,10,100, lit
+#       af_Fla...1,10,100, lit
+#       af_1kSmo...1000 hr smolder
+#       af_1kFla...1000 hr flaming 
+
 def FlaSmo(a):
+    con = Consumption()
     
     f, s = 0, 0
 
-    s += a.d_cn_Lit * a.d_cn_LitSmoPerCent
-    f += a.d_cn_Lit * (1.0 - a.d_cn_LitSmoPerCent)
+    s += con.d_cn_Lit * con.d_cn_LitSmoPerCent
+    f += con.d_cn_Lit * (1.0 - con.d_cn_LitSmoPerCent)
 
-    s += a.d_cn_1Hr * a.d_cn_1HrSmoPerCent
-    f += a.d_cn_1Hr * (1.0 - a.d_cn_1HrSmoPerCent)
+    s += con.d_cn_1Hr * con.d_cn_1HrSmoPerCent
+    f += con.d_cn_1Hr * (1.0 - con.d_cn_1HrSmoPerCent)
 
-    s += a.d_cn_10Hr * a.d_cn_10HrSmoPerCent
-    f += a.d_cn_10Hr * (1.0 - a.d_cn_10HrSmoPerCent)
+    s += con.d_cn_10Hr * con.d_cn_10HrSmoPerCent
+    f += con.d_cn_10Hr * (1.0 - con.d_cn_10HrSmoPerCent)
 
-    s += a.d_cn_100Hr * a.d_cn_100HrSmoPerCent
-    f += a.d_cn_100Hr * (1.0 - a.d_cn_100HrSmoPerCent)
+    s += con.d_cn_100Hr * con.d_cn_100HrSmoPerCent
+    f += con.d_cn_100Hr * (1.0 - con.d_cn_100HrSmoPerCent)
 
-    af_1kSmo = a.d_cn_1kHr * a.d_cn_1kSmoPerCent
-    af_1kFla = a.d_cn_1kHr * (1.0 - a.d_cn_1kSmoPerCent)
+    af_1kSmo = con.d_cn_1kHr * con.d_cn_1kSmoPerCent
+    af_1kFla = con.d_cn_1kHr * (1.0 - con.d_cn_1kSmoPerCent)
 
     af_Smo = s
     af_Fla = f
 
     return af_1kFla, af_1kSmo, af_Fla, af_Smo
-#flasmo_test1 = FlaSmo()
 
-'''
- Name: ES_Calc_New
- -----> Revised 8-25-18
-        Stopped using d_pcSmo (from FireIntensity()) and started using the
-        individual fuel component flame/smolder info acquired in 
-        FireIntensity
- Desc: Calculate the Emissions and save totals (keeps running totals)
-       This function gets called for each time step.
-       The amounts and totals are put in the ES (Emission Struct)
- NOTE: The ES struct has to be initialized 'ES_Init' function before
-        using so final total variables in the struct get zero'd
- 
 
- Note-2: 8-20-18 start using the percent smoldering calculated from the
-          individual consumed amounts - insted of values passed into 
-          this function
- Note-3: Looking at the indivual component loads and the Wood Liter amount
-         coming into this function (both from FireIntensity) seem to be 
-         the same, but using the indivual amounts is a better reflection
-         or whats in flaming or smolder, verse the overall percent
-         smoldering that gets passed in here
- NOTE: input consumed amounts are ---> Kilograms per square meter
-       emissions are calculated ----> Grams per square meter
 
-   In: d_WooLit.....Wood and Litter consumed for current time step
+# Name: ES_Calc_New
+# -----> Revised 8-25-18
+#        Stopped using d_pcSmo (from FireIntensity()) and started using the
+#        individual fuel component flame/smolder info acquired in 
+#        FireIntensity
+# Desc: Calculate the Emissions and save totals (keeps running totals)
+#       This function gets called for each time step.
+#       The amounts and totals are put in the ES (Emission Struct)
+# NOTE: The ES struct has to be initialized 'ES_Init' function before
+#        using so final total variables in the struct get zero'd
+# 
+#
+# Note-2: 8-20-18 start using the percent smoldering calculated from the
+#          individual consumed amounts - insted of values passed into 
+#          this function
+# Note-3: Looking at the indivual component loads and the Wood Liter amount
+#         coming into this function (both from FireIntensity) seem to be 
+#         the same, but using the indivual amounts is a better reflection
+#         or whats in flaming or smolder, verse the overall percent
+#         smoldering that gets passed in here
+# NOTE: input consumed amounts are ---> Kilograms per square meter
+#       emissions are calculated ----> Grams per square meter
+#
+#   In: d_WooLit.....Wood and Litter consumed for current time step
+#
+#       d_Duff.......Duff consumed for current time step
+#       d_HSFB.......Herb,Shrub,Foliage,Branch, comsumed amounts
+# 
+# NOTE: Not Used with new revised procedure 
+#       d_pcSmo......percent of Wood/Litter load that was consumed by
+#                     smoldering
+#
+#       d_time.......time in seconds of time step, 60,75,90, etc..
+# In/Out: a_ES........The emission amounts for the time step are placed
+#                      in here, also they are added to the running totals
+#                      that are alss in this struct
+#  Ret: 1 OK - 0 Error
 
-       d_Duff.......Duff consumed for current time step
-       d_HSFB.......Herb,Shrub,Foliage,Branch, comsumed amounts
- 
- NOTE: Not Used with new revised procedure 
-       d_pcSmo......percent of Wood/Litter load that was consumed by
-                     smoldering
 
-       d_time.......time in seconds of time step, 60,75,90, etc..
- In/Out: a_ES........The emission amounts for the time step are placed
-                      in here, also they are added to the running totals
-                      that are alss in this struct
-  Ret: 1 OK - 0 Error
-'''
-
-def consumption_calc(con_amount:consumption_t, d_WooLit, d_DuffCon, d_HSFBCon, d_time, f_FireInt):
+def es_calc(con:Consumption, sigma:SigmaVals, emi:Emission, conout:ConOutput, f_FireInt):
+    #set individual wood and lit fuel loads and percent smolder
+    d_Coarse = SetComponents (d_time, con, sigma)
     
     #get wood lit consumed in smolder and flame
-    f_Fla1k, f_Smo1k, f_FlaWL, f_SmoWL  = FlaSmo(con_amount)
+    f_Fla1k, f_Smo1k, f_FlaWL, f_SmoWL  = FlaSmo(con)
 
-    
-    f_Fla1k = con_amount.d_cn_1kHrFla 
-    f_Smo1k = con_amount.d_cn_1kHrSmo 
-    d_DuffCon = con_amount.d_DuffCon
-    d_HSFBCon = con_amount.d_HSFBCon
+    f_Fla1k = con.d_cn_1kHrFla 
+    f_Smo1k = con.d_cn_1kHrSmo 
+    d_DuffCon = con.d_DuffCon
+    d_HSFBCon = con.d_HSFBCon
     d_Flame = f_FlaWL + f_Fla1k + d_HSFBCon #flaming wood lit 1k herb shr fol bra
     d_Smolder = f_SmoWL + f_Smo1k + d_DuffCon #smolder wood lit 1k duff
+    
+    logging.debug("d_Flame is" + str(d_Flame) + "d_Smolder is" + str(d_Smolder))
+    logging.debug("count is " + str(con.dN_count))
+    
+    #calc emissions
+    
+    emi.f_PM25  += d_pm25f * d_Flame  #flaming
+    emi.f_CH4   += d_ch4f  * d_Flame
+    emi.f_CO    += d_cof   * d_Flame
+    emi.f_CO2   += d_co2f  * d_Flame
+    emi.f_PM10  += d_pm10f * d_Flame
+    emi.f_NOX   += d_noxf  * d_Flame
+    emi.f_SO2   += d_so2f  * d_Flame
+    
+    emi.f_PM25F =  d_pm25f * d_Flame  
+    emi.f_CH4F  =  d_ch4f  * d_Flame 
+    emi.f_COF   =  d_cof   * d_Flame
+    emi.f_CO2F  =  d_co2f  * d_Flame  
+    emi.f_PM10F =  d_pm10f * d_Flame
+    emi.f_NOXF  =  d_noxf  * d_Flame        
+    emi.f_SO2F  =  d_so2f  * d_Flame
+    
+    emi.dN_PM25F +=  d_pm25f * d_Flame  
+    emi.dN_CH4F  +=  d_ch4f  * d_Flame 
+    emi.dN_COF   +=  d_cof   * d_Flame
+    emi.dN_CO2F  +=  d_co2f  * d_Flame  
+    emi.dN_PM10F +=  d_pm10f * d_Flame
+    emi.dN_NOXF  +=  d_noxf  * d_Flame        
+    emi.dN_SO2F  +=  d_so2f  * d_Flame
+
+    #Do  Sm1000 Hr - small wood liter smoldering emiss factors - consumed 
+    emi.f_PM25  +=  d_pm25s * d_Smolder  
+    emi.f_CH4   +=  d_ch4s  * d_Smolder 
+    emi.f_CO    +=  d_cos   * d_Smolder
+    emi.f_CO2   +=  d_co2s  * d_Smolder  
+    emi.f_PM10  +=  d_pm10s * d_Smolder
+    emi.f_NOX   +=  d_noxs  * d_Smolder        
+    emi.f_SO2   +=  d_so2s  * d_Smolder
+    
+    emi.f_PM25S +=  d_pm25s * d_Smolder  
+    emi.f_CH4S  +=  d_ch4s  * d_Smolder 
+    emi.f_COS   +=  d_cos   * d_Smolder
+    emi.f_CO2S  +=  d_co2s  * d_Smolder  
+    emi.f_PM10S +=  d_pm10s * d_Smolder
+    emi.f_NOXS  +=  d_noxs  * d_Smolder        
+    emi.f_SO2S  +=  d_so2s  * d_Smolder
+    
+    emi.dN_PM25S  += d_pm25s * d_Smolder  
+    emi.dN_CH4S   += d_ch4s  * d_Smolder 
+    emi.dN_COS    += d_cos   * d_Smolder
+    emi.dN_CO2S   += d_co2s  * d_Smolder  
+    emi.dN_PM10S  += d_pm10s * d_Smolder
+    emi.dN_NOXS   += d_noxs  * d_Smolder        
+    emi.dN_SO2S   += d_so2s  * d_Smolder
+    
+    #TODO add/find duff emission factors
+    '''
+    #Duff - uses its own duff emssion factors, Duff always go to smolder  */
+    emi.f_PM25  += gf_dPM25 * d_Duff    # add to combined total emis (fla smo duff)
+    emi.f_CH4   += gf_dCH4  * d_Duff
+    emi.f_CO    += gf_dCO   * d_Duff
+    emi.f_CO2   += gf_dCO2  * d_Duff
+    emi.f_PM10  += gf_dPM10 * d_Duff
+    emi.f_NOX   += gf_dNOX  * d_Duff
+    emi.f_SO2   += gf_dSO2  * d_Duff
+    
+    emi.f_PM25S += gf_dPM25 * d_Duff   #add it to the smolder amount 
+    emi.f_CH4S  += gf_dCH4  * d_Duff
+    emi.f_COS   += gf_dCO   * d_Duff
+    emi.f_CO2S  += gf_dCO2  * d_Duff
+    emi.f_PM10S += gf_dPM10 * d_Duff
+    emi.f_NOXS  += gf_dNOX  * d_Duff
+    emi.f_SO2S  += gf_dSO2  * d_Duff
+
+    emi.dN_PM25S += gf_dPM25 * d_Duff    #add to final totals  
+    emi.dN_CH4S  += gf_dCH4  * d_Duff
+    emi.dN_COS   += gf_dCO   * d_Duff
+    emi.dN_CO2S  += gf_dCO2  * d_Duff
+    emi.dN_PM10S += gf_dPM10 * d_Duff
+    emi.dN_NOXS  += gf_dNOX  * d_Duff
+    emi.dN_SO2S  += gf_dSO2  * d_Duff
+   '''
+    emi.dN_Cnt = emi.dN_Cnt + 1
    
     #consumed running totals
-    con_amount.dN_FlaCon += d_Flame
-    con_amount.dN_SmoCon += d_Smolder
-    
-    con_amount.dN_count = con_amount.dN_count + 1
-    
+    con.dN_FlaCon += d_Flame
+    con.dN_SmoCon += d_Smolder
+    con.dN_count = con.dN_count + 1
+
 
     #save last timestep with consumed amount
     if f_FireInt > gf_CriInt:
-        if con_amount.d_FlaCon > 0.00001:
-            con_amount.d_FlaDur = d_time
-    if con_amount.d_SmoDur > 0.0001:
-        con_amount.d_SmoDur = d_time
+        if con.d_FlaCon > 0.00001:
+            con.d_FlaDur = d_time
+    if conout.f_SmoDur > 0.0001:
+        conout.f_SmoDur = d_time
+    logging.debug('last time step with consumed amount ' + str(d_time))
         
 
         

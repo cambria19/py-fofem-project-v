@@ -7,39 +7,39 @@ from fofem_hsf import*
 
 #Run Burnup
 
-''' 
-Name: BRN_Intensity
-Desc: Calculate Intensity for Herb, Shrub, Foliage and Branch
-A = heat content BTU/lb
-B = convert tons to lb
-C = convert ft2 to acre
-D = convert min to sec
-E = convert BTU/ft2/sec to kW/m2
-In: f_Con....Consumed amount (herb+shrub+foliage+branch)
-Ret: intensity
-'''
-def BRN_Intensity(f_con):
+ 
+#Name: BRN_Intensity
+#Desc: Calculate Intensity for Herb, Shrub, Foliage and Branch
+#A = heat content BTU/lb
+#B = convert tons to lb
+#C = convert ft2 to acre
+#D = convert min to sec
+#E = convert BTU/ft2/sec to kW/m2
+#In: f_Con....Consumed amount (herb+shrub+foliage+branch)
+#Ret: intensity
+
+def BRN_Intensity(f_con, f_sec):
     a = 8000
     b = 2000
     c = 43560
-    d = 60
+    d = f_sec
     e = 11.35
     f = a * b / c / d * e
     f = f * f_con
     return f
 
-'''
-Name: Duff_CPTS
-Desc: Calc the Duff Consumed per time step.
-    This also adjusts the total Duff that is remaining to be consumed
-    This function maintains the Total amount of Duff that has not be used yet, so when the Total gets down to or near 0 the function will return 0 or the small remaining amount.
-In: d_Duf_CPT.....duff to be consumed per second
-    d_timeSec.....number of seconds
-In/Out: *ad_Duf_ConTot.....running amount of Total Duff, whatever is
-                            calculated and returned is deducted from here
-Ret:  d_AmtCon......Amount Consumed.
-'''
-def Duff_CPTS(ad_Duf_ConTot, d_Duf_CPT, d_timeSec):
+
+#Name: Duff_CPTS
+#Desc: Calc the Duff Consumed per time step.
+#    This also adjusts the total Duff that is remaining to be consumed
+#    This function maintains the Total amount of Duff that has not be used yet, so when the Total gets down to or near 0 the function will return 0 or the small remaining amount.
+#In: d_Duf_CPT.....duff to be consumed per second
+#    d_timeSec.....number of seconds
+#In/Out: *ad_Duf_ConTot.....running amount of Total Duff, whatever is
+#                            calculated and returned is deducted from here
+#Ret:  d_AmtCon......Amount Consumed.
+
+def Duff_CPTS(d_Duf_CPT, d_timeSec):
     if ad_Duf_ConTot == 0: #no duff left
         return 0
     if d_Duf_CPT == 0: #noting being consumed
@@ -55,20 +55,18 @@ def Duff_CPTS(ad_Duf_ConTot, d_Duf_CPT, d_timeSec):
         ad_Duf_ConTot = 0
         return d_AmtCon 
     
-'''
-wodot , ash , htval , maxno , number , maxkl , area , fint , fi )
-Computes fi = site avg fire intensity given the burning rates of all
-interacting pairs of fuel components [ wodot ] , the mineral ash content
-of each component [ ash ] , the heat of combustion value [ htval ] for
-each , and the number of fuel components [ number ] , where max = maxno.
-fi is in kW / sq m , while htval is in J / kg.
-fint( k ) is the correction to fi to adjust
-the intensity level to be the local value where size k is burning.
- Out: ad_pcSmoCon......percent that was consumed in Smoldering
- Ret: Fire Intensity
-''' 
-    
 
+#wodot , ash , htval , maxno , number , maxkl , area , fint , fi )
+#Computes fi = site avg fire intensity given the burning rates of all
+#interacting pairs of fuel components [ wodot ] , the mineral ash content
+#of each component [ ash ] , the heat of combustion value [ htval ] for
+#each , and the number of fuel components [ number ] , where max = maxno.
+#fi is in kW / sq m , while htval is in J / kg.
+#fint( k ) is the correction to fi to adjust
+#the intensity level to be the local value where size k is burning.
+# Out: ad_pcSmoCon......percent that was consumed in Smoldering
+# Ret: Fire Intensity
+ 
 def FireIntensity(): 
             
     d_TotFla = 0
@@ -130,12 +128,12 @@ def FireIntensity():
         d = d_TotFla + d_TotSmo  #total consumed
     return sum
 
-'''
-Name: tempf
-Desc: Returns a fire environment temperature , TEMPF , given the fire intensity
-      q in kW / square meter , the ambient temperature tamb in Kelvins, and the
-      dimensionless mixing parameter r.
-'''
+
+#Name: tempf
+#Desc: Returns a fire environment temperature , TEMPF , given the fire intensity
+#      q in kW / square meter , the ambient temperature tamb in Kelvins, and the
+#      dimensionless mixing parameter r.
+
 def TempF(q, r):
     err = 1.0e-04
     aa = 20.0
@@ -160,27 +158,26 @@ def TempF(q, r):
 
     return tempf
 
-'''
-Name: HeatExchange
-Desc: Given horizontal windspeed u at height d [top of fuelbed], cylindrical
-fuel particle diameter dia, fire environment temperature tf, and mean
-surface temperature, ts, returns film heat transfer coefficient
-hfm and an "effective" film heat transfer coefficient including radiation
-heat transfer, hbar.  Using the wood's thermal conductivity, cond, the
-modified Nusselt number [ enu ] used to estimate onset of surface drying
-is returned as well.
-in: u ....horizontal windspeed at top of fuelbed
-    d ....height of fuelbed
-    dia ..fuel particle diameter
-    tf ...fire environment temp
-    ts ...mean surface temp
-    cond .woods thermal conductivity
-out:
-ret:hfm ...film heat transfer coefficient
-    hbar ..radiation heat transfer coefficient
-    enu...Nussult number
+
+#Name: HeatExchange
+#Desc: Given horizontal windspeed u at height d [top of fuelbed], cylindrical
+#fuel particle diameter dia, fire environment temperature tf, and mean
+#surface temperature, ts, returns film heat transfer coefficient
+#hfm and an "effective" film heat transfer coefficient including radiation
+#heat transfer, hbar.  Using the wood's thermal conductivity, cond, the
+#modified Nusselt number [ enu ] used to estimate onset of surface drying
+#is returned as well.
+#in: u ....horizontal windspeed at top of fuelbed
+#    d ....height of fuelbed
+#    dia ..fuel particle diameter
+#    tf ...fire environment temp
+#    ts ...mean surface temp
+#    cond .woods thermal conductivity
+#out:
+#ret:hfm ...film heat transfer coefficient
+#    hbar ..radiation heat transfer coefficient
+#    enu...Nussult number
     
-'''
 def HeatExchange(u, d, dia, tf, ts, hfm, hbar, cond):
     g = 9.8
     vis = 7.5e-5
@@ -227,13 +224,12 @@ def func(h, theta):
 def Get_Cons(d_old, d_new):
     return(d_old - d_new)
 
-'''
-Name: Start
-Desc: Initialize time varying quantities and set up work( k )
-      The diameter reduction rate of fuel component k is given
-      by the product of the rate of heat transfer to it, per
-      unit surface area, and the quantity work( k )
-'''
+#Name: Start
+#Desc: Initialize time varying quantities and set up work( k )
+#      The diameter reduction rate of fuel component k is given
+#      by the product of the rate of heat transfer to it, per
+#      unit surface area, and the quantity work( k )
+
 def start(dt, now):
     rindef = 1.0e+30
     gd_Fudge1 = 0
@@ -368,7 +364,7 @@ def start(dt, now):
                 wnext = WOO[kl] * (dnext / dia) ** 2
                 wodot[kl] = (WOO[kl] - wnext) / ddt
                 diam[kl] = dnext
-                ad_Con += Get_Cons(WOO[kl], wnext)
+                d_ConWooLit += Get_Cons(WOO[kl], wnext)
 
                 WOO[kl] = wnext
 
@@ -386,7 +382,7 @@ def start(dt, now):
                 fout[k - 1] += df
 
     ncalls = 0
-    return 0
+    return 0, d_ConWooLit
 
 start_test1 = start(0, 0) 
 start_test1 = start(15, 0) 
@@ -394,79 +390,73 @@ start_test1 = start(15, 60)
 
 print(start_test1)
 print(start_test1)
-print(start_test1)
-'''
-// subroutine STEP( dt , MXSTEP , now , maxno , number , wo , alfa ,
-//   +                 dendry , fmois , cheat , condry , diam , tpig ,
-//   +                 tchar , xmat , tambb , tpdry , fi , flit , fout ,
-//   +                 tdry , tign , tout , qcum , tcum , acum , qdot ,
-//   +                 ddot , wodot , work , u , d , r0 , dr , ch2o ,
-//   +                 ncalls , maxkl , tin , fint , fid )
-//
-//  Updates status of all fuel component pairs and returns a snapshot
-//
-//   Input parameters:
-//
-//        tin =           start of current time step
-//        dt =            time step , sec
-//        MXSTEP =        max dimension of historical sequences
-//        now =           index marks end of time step
-//        maxno =         max number of fuel components
-//        number =        actual number of fuel components
-//        wo =            current ovendry loading for the larger of
-//                        each component pair, kg / sq m
-//        alfa =          dry thermal diffusivity of component , sq m / s
-//        dendry =        ovendry density of component , kg / cu m
-//        fmois =         moisture fraction of component
-//        cheat =         specific heat capacity of component , J / kg K
-//        condry =        ovendry thermal conductivity , w / sq m K
-//        diam =          current diameter of the larger of each
-//                        fuel component pair , m
-//        tpig =          ignition temperature ( K ) , by component
-//        tchar =         end - pyrolysis temperature ( K ) , by component
-//        xmat =          table of influence fractions between components
-//        tambb =         ambient temperature ( K )
-//        tpdry =         temperature ( all components ) start drying ( K )
-//        fi =            current fire intensity ( site avg ) , kW / sq m
-//        work( k ) =     factor of heat transfer rate hbar * (Tfire - Tchar)
-//                        that yields ddot( k )
-//        fint( k ) =     correction to fi to compute local intensity
-//                        that may be different due to k burning
-//        fid =           fire intensity due to duff burning ... this is
-//                        used to up the fire intensity for fuel pieces
-//                        that are burning without interacting with others
-//        plus the following constants and bookkeeping parameters
-//        u , d , r0 , dr , ch20 , ncalls , maxkl
-//
-//   Parameters updated [input and output]
-//
-//        ncalls =        counter of calls to this routine ...
-//                                = 0 on first call or reset
-//                                cumulates after first call
-//        flit =          fraction of each component currently alight
-//        fout =          fraction of each component currently gone out
-//        tdry =          time of drying start of the larger of each
-//                        fuel component pair
-//        tign =          ignition time for the larger of each
-//                        fuel component pair
-//        tout =          burnout time of larger component of pairs
-//        qcum =          cumulative heat input to larger of pair , J / sq m
-//        tcum =          cumulative temp integral for qcum ( drying )
-//        acum =          heat pulse area for historical rate averaging
-//        qdot =          history ( post ignite ) of heat transfer rate
-//                        to the larger of component pair , W / sq m
-//        ddot =          diameter reduction rate , larger of pair , m / s
-//        wodot =         dry loading loss rate for larger of pair
-//
-//   Constant parameters
-//
-//        u =             mean horizontal windspeed at top of fuelbed
-//        d =             fuelbed depth
-//        r0 =            minimum value of mixing parameter
-//        dr =            max - min value of mixing parameter
-//        ch2o =          specific heat capacity of water , J / kg K
-//        hvap =          heat of vaporization of water , J / kg
-'''
+print(start_test)
+
+
+#subroutine STEP( dt , MXSTEP , now , maxno , number , wo , alfa ,
+#  +                 dendry , fmois , cheat , condry , diam , tpig ,
+#  +                 tchar , xmat , tambb , tpdry , fi , flit , fout ,
+#  +                 tdry , tign , tout , qcum , tcum , acum , qdot ,
+#  +                 ddot , wodot , work , u , d , r0 , dr , ch2o ,
+#  +                 ncalls , maxkl , tin , fint , fid )#
+# Updates status of all fuel component pairs and returns a snapshot#
+#  Input parameters:#
+#       tin =           start of current time step
+#       dt =            time step , sec
+#       MXSTEP =        max dimension of historical sequences
+#       now =           index marks end of time step
+#       maxno =         max number of fuel components
+#       number =        actual number of fuel components
+#       wo =            current ovendry loading for the larger of
+#                       each component pair, kg / sq m
+#       alfa =          dry thermal diffusivity of component , sq m / s
+#       dendry =        ovendry density of component , kg / cu m
+#       fmois =         moisture fraction of component
+#       cheat =         specific heat capacity of component , J / kg K
+#       condry =        ovendry thermal conductivity , w / sq m K
+#       diam =          current diameter of the larger of each
+#                       fuel component pair , m
+#       tpig =          ignition temperature ( K ) , by component
+#       tchar =         end - pyrolysis temperature ( K ) , by component
+#       xmat =          table of influence fractions between components
+#       tambb =         ambient temperature ( K )
+#       tpdry =         temperature ( all components ) start drying ( K )
+#       fi =            current fire intensity ( site avg ) , kW / sq m
+#       work( k ) =     factor of heat transfer rate hbar * (Tfire - Tchar)
+#                       that yields ddot( k )
+#       fint( k ) =     correction to fi to compute local intensity
+#                       that may be different due to k burning
+#       fid =           fire intensity due to duff burning ... this is
+#                       used to up the fire intensity for fuel pieces
+#                       that are burning without interacting with others
+#       plus the following constants and bookkeeping parameters
+#       u , d , r0 , dr , ch20 , ncalls , maxkl#
+#  Parameters updated [input and output]#
+#       ncalls =        counter of calls to this routine ...
+#                               = 0 on first call or reset
+#                               cumulates after first call
+#       flit =          fraction of each component currently alight
+#       fout =          fraction of each component currently gone out
+#       tdry =          time of drying start of the larger of each
+#                       fuel component pair
+#       tign =          ignition time for the larger of each
+#                       fuel component pair
+#       tout =          burnout time of larger component of pairs
+#       qcum =          cumulative heat input to larger of pair , J / sq m
+#       tcum =          cumulative temp integral for qcum ( drying )
+#       acum =          heat pulse area for historical rate averaging
+#       qdot =          history ( post ignite ) of heat transfer rate
+#                       to the larger of component pair , W / sq m
+#       ddot =          diameter reduction rate , larger of pair , m / s
+#       wodot =         dry loading loss rate for larger of pair#
+#  Constant parameters#
+#       u =             mean horizontal windspeed at top of fuelbed
+#       d =             fuelbed depth
+#       r0 =            minimum value of mixing parameter
+#       dr =            max - min value of mixing parameter
+#       ch2o =          specific heat capacity of water , J / kg K
+#       hvap =          heat of vaporization of water , J / kg
+
 def Step(dt, tin, fid, ncalls, ad_Con):
     nspan = 0
     now = ncalls
@@ -714,18 +704,18 @@ for k in range(1, number + 1):
             fout[k - 1] += xmat[kl]
             
 
-'''
- Name: DuffBurn
- Desc: Duff burning rate (ergo, intensity) and duration
-   In: f_DufConPerCent.....Duff Consumed Percent Fofem calculation
-                           as a whole number, we convert it in here
-       wdf......Duff Dry Weight
-       dfm......Duff Moisture
 
-  Out: *dfi..........Duff Fire Intensity
-       *tdf..........Amount of Time Duff will burn out
-       *ad_Duf_CPTS..Amount of Duff Consumed Per Time Step
-'''
+ #Name: DuffBurn
+ #Desc: Duff burning rate (ergo, intensity) and duration
+ #  In: f_DufConPerCent.....Duff Consumed Percent Fofem calculation
+ #                          as a whole number, we convert it in here
+ #      wdf......Duff Dry Weight
+ #      dfm......Duff Moisture
+ #
+ # Out: *dfi..........Duff Fire Intensity
+ #      *tdf..........Amount of Time Duff will burn out
+ #      *ad_Duf_CPTS..Amount of Duff Consumed Per Time Step
+
 def DuffBurn(wdf, dfm, f_DufConPerCent):
     dfi = 0
     tdf = 0
@@ -745,26 +735,25 @@ def DuffBurn(wdf, dfm, f_DufConPerCent):
 
     return ad_Duf_CPTS, tdf, dfi #duff consumed per timestep
 
-'''
-NAME: OvLaps
+#NAME: OvLaps
+#
+#wdry , sigma , dendry , ak , number , maxno , maxkl , beta , elam , alone , area )
+#  Computes the interaction matrix elam( j , k ) which apportions the
+#  influence of smaller and equal size pieces on each size class for the
+#  purpose of establishing the rates at which the elements burn out.
+#  Input quantities are:  wdry , the ovendry mass per unit area of each
+#  element available for burning after the passage of the igniting surface
+#  fire;  sigma , the particle's surface / volume ratio , and dendry , the
+# ovendry mass density of the particle; ak a dimensionless parameter that
+#  scales the planform area of a particle to its area of influence. There
+#  are "number" separate particle classes, of a maximum number = maxno.
+#  It is assumed that the lists are ordered on size class (nonincreasing
+#  surface / volume ratio). List "alone" gives the fraction of each loading
+#  that is not influenced by any other category.
+#  double wdry[MAXNO] , sigma[MAXNO] , dendry[MAXNO];
+#  double beta[MAXKL] , elam[MAXNO][MAXNO] , alone[MAXNO];
+#  double area[MAXNO];
 
-wdry , sigma , dendry , ak , number , maxno , maxkl , beta , elam , alone , area )
-  Computes the interaction matrix elam( j , k ) which apportions the
-  influence of smaller and equal size pieces on each size class for the
-  purpose of establishing the rates at which the elements burn out.
-  Input quantities are:  wdry , the ovendry mass per unit area of each
-  element available for burning after the passage of the igniting surface
-  fire;  sigma , the particle's surface / volume ratio , and dendry , the
- ovendry mass density of the particle; ak a dimensionless parameter that
-  scales the planform area of a particle to its area of influence. There
-  are "number" separate particle classes, of a maximum number = maxno.
-  It is assumed that the lists are ordered on size class (nonincreasing
-  surface / volume ratio). List "alone" gives the fraction of each loading
-  that is not influenced by any other category.
-  double wdry[MAXNO] , sigma[MAXNO] , dendry[MAXNO];
-  double beta[MAXKL] , elam[MAXNO][MAXNO] , alone[MAXNO];
-  double area[MAXNO];
-'''
 
 def OverLaps():
     def loc(j, k):
@@ -831,17 +820,16 @@ def OverLaps():
             alone[k - 1] = 1.0 - frac
             
             
-'''
-Name: Sorter
-Desc: Sorts fuel element list in order of increasing size (decreasing sigma)
-        For elements with same size, order determined on increasing moisture
-        content (fmois).  If items have same size and moisture content, order
-        on the basis of increasing mass density (dendry).  "number" elements are
-        included in the list, which has a maximum length of "maxno".  The integer
-        list:  key( j ) , j = 1 , number holds the indices in order, so other
-        fuel parameters can be ordered and associated as necessary. 
-in:     maxno , number , sigma , fmois , dendry , key )
-'''
+
+#Name: Sorter
+#Desc: Sorts fuel element list in order of increasing size (decreasing sigma)
+#        For elements with same size, order determined on increasing moisture
+#        content (fmois).  If items have same size and moisture content, order
+#        on the basis of increasing mass density (dendry).  "number" elements are
+#        included in the list, which has a maximum length of "maxno".  The integer
+#        list:  key( j ) , j = 1 , number holds the indices in order, so other
+#        fuel parameters can be ordered and associated as necessary. 
+#in:     maxno , number , sigma , fmois , dendry , key )
 
 def Sorter():
     key = [i for i in range(MAXNO)]  # do j = 1, maxno
@@ -904,34 +892,34 @@ def Sorter():
         key[i + 1] = keep
         
 
-'''
-Name: Arrays
-Desc: subroutine ARRAYS( maxno , number , wdry , ash , dendry , fmois ,
-    +                   sigma , htval , cheat , condry , tpig , tchar ,
-    +                   diam , key , work , ak , elam , alone , xmat ,
-    +                   wo , maxkl )
-  Orders the fuel description arrays according to the paradigm described in
-  subroutine SORTER and computes the interaction matrix xmat from the array
-  elam and the list alone returned from subroutine OVLAPS.  Parameters in
-  arrays are defined in terms of initial values as:
-       wdry            ovendry mass loading , kg / sq m
-       ash             mineral content , fraction dry mass
-       dendry          ovendry mass density , kg / cu m
-       fmois           moisture content , fraction dry mass
-       sigma           surface to volume ratio , 1 / m
-       htval           low heat of combustion , J / kg
-       cheat           specific heat capacity , ( J / K ) / kg dry mass
-       condry          thermal conductivity , W / m  K , ovendry
-       tpig            ignition temperature , K
-       tchar           char temperature , K
-       diam            initial diameter , m [ by interaction pairs ]
-       key             ordered index list
-       work            workspace array
-       elam            interaction matrix from OVLAPS
-       alone           noninteraction fraction list from OVLAPS
-       xmat            consolidated interaction matrix
-       wo              initial dry loading by interaction pairs 
-'''
+
+#Name: Arrays
+#Desc: subroutine ARRAYS( maxno , number , wdry , ash , dendry , fmois ,
+#    +                   sigma , htval , cheat , condry , tpig , tchar ,
+#    +                   diam , key , work , ak , elam , alone , xmat ,
+#    +                   wo , maxkl )
+#  Orders the fuel description arrays according to the paradigm described in
+#  subroutine SORTER and computes the interaction matrix xmat from the array
+#  elam and the list alone returned from subroutine OVLAPS.  Parameters in
+#  arrays are defined in terms of initial values as:
+#       wdry            ovendry mass loading , kg / sq m
+#       ash             mineral content , fraction dry mass
+#       dendry          ovendry mass density , kg / cu m
+#       fmois           moisture content , fraction dry mass
+#       sigma           surface to volume ratio , 1 / m
+#       htval           low heat of combustion , J / kg
+#       cheat           specific heat capacity , ( J / K ) / kg dry mass
+#       condry          thermal conductivity , W / m  K , ovendry
+#       tpig            ignition temperature , K
+#       tchar           char temperature , K
+#       diam            initial diameter , m [ by interaction pairs ]
+#       key             ordered index list
+#       work            workspace array
+#       elam            interaction matrix from OVLAPS
+#       alone           noninteraction fraction list from OVLAPS
+#       xmat            consolidated interaction matrix
+#       wo              initial dry loading by interaction pairs 
+
 def Arrays():
 
     Sorter() #call SORTER( maxno , number , sigma , fmois , dendry , key )
@@ -1001,10 +989,10 @@ cd_headers = ['timestep', 'F20In', 'S20In', 'T20In', 'M20In', 'A20In', 'F9In', '
 cd_output = pd.DataFrame(columns = cd_headers)           
 
             
-'''
- Name: _CompDump
- Desc: Test Code, to dump out FireIntensity() variables into burned up dataframe
-'''
+
+# Name: _CompDump
+# Desc: Test Code, to dump out FireIntensity() variables into burned up dataframe
+
 def compdump(test, cmpark, term, phase, wnoduff, sigma):
     if timestep == 0:
         timestep = 60
@@ -1099,43 +1087,35 @@ def compdump(test, cmpark, term, phase, wnoduff, sigma):
     
     return
 
-#define panda to hold burnup outputs
-bup_headers =  ['timestep', 
-                'fi',         #fire intensity
-                'FlaDur',     #last time step fuel was consumed by flaming
-                'SmoDur',     #last timestep fuel was consumed by smoldering
-                'FlameCon',   #total fuel consumed by flaming
-                'SmolderCon'] #total fuel consumed by smoldering
-burnedup = pd.DataFrame(columns=bup_headers)
 
-'''
- Name: BRN_Run
-Desc: Run burnup.
- Note-1: a negative value in gf_CriInt set by the caller indicates that 
-         the user wants to do the emissions the old(original) way, otherwise
-         a positve value will cause the emissions to be done the new way with 
-         the new factors. 
-         When doing the old way the emission factors are already set here, 
-         but when doing the new way the caller needs to supply them, see
-         the BRN_SetEmis() function
 
-   In: cr_LoadFN.........name of output Post Load (remaining load)
-                         if empty string then no file will be created
-       cr_EmisFN........name of output Emissions File, if the is an empty
-                         string then no file will be created.
-       f_DufConPerCent..Percent of Duff Consumed
-                         Send in as a whole number 0 -> 100
-                         NOTE: send in a -1 and this will calc duff the
-                         old way with a defualt
+# Name: BRN_Run
+#Desc: Run burnup.
+# Note-1: a negative value in gf_CriInt set by the caller indicates that 
+#         the user wants to do the emissions the old(original) way, otherwise
+#         a positve value will cause the emissions to be done the new way with 
+#         the new factors. 
+#         When doing the old way the emission factors are already set here, 
+#         but when doing the new way the caller needs to supply them, see
+#         the BRN_SetEmis() function
+#
+#   In: cr_LoadFN.........name of output Post Load (remaining load)
+#                         if empty string then no file will be created
+#       cr_EmisFN........name of output Emissions File, if the is an empty
+#                         string then no file will be created.
+#       f_DufConPerCent..Percent of Duff Consumed
+#                         Send in as a whole number 0 -> 100
+#                         NOTE: send in a -1 and this will calc duff the
+#                         old way with a defualt
+#
+#  Ret: 1 - OK
+#       2 - burnup can't ignite
+#       0 - Error, the message is in the object
 
-  Ret: 1 - OK
-       2 - burnup can't ignite
-       0 - Error, the message is in the object
-'''
-def brn_run(f_DufConPerCent, d_ConHerb, d_ConShrb, d_ConBraFol, d_ConWooLit):
+def brn_run(duff:DuffCon, flinput:FuelloadInput, params:SimParams, con_out:ConOutput):
     nruns = 0
     
-    d_HerShr = d_ConHerb + d_ConShrb #total herb shrub load
+    f_HerShr = con_out.f_HerCon + con_out.f_ShrCon #total herb shrub load
     
     if ntimes == 0 or number == 0:
         print('ntimes = 0 or number = 0')
@@ -1145,16 +1125,16 @@ def brn_run(f_DufConPerCent, d_ConHerb, d_ConShrb, d_ConBraFol, d_ConWooLit):
     d_Time = ti
     
     #Consume duff
-    f_DufConPerCent = duff_manager(duff_load, depth, dfm, cover_group, region) #percent duff consumed
+    f_DufConPerCent = duff_manager(duff, flinput, params) #percent duff consumed
     
     d_tdf, ad_Duf_CPTS = DuffBurn(wdf, dfm, f_DufConPerCent)
     d_Duf_Tot = ad_Duf_CPTS * d_tdf
 
     
     #do the first time step (60 seconds)
-    i = start(d_Time, now, nruns, d_ConWooLit)
+    i, d_ConWooLit = start(d_Time, now)
     if i != 0:
-        ret = 2
+        i_ret = 2
     
     fi = FireIntensity()
     d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 60)
@@ -1169,18 +1149,13 @@ def brn_run(f_DufConPerCent, d_ConHerb, d_ConShrb, d_ConBraFol, d_ConWooLit):
     d_1FI = fi + d_HSfi
     
     #calculate consumption 
-    consumption_calc(con_amount, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi) 
+    es_calc(con, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi) 
 
     fi = fi + d_HSfi + d_FBfi #fire intensity for all fuels
         
     if d_Time > d_tdf: #after this time duff will burn out
         d_DFI = 0
    
-    #save outputs    
-    burnedup['fi'] = fi    
-    burnedup['timestep'] = d_Time    
-    burnedup['FlameCon'] = con_amount.dN_FlaCon
-    burnedup['SmolderCon'] = con_amount.dN_SmoCon
     
     
     #do timesteps (15s default)
@@ -1203,13 +1178,9 @@ def brn_run(f_DufConPerCent, d_ConHerb, d_ConShrb, d_ConBraFol, d_ConWooLit):
         d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 15) #duff that burns this time step
         
         #calculate consumption
-        consumption_calc(con_amount, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi) 
+        es_calc(con, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi) 
 
         #save outputs
-        burnedup['fi'] = fi    
-        burnedup['timestep'] = d_Time    
-        burnedup['FlameCon'] = con_amount.dN_FlaCon
-        burnedup['SmolderCon'] = con_amount.dN_SmoCon
             
         if fi <= fimin: #minimum fire intensity needed to maintain burning
             if d_Duf_Tot != 0:
@@ -1222,5 +1193,5 @@ def brn_run(f_DufConPerCent, d_ConHerb, d_ConShrb, d_ConBraFol, d_ConWooLit):
                   
 
 print(FireIntensity())
-print(burnedup)
+
     
