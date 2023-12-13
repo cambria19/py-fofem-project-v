@@ -38,7 +38,6 @@ class e_FuelCat(Enum):
     Slash    = "Slash"
     
 
-
 class FuelloadInput:
     def __init__(self):
         #fuel load inputs for burnup from the FCCS fuelbed data
@@ -61,16 +60,13 @@ class FuelloadInput:
         self.f_Herb        = 0                  # Herb Load                                      
         self.f_Shrub       = 0                  # Shrub Load
         self.f_Duff        = 0                  # Duff Load 
-        self.f_Depth       = 0                  # Duff Depth  
+        self.f_Duff_Depth       = 0             # Duff Depth  
          
         #these fields are populated by HSF_Mng
         self.f_HSFCon     = 0                   #Herb,Shrub,Foliage,Branch consumed
         self.f_PerDufCon  = 0                   #percent duff consumed
         self.region = ''                        #region
-        self.covergroup = ''                    #covergroup
-
-        
-        
+        self.covergroup = ''                    #covergroup   
         
     
     #class methods    
@@ -79,37 +75,37 @@ class FuelloadInput:
     def set_s_ID(self, value):
         self.s_ID = value
     def set_f_Lit(self, value):
-        self.f_Lit = value
+        self.f_Lit = float(value)
     def set_f_DW1(self, value):
-        self.f_DW1 = value               
+        self.f_DW1 = float(value)               
     def set_f_DW10(self, value):
-        self.f_DW10 = value      
+        self.f_DW10 = float(value)      
     def set_f_DW100(self, value):
-        self.f_DW100 = value
+        self.f_DW100 = float(value)
     def set_f_Snd_DW6(self, value):
-        self.f_Snd_DW6 = value
+        self.f_Snd_DW6 = float(value)
     def set_f_Snd_DW9(self, value):
-        self.f_Snd_DW9 = value        
+        self.f_Snd_DW9 = float(value)        
     def set_f_Snd_DW20(self, value):
-        self.f_Snd_DW20 = value  
+        self.f_Snd_DW20 = float(value)  
     def set_f_Rot_DW6(self, value):
-        self.f_Rot_DW6 = value 
+        self.f_Rot_DW6 = float(value) 
     def set_f_Rot_DW9(self, value):
-        self.f_Rot_DW9 = value 
+        self.f_Rot_DW9 = float(value) 
     def set_f_Rot_DW20(self, value):
-        self.f_Rot_DW20 = value 
+        self.f_Rot_DW20 = float(value) 
     def set_f_CroFol(self, value):
-        self.f_CroFol = value 
+        self.f_CroFol = float(value) 
     def set_f_CroBra(self, value):
-        self.f_CroBra = value  
+        self.f_CroBra = float(value)  
     def set_f_Herb(self, value):
-        self.f_Herb = value 
+        self.f_Herb = float(value) 
     def set_f_Shrub(self, value):
-        self.f_Shrub = value 
+        self.f_Shrub = float(value) 
     def set_f_Duff(self, value):
         self.f_Duff = float(value) 
     def set_f_Depth(self, value): #0-999
-        self.f_Depth = value 
+        self.f_Depth = float(value) 
     #TODO solve issue with multiple regions 
     def set_region(self, value):
         self.region = e_Region(value)
@@ -122,7 +118,6 @@ class FuelloadInput:
     
     def __str__(self):
         string = "ID: " + self.s_ID + '\n'
-        string += "Herb: " + self.f_Herb 
         
         return string
                    
@@ -152,24 +147,86 @@ class SimParams:
         self.f_TIMESTEP = f_TIMESTEP                        # time step for integration of burning rates.                 
                                                             # TIMESTEP * MAX_TIMES gives max simulation p
         self.f_DFM = f_DFM                                  #Duff moisture, Limits 10 -> 197.2 
+        
+    #TODO break into input for SFIRE and input for FOFEM
+    #weather variables, timestep
+    #figure out f_Depth, 
+    
+    
                                             
 class SigmaVals:
     #surface area to volume ratios for different woody fuel sizes and litter,
-    # default values provided but can be modified by user
-    def __init__(self, e_SURat_Lit = 8200.0, e_SURat_DW1 = 1480.0, e_SURat_DW10 = 394.0, e_SURat_DW100 = 105.0, e_SURat_DWk_3_6 = 39.4,  e_SURat_DWk_6_9 = 21.9, e_SURat_DWk_9_20 = 12.7, e_SURat_DWk_20 = 5.91):
-        self.e_SURat_Lit = e_SURat_Lit              
-        self.e_SURat_DW1 = e_SURat_DW1
-        self.e_SURat_DW10 = e_SURat_DW10
-        self.e_SURat_DW100 = e_SURat_DW100
-        self.e_SURat_DWk_3_6 = e_SURat_DWk_3_6
-        self.e_SURat_DWk_6_9 = e_SURat_DWk_6_9 
-        self.e_SURat_DWk_9_20 = e_SURat_DWk_9_20
-        self.e_SURat_DWk_20 = e_SURat_DWk_20
-                                            
+    # default values provided
+    def __init__(self):
+        self.e_SURat_Lit = 8200.0             
+        self.e_SURat_DW1 = 1480.0
+        self.e_SURat_DW10 = 394.0
+        self.e_SURat_DW100 = 105.0
+        self.e_SURat_DWk_3_6 = 39.4
+        self.e_SURat_DWk_6_9 = 21.9 
+        self.e_SURat_DWk_9_20 = 12.7
+        self.e_SURat_DWk_20 = 5.91
+                                    
+                                    
+class EmissionFactor:
+    #emission factors
+    def __init__(self):
+        self.d_duff_ef = 0
+        self.d_flame_ef = 0
+        self.d_smolder1k_ef = 0
+        self.d_pm25f = 0   
+        self.d_pm25s = 0 
+        self.d_ch4f  = 0   
+        self.d_ch4s  = 0  
+        self.d_cof   = 0 
+        self.d_cos   = 0 
+        self.d_co2f  = 0  
+        self.d_co2s  = 0 
+        self.d_pm10f = 0  
+        self.d_pm10s = 0  
+        self.d_noxf  = 0          
+        self.d_noxs  = 0
+        self.d_so2f  = 0
+        self.d_so2s  = 0  
+    
+    def set_d_duff_ef(self, value):
+        self.d_duff_es  = float(value)
+    def set_d_flame_ef(self, value):
+        self.d_flame_es  = float(value)
+    def set_d_smolder1k_ef(self, value):
+        self.d_smolder1k_es  = float(value)
+    def set_d_pm25f(self, value):
+        self.d_pm25f  = 67.4 - e_ComEffFla *  66.8   #Emission Factors 
+    def set_d_pm25s(self, value):           
+        self.d_pm25s  = 67.4 - e_ComEffSmo *  66.8   #NOTE, This gets them to 
+    def set_d_ch4f(self, value):    
+        self.d_ch4f  = 42.7 - e_ComEffFla *  43.2    #Grams Per Square Meter   
+    def set_d_ch4s(self, value):   
+        self.d_ch4s   = 42.7 - e_ComEffSmo *  43.2
+    def set_d_cof(self, value):
+        self.d_cof    = 961  - e_ComEffFla * 984.0
+    def set_d_cos(self, value):
+        self.d_cos    = 961  - e_ComEffSmo * 984.0
+    def set_d_co2f(self, value):
+        self.d_co2f   = e_ComEffFla * 1833.0
+    def set_d_co2s(self, value):
+        self.d_co2s   = e_ComEffSmo * 1833.0
+    def set_d_pm10f(self, value):
+        self.d_pm10f  = d_pm25f * 1.18
+    def set_d_pm10s(self, value):
+        self.d_pm10s  = d_pm25s * 1.18
+    def set_d_noxf(self, value):
+        self.d_noxf =  3.2                           #NOX & SO2 emission factors  
+    def set_d_noxs(self, value):           
+        self.d_noxs =  0
+    def set_d_so2f(self, value):
+        self.d_so2f =  1.0
+    def set_d_so2s(self, value):
+        self.d_so2s =  1.0      
 
-#data structure for intermidiary/per time step data
+#data structure for intermidiary/per time step consumption data
 #the python version of the cpp ES structure
-class consumption_t:
+class Consumption:
     def __init__(self):
         self.cr_BrnIg = ''                #YES or NO, is the model ignited under current conditions
         self.timestep = 0 
@@ -200,6 +257,8 @@ class consumption_t:
         self.dN_HSFBCon = 0               #herb shr fol bra consumption total
         self.d_FlaCon = 0                 #flaming total for timestep
         self.d_SmoCon = 0                 #smoldering total for timestep
+        self.f_pcSmo = 0                  #percent smoldering
+        
         
 #Duff consumption data structure        
 class DuffCon:
@@ -208,11 +267,75 @@ class DuffCon:
         self.i_PerEqu = 0
         self.f_Red = 0            #How many inches of duff get removed 
 
-
+#data structure for Emissions that gets updated every timestep
+#Emission are in g/sq m, Gram per Square meter 
+#Kilowatts per square meter 
+class Emission:
+    def __init__(self):
+        self.dN_Cnt = 0 #count
         
+        #amounts at each timestep
+        self.f_PM25 = 0                  
+        self.f_PM10 = 0
+        self.f_CH4 = 0
+        self.f_CO2 = 0
+        self.f_CO = 0
+        self.f_NOX = 0
+        self.f_SO2 = 0
+        
+        self.f_PM25F = 0              # Flame Totals                       
+        self.f_CH4F  = 0
+        self.f_COF   = 0
+        self.f_CO2F  = 0
+        self.f_PM10F = 0
+        self.f_NOXF = 0
+        self.f_SO2F = 0
+        
+        self.f_PM25S  = 0                   # Smoldering Totals                  
+        self.f_CH4S   = 0                   # THIS INCLUDES DUFF 
+        self.f_COS   = 0
+        self.f_CO2S  = 0
+        self.f_PM10S = 0
+        self.f_NOXS = 0
+        self.f_SO2S = 0
+        
+        self.f_PM25S_Duff = 0               #Smoldering Duff - Only               
+        self.f_CH4S_Duff  = 0               
+        self.f_COS_Duff   = 0
+        self.f_CO2S_Duff  = 0
+        self.f_PM10S_Duff = 0
+        self.f_NOXS_Duff = 0
+        self.f_SO2S_Duff = 0
+        
+        #running totals
+        self.dN_PM25F =0               #Flame Totals                       
+        self.dN_CH4F  =0
+        self.dN_COF   =0
+        self.dN_CO2F  =0
+        self.dN_PM10F =0
+        self.dN_NOXF =0
+        self.dN_SO2F  =0
+        
+        self.dN_PM25S =0               #Smoldering Totals                  
+        self.dN_CH4S  =0
+        self.dN_COS   =0
+        self.dN_CO2S  =0
+        self.dN_PM10S =0
+        self.dN_NOXS =0
+        self.dN_SO2S  =0
+        
+        self.dN_PM25S_Duff =0           #Smoldering Duff - Only               
+        self.dN_CH4S_Duff  =0                
+        self.dN_COS_Duff   =0 
+        self.dN_CO2S_Duff  =0 
+        self.dN_PM10S_Duff =0 
+        self.dN_NOXS_Duff =0
+        self.dN_SO2S_Duff  =0
+        
+    
+      
         
 #data structure for consumption outputs
-
 class ConOutput:
     def __init__(self):
         #All fuel loads are in Tons Per Acre                                       
@@ -287,7 +410,7 @@ class ConOutput:
         self.f_TotCon = 0
         self.f_TotPos = 0
         self.f_TotPer = 0
-        #3+ inch wood idividual size clasees,                                     
+        #3+ inch wood individual size clasees,                                     
         #for equation nmber see above combined totals                                                   
         self.f_S6Pos = 0                        # Post burn load
         self.f_S6Con = 0                        # Amount Consumed                   
@@ -323,4 +446,28 @@ class ConOutput:
         self.f_SmoCon = 0                        # Total Smold Consumed                   
         
 
-        
+#data struct for emmission outputs
+class EmiOutput():
+   def __init__(self):
+        self.f_PM10F= 0                 # Flaming                                
+        self.f_PM25F= 0
+        self.f_CH4F= 0
+        self.f_COF= 0
+        self.f_CO2F= 0
+        self.f_NOXF= 0
+        self.f_SO2      
+        self.f_PM10S= 0                 # Smoldering                             
+        self.f_PM25S= 0
+        self.f_CH4S= 0
+        self.f_COS= 0
+        self.f_CO2S= 0
+        self.f_NOXS= 0
+        self.f_SO2S    
+        self.f_PM10S_Duff = 0           # Smoldering                             
+        self.f_PM25S_Duff = 0
+        self.f_CH4S_Duff = 0
+        self.f_COS_Duff = 0
+        self.f_CO2S_Duff = 0
+        self.f_NOXS_Duff = 0
+        self.f_SO2S_Duff = 0       
+                 

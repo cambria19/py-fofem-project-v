@@ -1,12 +1,11 @@
+from fofem_datatypes import*
+#TODO put in dictionary
+
 #!!!!!!!USER INPUTS!!!!!!!!!!!
 #these will come from the geospatial, fuel moisture and weather data source for WRF-SFIRE
 
-dfm = 0.1  #duff fuel moisture
-fuelbed_input = '008 Western hemlock -- Douglas-fir -- western redcedar' 
-fuel_cat = "Natural" #default
-season = "Summer"    #default
-
-###############################
+fuel_cat = e_FuelCat.Natural #default
+season = e_Season.Summer     #default
 
 MAXNO = 20 #Max number of fuel loadings allowed
 MAXTYPES = 3
@@ -72,34 +71,44 @@ e_R0 = 1.83
 e_DR = 0.40
 e_TIMESTEP = 5.00
 
-#sigma input parameters used by burnup
-e_SURat_Lit = 8200.0
-e_SURat_DW1 = 1480.0
-e_SURat_DW10 = 394.0
-e_SURat_DW100 = 105.0
-e_SURat_DWk_3_6 = 39.4
-e_SURat_DWk_6_9 = 21.9
-e_SURat_DWk_9_20 = 12.7
-e_SURat_DWk_20 = 5.91
+#Combustion efficiencies, flaming and smoldering
+e_ComEffFla = 0.97
+e_ComEffSmo = 0.67
+
+#Emmision factors
+d_pm25f  = 67.4 - e_ComEffFla *  66.8   #Emission Factors            
+d_pm25s  = 67.4 - e_ComEffSmo *  66.8   #NOTE, This gets them to     
+d_ch4f  = 42.7 - e_ComEffFla *  43.2    #Grams Per Square Meter      
+d_ch4s   = 42.7 - e_ComEffSmo *  43.2
+d_cof    = 961  - e_ComEffFla * 984.0
+d_cos    = 961  - e_ComEffSmo * 984.0
+d_co2f   = e_ComEffFla * 1833.0
+d_co2s   = e_ComEffSmo * 1833.0
+d_pm10f  = d_pm25f * 1.18
+d_pm10s  = d_pm25s * 1.18
+d_noxf =  3.2                           #NOX & SO2 emission factors             
+d_noxs =  0
+d_so2f =  1.0
+d_so2s =  1.0
 
 #define Fire Intensity Componant array
-
+sigma = SigmaVals()
 s_FIC = [
     #[e_SURat, e_dendry, term, test, wnoduff, cr_FS]
-    [e_SURat_Lit,     0,   0, 0, 0,  "" ],  
-    [e_SURat_DW1,     0,   0, 0, 0,  "" ], 
-    [e_SURat_DW10,     0,   0, 0, 0,  "" ],  
-    [e_SURat_DW100,    0,   0, 0, 0,  "" ], 
-                             
-    [e_SURat_DWk_3_6,  e_Snd_dendry,   0, 0, 0,  "" ], 
-    [e_SURat_DWk_6_9,  e_Snd_dendry,   0, 0, 0,  "" ],
-    [e_SURat_DWk_9_20, e_Snd_dendry,   0, 0, 0,  "" ], 
-    [e_SURat_DWk_20,   e_Snd_dendry,   0, 0, 0,  "" ],  
-                                              
-    [e_SURat_DWk_3_6,   e_Rot_dendry,   0, 0, 0,  ""],  
-    [e_SURat_DWk_6_9,   e_Rot_dendry,   0, 0, 0,  "" ], 
-    [e_SURat_DWk_9_20,  e_Rot_dendry,   0, 0, 0,  "" ],
-    [e_SURat_DWk_20,    e_Rot_dendry,   0, 0, 0,  "" ], 
+    [sigma.e_SURat_Lit,     0,   0, 0, 0,  "" ],  
+    [sigma.e_SURat_DW1,     0,   0, 0, 0,  "" ], 
+    [sigma.e_SURat_DW10,     0,   0, 0, 0,  "" ],  
+    [sigma.e_SURat_DW100,    0,   0, 0, 0,  "" ], 
+                            
+    [sigma.e_SURat_DWk_3_6,  e_Snd_dendry,   0, 0, 0,  "" ], 
+    [sigma.e_SURat_DWk_6_9,  e_Snd_dendry,   0, 0, 0,  "" ],
+    [sigma.e_SURat_DWk_9_20, e_Snd_dendry,   0, 0, 0,  "" ], 
+    [sigma.e_SURat_DWk_20,   e_Snd_dendry,   0, 0, 0,  "" ],  
+                                             
+    [sigma.e_SURat_DWk_3_6,   e_Rot_dendry,   0, 0, 0,  ""],  
+    [sigma.e_SURat_DWk_6_9,   e_Rot_dendry,   0, 0, 0,  "" ], 
+    [sigma.e_SURat_DWk_9_20,  e_Rot_dendry,   0, 0, 0,  "" ],
+    [sigma.e_SURat_DWk_20,    e_Rot_dendry,   0, 0, 0,  "" ], 
 
     [-1, 0, 0, 0, 0, ""]
    ]
@@ -158,4 +167,6 @@ dr_Cur = [0] * MAXNO
 dr_Dif = [0] * MAXNO
 dr_Done = [0] * MAXNO
 dr_DD = [0] * MAXNO
+
+
 
