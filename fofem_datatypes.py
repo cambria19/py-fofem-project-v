@@ -57,8 +57,10 @@ class FuelloadInput:
         self.f_CroFol      = 0                  # Crown Foliage Load                             
         self.f_CroBra      = 0                  # Crown Branch Load                              
         self.f_Pc_CroBrn   = 0                  # Percent of Crown that burns 0 -> 100 whole num
-        self.f_Herb        = 0                  # Herb Load                                      
+        self.f_Herb        = 0                  # Herb Load
+        self.f_HerbLH      = 0                  #Pre-fire herb loading                                      
         self.f_Shrub       = 0                  # Shrub Load
+        self.f_ShrubLS     = 0                  #Pre-fire shrub loading, includes saw palmetto
         self.f_Duff        = 0                  # Duff Load 
         self.f_DuffDepth       = 0             # Duff Depth  
          
@@ -100,9 +102,13 @@ class FuelloadInput:
     def set_f_CroBra(self, value):
         self.f_CroBra = float(value)  
     def set_f_Herb(self, value):
-        self.f_Herb = float(value) 
+        self.f_Herb = float(value)
+    def set_f_HerbLH(self, value):
+        self.f_HerbLH = float(value) 
     def set_f_Shrub(self, value):
         self.f_Shrub = float(value) 
+    def set_f_ShrubLS(self, value):
+        self.f_ShrubLS = float(value)
     def set_f_Duff(self, value):
         self.f_Duff = float(value) 
     def set_f_Depth(self, value): #0-999
