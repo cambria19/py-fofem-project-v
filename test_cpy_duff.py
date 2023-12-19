@@ -3,7 +3,8 @@ import fofem_duff as fd
 import fofem_es_calc as fes
 from fofem_datatypes import *
 import pytest
-
+import logging
+logging.basicConfig(level=logging.DEBUG)
 
 #make an FFI object
 ffi = FFI()
@@ -33,7 +34,33 @@ print(a_CI.f_DW1000)
 #TODO create function that converts python classes into a_CI objects
 def python2consumption_cstruct(params:SimParams, duff_input:DuffCon, fl_input:FuelloadInput):
     cons_cstruct = ffi.new('d_CI *')
-    cons_cstruct.cr_CoverGroup = fl_input.covergroup.value.encode('ascii')
+    cons_cstruct.s_ID               =  fl_input.s_ID                                     
+    cons_cstruct.f_Lit              =  fl_input.f_Lit                                              
+    cons_cstruct.f_DW1              =  fl_input.f_DW1                                                                                                
+    cons_cstruct.f_DW10             =  fl_input.f_DW10                                                                                   
+    cons_cstruct.f_DW100            =  fl_input.f_DW100                                                                                                                    
+    cons_cstruct.f_Snd_DW6          =  fl_input.f_Snd_DW6                                          
+    cons_cstruct.f_Snd_DW9          =  fl_input.f_Snd_DW9                                        
+    cons_cstruct.f_Snd_DW20         =  fl_input.f_Snd_DW20               
+    cons_cstruct.f_Rot_DW6          =  fl_input.f_Rot_DW6                                          
+    cons_cstruct.f_Rot_DW9          =  fl_input.f_Rot_DW9 
+    cons_cstruct.f_Rot_DW20         =  fl_input.f_Rot_DW20 
+    cons_cstruct.f_CroFol           =  fl_input.f_CroFol                                                                                         
+    cons_cstruct.f_CroBra           =  fl_input.f_CroBra                                                                                                 
+    cons_cstruct.f_Pc_CroBrn        =  fl_input.f_Pc_CroBrn                                      
+    cons_cstruct.f_Herb             =  fl_input.f_Herb                                             
+    cons_cstruct.f_HerbLH           =  fl_input.f_HerbLH                                                                                                       
+    cons_cstruct.f_Shrub            =  fl_input.f_Shrub                                        
+    cons_cstruct.f_ShrubLS          =  fl_input.f_ShrubLS                          
+    cons_cstruct.f_Duff             =  fl_input.f_Duff                                               
+    cons_cstruct.f_DuffDepth        =  fl_input.f_DuffDepth                                
+    cons_cstruct.f_HSFCon           =  fl_input.f_HSFCon                                     
+    cons_cstruct.f_PerDufCon        =  fl_input.f_PerDufCon
+    cons_cstruct.cr_CoverGroup      = fl_input.covergroup.value.encode('ascii')
+    cons_cstruct.cr_Region          = fl_input.region.value.encode('ascii')
+    cons_cstruct.cr_FuelCategory    = fl_input.fuelcat.value.encode('ascii')
+    cons_cstruct.cr_DufMoiMet       = b'Entire'                                          
+
     
     return cons_cstruct
 
@@ -67,19 +94,20 @@ def test_duff_manager():
                   (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Piles, 40, 50, 3), #pile case
                   (e_Covergroup.ShrubGroupChaparral, e_Region.PacificWest, e_FuelCat.Natural, 40, 50, 4), #chapparal case
                   (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Natural, 0, 10, 0), #0 duff case,
-                  #(e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Slash, 10, 10, 10), #slash
-                  #(e_Covergroup.RedJacPin, e_Region.NorthEast, e_FuelCat.Natural, 20, 10, 4), # northeast red jack pine
-                  #(e_Covergroup.BalBRWSpr, e_Region.NorthEast, e_FuelCat.Natural, 40, 50, 4), #northeast balsom, black, red, white spruce
-                  #(e_Covergroup.WhiPinHem, e_Region.NorthEast, e_FuelCat.Natural, 40, 197.2, 4), #northeast white pine hemlock
-                  #(e_Covergroup.Pocosin, e_Region.SouthEast, e_FuelCat.Natural, 80, 20, 20), #southeast pocosin
-                  #(e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_FuelCat.Natural, 40, 10, 3), #southeast other
-                  #(e_Covergroup.Ponderosa, e_Region.PacificWest, e_FuelCat.Natural, 5, 10, 5), #pacific west, ponderosa, low dfm
-                  #(e_Covergroup.GrassGroup, e_Region.InteriorWest, e_FuelCat.Natural, 2, 197.2, 1), #interior west, grass, high dfm
-                  #(e_Covergroup.SageBrush, e_Region.PacificWest, e_FuelCat.Natural, 10, 10, 1), #pacificwest, sage, low dfm
-                  #(e_Covergroup.ShrubGroup, e_Region.InteriorWest, e_FuelCat.Natural, 20, 197.2, 1) #interior west, shrub, high dfm
+                  (e_Covergroup.WhiPinHem, e_Region.PacificWest, e_FuelCat.Slash, 10, 10, 10), #slash
+                  (e_Covergroup.RedJacPin, e_Region.NorthEast, e_FuelCat.Natural, 20, 15, 4), # northeast red jack pine
+                  (e_Covergroup.BalBRWSpr, e_Region.NorthEast, e_FuelCat.Natural, 40, 50, 4), #northeast balsom, black, red, white spruce
+                  (e_Covergroup.WhiPinHem, e_Region.NorthEast, e_FuelCat.Natural, 40, 197.2, 4), #northeast white pine hemlock
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_FuelCat.Natural, 80, 20, 20), #southeast pocosin
+                  (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_FuelCat.Natural, 50, 190, 5), #southeast other
+                  (e_Covergroup.Ponderosa, e_Region.PacificWest, e_FuelCat.Natural, 5, 20, 5), #pacific west, ponderosa, low dfm
+                  (e_Covergroup.GrassGroup, e_Region.InteriorWest, e_FuelCat.Natural, 2, 197.2, 1), #interior west, grass, high dfm
+                  (e_Covergroup.SageBrush, e_Region.PacificWest, e_FuelCat.Natural, 10, 20, 1), #pacificwest, sage, low dfm
+                  (e_Covergroup.ShrubGroup, e_Region.InteriorWest, e_FuelCat.Natural, 20, 197.2, 1) #interior west, shrub, high dfm
                   ] 
 
     for cg, region, fuelcat, duff_load, dfm, duff_depth in test_cases:
+        #python2consumption_cstruct(params, duff_input, fl_input)
         fl_input.covergroup = cg
         fl_input.region = region
         fl_input.fuelcat = fuelcat
@@ -87,9 +115,9 @@ def test_duff_manager():
         fl_input.f_DuffDepth = duff_depth
         params.f_DFM = dfm
         
-        cons_cstruct.cr_CoverGroup = cg.value.encode('ascii')
-        cons_cstruct.cr_Region = region.value.encode('ascii')
-        cons_cstruct.cr_FuelCategory = fuelcat.value.encode('ascii')
+        cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
+        cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
+        cons_cstruct.cr_FuelCategory = str(fuelcat)[10:].encode('ascii')
         cons_cstruct.f_Duff = duff_load
         cons_cstruct.f_DufDep = duff_depth
         cons_cstruct.f_MoistDuff = dfm
@@ -98,8 +126,8 @@ def test_duff_manager():
         fd.duff_manager(duff_input, fl_input, params)
         fofem_lib.DUF_Mngr(cons_cstruct, duff_cstruct)
         
-        print(cons_cstruct)
         assert duff_input.i_PerEqu == duff_cstruct.i_PerEqu
+        print(duff_input.i_PerEqu)
         assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
         
     

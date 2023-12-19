@@ -219,3 +219,402 @@ typedef struct {
    int   i_LitEqu;
 
 }  d_DUF;
+
+
+typedef struct {
+
+
+/* "YES" of "NO", tell is model actually ignited under the specified conditions. */
+   char cr_BrnIg[10];
+
+
+/* All fuel loads are in Tons Per Acre                                       */
+   int   i_LitEqu;         /* Litter   -   Equation used to perform calc     */
+   float f_LitPre;                      /* Preburn loading                   */
+   float f_LitCon;                      /* Consumed amount                   */
+   float f_LitPos;                      /* Post burn loading (remaining load)*/
+   float f_LitPer;                      /* percent of load consumed          */
+
+   int   i_DW1Equ;                      /* 1 Hour  0->1/4 inch               */
+   float f_DW1Pre;
+   float f_DW1Con;
+   float f_DW1Pos;
+   float f_DW1Per;
+
+   int   i_DW10Equ;                     /* 10 Hour  1/4 -> 1 inch            */
+   float f_DW10Pre;
+   float f_DW10Con;
+   float f_DW10Pos;
+   float f_DW10Per;
+
+   int   i_DW100Equ;                    /* 100 Hour 1 -> 3 inch              */
+   float f_DW100Pre;
+   float f_DW100Con;
+   float f_DW100Pos;
+   float f_DW100Per;
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/* 3+ Down wood combined totals                                              */
+   int   i_Snd_DW1kEqu;                 /* Equation number                   */
+   float f_Snd_DW1kPre;                 /* Pre fire load                     */
+   float f_Snd_DW1kCon;                 /* Consumed amount                   */
+   float f_Snd_DW1kPos;                 /* Post Fire Remaining load          */
+   float f_Snd_DW1kPer;                 /* Precent Pre Load was reduced by   */
+
+   int   i_Rot_DW1kEqu;
+   float f_Rot_DW1kPre;
+   float f_Rot_DW1kCon;
+   float f_Rot_DW1kPos;
+   float f_Rot_DW1kPer;
+
+/*.......................................................................... */
+   int   i_DufEqu;                      /* Duff Load                         */
+   float f_DufPre;
+   float f_DufCon;
+   float f_DufPos;
+   float f_DufPer;
+
+   int   i_DufDepEqu;                   /* Duff Depth Reduction              */
+   float f_DufDepPre;                   /* Prefire depth in inches           */
+   float f_DufDepCon;                   /* inches of depth consumed          */
+   float f_DufDepPos;                   /* Postfire depth                    */
+   float f_DufDepPer;                   /* what percent was consumed         */
+
+   float f_MSEPer;                      /* Mineral Soil Exposer percent       */
+   int   i_MSEEqu;                      /* Equation                           */
+
+   int   i_HerEqu;                      /* Herbaceous                        */
+   float f_HerPre;
+   float f_HerCon;
+   float f_HerPos;
+   float f_HerPer;
+
+   int   i_ShrEqu;                      /* Shrub                             */
+   float f_ShrPre;
+   float f_ShrCon;
+   float f_ShrPos;
+   float f_ShrPer;
+
+   int   i_FolEqu;                      /* Foliage                           */
+   float f_FolPre;
+   float f_FolCon;
+   float f_FolPos;
+   float f_FolPer;
+
+   int   i_BraEqu;                      /* Branch                            */
+   float f_BraPre;
+   float f_BraCon;
+   float f_BraPos;
+   float f_BraPer;
+
+   float f_TotPre;                      /* Total of all Loads                */
+   float f_TotCon;
+   float f_TotPos;
+   float f_TotPer;
+
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.- */
+/* 3+ inch wood individual size clasees,                                     */
+/* for equation number see above combined totals                             */
+   float f_S3Pos;                       /* Post burn load                    */
+   float f_S3Con;                       /* Amount Consumed                   */
+   float f_S3Pre;                       /* Pre burn load                     */
+   float f_S3Per;                       /* Percent consumed                  */
+
+   float f_S6Pos ;
+   float f_S6Con ;
+   float f_S6Pre ;
+   float f_S6Per ;
+
+   float f_S9Pos ;
+   float f_S9Con ;
+   float f_S9Pre ;
+   float f_S9Per ;
+
+   float f_S20Pos;
+   float f_S20Con;
+   float f_S20Pre;
+   float f_S20Per;
+
+   float f_R3Pos ;
+   float f_R3Con ;
+   float f_R3Pre ;
+   float f_R3Per ;
+
+   float f_R6Pos ;
+   float f_R6Con ;
+   float f_R6Pre ;
+   float f_R6Per ;
+
+   float f_R9Pos ;
+   float f_R9Con ;
+   float f_R9Pre ;
+   float f_R9Per ;
+
+   float f_R20Pos;
+   float f_R20Con;
+   float f_R20Pre;
+   float f_R20Per;
+
+/* Emission totals                                                           */
+/* Emissions are in Pounds Per Acre                                          */
+   float f_PM10F;                  /* Flaming                                */
+   float f_PM25F;
+   float f_CH4F;
+   float f_COF;
+   float f_CO2F;
+   float f_NOXF;
+   float f_SO2F;
+
+   float f_PM10S;                  /* Smoldering                             */
+   float f_PM25S;
+   float f_CH4S;
+   float f_COS;
+   float f_CO2S;
+   float f_NOXS;
+   float f_SO2S;
+
+
+   float f_PM10S_Duff;        /* Smoldering Duff Only                      */
+   float f_PM25S_Duff;        /* NOTE - the above Smoldering include Duff */
+   float f_CH4S_Duff;         
+   float f_COS_Duff;
+   float f_CO2S_Duff;
+   float f_NOXS_Duff;
+   float f_SO2S_Duff;
+
+
+/* Flame & Smoldering Duration, which is the time step in which the          */
+/*  emission finally stop (last one).                                        */
+/* These are reported back in total seconds                                  */
+   float f_FlaDur;
+   float f_SmoDur;
+
+/* Total loads consumed in Flaming and Smoldering                            */
+/* NOTE: ---> expressed in Tons Per Acre                                     */
+   float f_FlaCon;                 /* Total Flame Consumed                   */
+   float f_SmoCon;                 /* Total Smold Consumed                   */
+
+/* Emission Factors That Burnup used */ 
+double  d_pm10f, d_pm10s; 
+double  d_pm25f, d_pm25s;
+double  d_ch4f,  d_ch4s;
+double  d_cof,   d_cos;
+double  d_co2f,  d_co2s;
+double  d_noxf,  d_noxs; 
+double  d_so2f,  d_so2s;
+
+/* Change 3-1-11  add */
+
+  int iC_SGV;  /* if a user doesn't have access to eC_SGV, use this, max array sixe */
+
+#define eC_sfi  6000
+float fr_SFI[eC_sfi + 1];       /* Wood Liter */
+float fr_SFIhs[eC_sfi + 1];     /* Herb Shrub */
+
+
+} d_CO;
+
+
+typedef struct {
+     int i_MAX_TIMES;
+     int i_INTENSITY;
+     int i_IG_TIME;
+     int i_WINDSPEED;
+     int i_DEPTH;
+     int i_AMBIENT_TEMP;
+     int i_r0;
+     int i_dr;
+     int i_TIMESTEP;
+     int i_DUFF_LOAD;
+     int i_DUFF_MOIST;
+  } d_CFF;
+
+void   CFF_Init    (d_CFF *a_CFF);
+int    CFF_ChkAll  (d_CFF  *a_CFF);
+
+
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+
+
+
+int   BRN_Run_UIF (char cr_InFN[], char cr_Err[], float f_DufConPerCent,
+                    char cr_LoadFN[], char cr_HeatFN[], float f_BrnCon);
+int   BRN_Run (char cr_LoadFN[], char cr_HeatFN[], float f_DufConPerCent, 
+               float f_ConHerb, float f_ConShrb, float f_ConBraFol, char cr_ErrMes[]);
+
+void  BRN_Init(void);
+
+int   BRN_ReadInFil (char cr_FN[], char cr_Err[]);
+int   BRN_CheckData (char cr_ErrMes[]);
+void  BRN_SetFireDat (long NumIter, double Fi, double Ti, double U, double D, double Tamb,
+                  double R0, double Dr, double Dt, double Wdf, double Dfm);
+int   BRN_ChkSwi  (char cr[]);
+float BRN_Intensity (float f_Con, float f_Seconds );
+int BRN_SetFuel (int *aiX, char cr_SR[], float f_Load, float f_Moist, float f_Sigma);
+
+
+
+
+int     BurnupNone (char cr_HeatFN[], float f_Con );
+void    Heat_Heading (FILE  *fh);
+void    Heat_HeadingFS (FILE  *fh);
+void    Arrays (void);
+long    loc (long k, long l);
+double  func (double h, double theta);
+double  ff (double x, double tpfi, double tpig);
+int     Start(double tis, long now, long *ncalls, double *ad_Con);
+void    OverLaps(void);
+double  FireIntensity(double *ad_pcSmoCon);
+double  DryTime(double enu, double theta);
+int     Stash(char *HistFile,  double tis, long now);
+void    Sorter(void);
+double  TIgnite(double tpdr, double tpig, double tpfi, double cond, double chtd, double fmof, double dend, double hbar);
+double  TempF(double q, double r);
+void    HeatExchange (double dia, double tf, double ts, double *hfm, double *hbar, double cond, double *en);
+void    DuffBurn (double wdf, double dfm, double *dfi, double *tdf,
+                  float f_DufConPerCent, double *ad_Duf_CPTS);
+void    Step (double dt, double tin, double fid, long *ncalls, double *ad_Con);
+int     Summary (double d_Time, char *OutFile,char cr_ErrMes[]);
+long    Nint(double input);
+void    CalculateEmissions(int i_Fst);
+
+
+double  pow2(double input);
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/*                           Emission Sturcture                              */
+typedef  struct {
+   double d_FlaCon;                    /* Store consumed for time step      */
+   double d_SmoCon;
+
+   double dN_FlaCon;                   /* Store consumed totals             */
+   double dN_SmoCon;
+
+   double d_PM25;                      /* single time step amounts           */
+   double d_PM10;
+   double d_CH4;
+   double d_CO2;
+   double d_CO;
+   double d_NOX;
+   double d_SO2;
+
+/* The burnup ES_Calc() default emission calc function will use this */
+   double d_pcSmo;    /* percent of fuel consumed in smoldering  */  
+
+/*..........................................................................*/
+/* Running Totals */
+   double dN_PM25F;                    /* Flame Totals                       */
+   double dN_CH4F ;
+   double dN_COF  ;
+   double dN_CO2F ;
+   double dN_PM10F;
+   double dN_NOXF;
+   double dN_SO2F;
+
+   double dN_PM25S;                    /* Smoldering Totals                  */
+   double dN_CH4S ;
+   double dN_COS  ;
+   double dN_CO2S ;
+   double dN_PM10S;
+   double dN_NOXS;
+   double dN_SO2S;
+
+   double dN_PM25S_Duff;               /* Smoldering Duff - Only               */
+   double dN_CH4S_Duff ;               /* NOTE see Smoldering above*/
+   double dN_COS_Duff  ;
+   double dN_CO2S_Duff ;
+   double dN_PM10S_Duff;
+   double dN_NOXS_Duff;
+   double dN_SO2S_Duff;
+
+   double  dN_Cnt;     /* # values put into the Running Totals */
+
+/*..........................................................................*/
+/* amounts at each time step */
+   double d_PM25F;                    /* Flame Totals                       */
+   double d_CH4F ;
+   double d_COF  ;
+   double d_CO2F ;
+   double d_PM10F;
+   double d_NOXF;
+   double d_SO2F;
+
+   double d_PM25S;                    /* Smoldering Totals                  */
+   double d_CH4S ;                    /* NOTE THIS INCLUDES DUFF */
+   double d_COS  ;
+   double d_CO2S ;
+   double d_PM10S;
+   double d_NOXS;
+   double d_SO2S;
+
+   double d_PM25S_Duff;               /* Smoldering Duff - Only               */
+   double d_CH4S_Duff ;               /* NOTE see Smoldering above*/
+   double d_COS_Duff  ;
+   double d_CO2S_Duff ;
+   double d_PM10S_Duff;
+   double d_NOXS_Duff;
+   double d_SO2S_Duff;
+
+
+   double d_FlaDur;                     /* Duration, last time step that     */
+   double d_SmoDur;                     /* consumed something                */
+   double d_DuffCon;
+   double d_HSFBCon; 
+
+/* Consumer Fuel Amounts per time step, these correspond to the Emission Factor Groups */
+ //  double d_FlameCon;                               
+//   double d_SmolderCon;
+
+//   double d_HSFBCon; 
+
+   /* Final Totals */
+   double dN_FlameCon;                               
+   double dN_SmolderCon;
+   double dN_DuffCon;
+   double dN_HSFBCon; 
+
+
+/* Remaining Fuel Load - at this time step */
+   double d_rm_Lit;
+   double d_rm_1Hr;
+   double d_rm_10Hr;
+   double d_rm_100Hr;
+   double d_rm_1kHr;
+
+/* Consumed Fuel Load - a this time step */
+   double d_cn_Lit;
+   double d_cn_1Hr;
+   double d_cn_10Hr;
+   double d_cn_100Hr;
+   double d_cn_1kHr;         /* Flame + Smolder consumed */
+
+/* percent of the above Consumed Fuel for this time step that was smodering */
+/* Lit, 1Hr, 10Hr, 100Hr  will always be 100 percent smolder or 0 for flame */
+/* 1kHr can be 0 -> 100 because 1kHr has sub compoents 3,6,9,20 - Snd * Rot */
+/*   so some may go up in flame and other in smolder  */
+   double d_cn_LitSmoPerCent;
+   double d_cn_1HrSmoPerCent;
+   double d_cn_10HrSmoPerCent;
+   double d_cn_100HrSmoPerCent;   
+   double d_cn_1kSmoPerCent;    /* percent of 1k that was smoldeing */ 
+   double d_cn_SmoConPC;        /* all lit wood consumend in smolder */
+
+   double d_cn_1kHrFla;     
+   double d_cn_1kHrSmo; 
+
+/* Emission Factors */ 
+double  d_pm10f, d_pm10s; 
+double  d_pm25f, d_pm25s;
+double  d_ch4f, d_ch4s;
+double  d_cof, d_cos;
+double  d_co2f,  d_co2s;
+double  d_noxf,  d_noxs; 
+double  d_so2f, d_so2s;
+
+ } d_ES;
+
+
+
+

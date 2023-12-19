@@ -1,5 +1,4 @@
 
-
 /*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
 void  Duf_Default (d_CI *a_CI, d_DUF *a_DUF);
 int  DUF_Mngr (d_CI *a_CI, d_DUF *a_DUF );
@@ -59,3 +58,7 @@ void  Equ_CP_MSE  (d_DUF *a_DUF);
 void Equ_19_Per (d_CI *a_CI, d_DUF *a_DUF);
 void Equ_19_Red (d_CI *a_CI, d_DUF *a_DUF);
 void Equ_19_MSE  (d_DUF *a_DUF);
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+
+

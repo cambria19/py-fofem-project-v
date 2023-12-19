@@ -107,7 +107,7 @@ def duff_eq15(duff:DuffCon, flinput:FuelloadInput, params:SimParams):
     else:
         pine = 0
 
-    residual_duff_depth = -0.791 - (0.004*params.f_DFM) + (0.8*flinput.f_DuffDepth) + (0.56*pine)  
+    residual_duff_depth = -0.791 + (0.004*params.f_DFM) + (0.8*flinput.f_DuffDepth) + (0.56*pine)  
     
     duff.f_Red = flinput.f_DuffDepth - residual_duff_depth  
 
@@ -122,8 +122,6 @@ def duff_eq15(duff:DuffCon, flinput:FuelloadInput, params:SimParams):
         duff.f_Per = 0
         
 
-
-
 #Equation 16:   Used for predicting duff consumption (%DR) in the Southeast except in pocosin cover groups. 
 #PreDL110=litter load+duff load+1-hr load+10-hr load,
 #EDM=entire duff moisture,
@@ -136,24 +134,24 @@ def duff_eq15(duff:DuffCon, flinput:FuelloadInput, params:SimParams):
 
 def duff_eq16(duff:DuffCon, flinput:FuelloadInput, params:SimParams):
 
-    duff_litter_load = flinput.f_Lit + flinput.f_Duff + flinput.f_DW1 + flinput.f_DW10
-    litter_load = flinput.f_Lit + flinput.f_DW1 + flinput.f_DW10
+    f_WPRE = flinput.f_Lit + flinput.f_Duff + flinput.f_DW1 + flinput.f_DW10
+    f_L = flinput.f_Lit + flinput.f_DW1 + flinput.f_DW10
  
 
-    if duff_litter_load > 0:
-        duff_litter_consumed = 3.4958 * (0.3833*duff_litter_load) - (0.237*params.f_DFM) - (5.6075/duff_litter_load)
+    if f_WPRE > 0:
+        f_W = 3.4958 + (0.3833*f_WPRE) - (0.0237*params.f_DFM) - (5.6075/f_WPRE)
     else:
-        duff_litter_consumed = 0
+        f_W = 0
         
-    if duff_litter_consumed <= litter_load:
+    if f_W <= f_L:
         duff.f_Per = 0
     
-    if (duff_litter_load - litter_load) != 0:
-        duff.f_Per = max(100*((flinput.f_Duff)/(duff_litter_consumed-litter_load)), 0)
-    else:
-        duff.f_Per = 0
-    if duff.f_Per > 100:
-        duff.f_Per = 100
+    if (f_WPRE - f_L) != 0:
+        duff.f_Per = min(max(100*((f_W-f_L)/(f_WPRE-f_L)), 0), 100)
+    logging.debug("f_WPRE is " + str(f_WPRE))
+    logging.debug("f_W is " + str(f_W))
+    logging.debug("f_L is " + str(f_L))
+
         
 
 #Equation 17: Piles: FOFEM assumes nominal duff consumption in pile burning (Below the piles). 
@@ -314,7 +312,6 @@ def duff_manager(duff:DuffCon, flinput:FuelloadInput, params:SimParams):
     #if params.f_DFM < 0.1: #params.f_DFM must be greater than 0.1 to prevent problems in the soil heating model
      #   duff.f_Per = 100 
     
-
     if flinput.fuelcat ==e_FuelCat.Piles:                      #calculate percent consumed for outliers
         #piles always consume 10%
         duff.i_PerEqu = 17
@@ -328,11 +325,17 @@ def duff_manager(duff:DuffCon, flinput:FuelloadInput, params:SimParams):
             duff_north_east(duff, flinput, params)    
         elif flinput.region == e_Region.SouthEast:
             duff_south_east(duff, flinput, params)
-        else: duff.i_PerEqu = 2
+        else: 
+            duff.i_PerEqu = 0 
+            logging.warning('Duff equation not set')
     call_duff_eq(duff, flinput, params)
+    
+    if params.f_DFM <= 10:
+        duff.f_Per = 100
     
     if duff.f_Per < 0:
         duff.f_Per = 0
+    
         
     logging.info('Percent duff calculated based on equation number ' + str(duff.i_PerEqu))    
     logging.debug('duff percent consumed is: ' + str(duff.f_Per))
