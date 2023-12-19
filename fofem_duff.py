@@ -32,7 +32,7 @@ def duff_eq1(duff:DuffCon, params:SimParams):
 # Source: Brown, J.K., Marsden, M.M., Ryan, K.C., Reinhardt, E.D. 1985. Predicting duff and woody fuel consumed by prescribed fire in the northern Rocky Mountains. USDA Forest Service Res. Pap. INT-337. 
 
 def duff_eq2(duff:DuffCon, params:SimParams):
-    duff.f_Per = 83.7-(0.426*params.f_DFM)
+    duff.f_Per = max(83.7-(0.426*params.f_DFM), 0)
 
 
 
@@ -107,17 +107,17 @@ def duff_eq15(duff:DuffCon, flinput:FuelloadInput, params:SimParams):
     else:
         pine = 0
 
-    residual_duff_depth = -0.791 - (0.004*params.f_DFM) + (0.8*flinput.f_Depth) + (0.56*pine)  
+    residual_duff_depth = -0.791 - (0.004*params.f_DFM) + (0.8*flinput.f_DuffDepth) + (0.56*pine)  
     
-    duff.f_Red = flinput.f_Depth - residual_duff_depth  
+    duff.f_Red = flinput.f_DuffDepth - residual_duff_depth  
 
-    if duff.f_Red > flinput.f_Depth:
-        duff.f_Red = flinput.f_Depth
+    if duff.f_Red > flinput.f_DuffDepth:
+        duff.f_Red = flinput.f_DuffDepth
         
     if residual_duff_depth < 0:
         residual_duff_depth  = 0 
-    if flinput.f_Depth > 0:
-        duff.f_Per = duff.f_Red/flinput.f_Depth*100
+    if flinput.f_DuffDepth > 0:
+        duff.f_Per = duff.f_Red/flinput.f_DuffDepth*100
     else:
         duff.f_Per = 0
         
@@ -190,25 +190,25 @@ def duff_eq19(duff:DuffCon):
 
 def duff_eq20(duff:DuffCon, flinput:FuelloadInput, params:SimParams):
     logging.debug('starting duff eq 20')
-    logging.debug("depth is " + str(flinput.f_Depth) + "type" + str(type(flinput.f_Depth)))
+    logging.debug("depth is " + str(flinput.f_DuffDepth) + "type" + str(type(flinput.f_DuffDepth)))
     
     mineral_content = 5.0
     
-    if flinput.f_Depth > 0:
-        duff_load10th = flinput.f_Duff/(flinput.f_Depth*10) #amount of duff per 10th of inch
+    if flinput.f_DuffDepth > 0:
+        duff_load10th = flinput.f_Duff/(flinput.f_DuffDepth*10) #amount of duff per 10th of inch
     else:
         duff.f_Per = 0
         logging.debug("No duff consumption because there is no duff")
         return
 
-    if flinput.f_Depth >= 4:                            #have at least one layer
+    if flinput.f_DuffDepth >= 4:                            #have at least one layer
         duff_per_layer = duff_load10th*40             #duff in a 4 inch layer
         logging.debug('multiple layers of duff remain')
     else:
         duff_per_layer = flinput.f_Duff               #only one layer, use all flinput.f_Duff
         logging.debug('last layer of duff')
 
-    depth_remaining = flinput.f_Depth
+    depth_remaining = flinput.f_DuffDepth
     duff_remaining = flinput.f_Duff
     mc_layer = params.f_DFM #moisture content of layer, increases with depth
 
@@ -305,27 +305,30 @@ def call_duff_eq(duff:DuffCon, flinput:FuelloadInput, params:SimParams):
         duff_eq19(duff)
     elif duff.i_PerEqu == 20:
         duff_eq20(duff, flinput, params)
+    elif duff.i_PerEqu == 0:
+        duff.f_Per = 100
+        
  
  
 def duff_manager(duff:DuffCon, flinput:FuelloadInput, params:SimParams):
     #if params.f_DFM < 0.1: #params.f_DFM must be greater than 0.1 to prevent problems in the soil heating model
      #   duff.f_Per = 100 
     
-    if flinput.f_Duff > 0:
-        if e_FuelCat.Piles == fuel_cat:                      #calculate percent consumed for outliers
-            #piles always consume 10%
-            duff.i_PerEqu = 17
-        elif flinput.covergroup == e_Covergroup.ShrubGroupChaparral:
-            #always 100% consumption in chaparall
-            duff.i_PerEqu = 19
-        else:                                                 #calculate percent consumed for regions
-            if flinput.region == e_Region.PacificWest or flinput.region == e_Region.InteriorWest:
-                duff.i_PerEqu = 2                   
-            elif flinput.region == e_Region.NorthEast:
-                duff_north_east(duff, flinput, params)    
-            elif flinput.region == e_Region.SouthEast:
-                duff_south_east(duff, flinput, params)
-            else: duff.i_PerEqu = 2
+
+    if flinput.fuelcat ==e_FuelCat.Piles:                      #calculate percent consumed for outliers
+        #piles always consume 10%
+        duff.i_PerEqu = 17
+    elif flinput.covergroup == e_Covergroup.ShrubGroupChaparral:
+        #always 100% consumption in chaparall
+        duff.i_PerEqu = 19
+    else:                                                 #calculate percent consumed for regions
+        if flinput.region == e_Region.PacificWest or flinput.region == e_Region.InteriorWest:
+            duff.i_PerEqu = 2                   
+        elif flinput.region == e_Region.NorthEast:
+            duff_north_east(duff, flinput, params)    
+        elif flinput.region == e_Region.SouthEast:
+            duff_south_east(duff, flinput, params)
+        else: duff.i_PerEqu = 2
     call_duff_eq(duff, flinput, params)
     
     if duff.f_Per < 0:
