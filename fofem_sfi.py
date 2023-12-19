@@ -67,8 +67,7 @@ def HSBI_Next(Con: ConOutput, gf_Box):
    #f_LWfi..Litter Wood fire intensity, 
    #Out: af_Con...amount of Herb Shrub consumed
    #af_FI....fire intenstiy from Herb Shrub
-def HSBI_FirstMinute(Con: ConOutput, f_LWfi,):
-    global eC_SFI, fr_SFI, fr_SFIhs, xBRN_Intensity, iX_SFI, e_MaxLoa60, e_MaxLoa15, gf_Box
+def HSBI_FirstMinute(Con: ConOutput, f_LWfi):
     fr_SFI = [-1.0] * (eC_SFI + 1)
     fr_SFIhs = [1.0] * (eC_SFI + 1)
 
@@ -82,12 +81,10 @@ def HSBI_FirstMinute(Con: ConOutput, f_LWfi,):
 
     def FirInt():
         #Total Herb and Shrub Load
-        nonlocal A, B, C, D #nonlocal because of nested functions
         fr_SFIhs[0] = xBRN_Intensity(A, 15.0)
         fr_SFIhs[1] = xBRN_Intensity(B, 15.0)
         fr_SFIhs[2] = xBRN_Intensity(C, 15.0)
         fr_SFIhs[3] = xBRN_Intensity(D, 15.0)
-        global iX_SFI
         iX_SFI = 4
 
         f_TotCon = A + B + C + D
