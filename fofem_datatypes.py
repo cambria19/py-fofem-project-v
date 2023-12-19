@@ -60,13 +60,14 @@ class FuelloadInput:
         self.f_Herb        = 0                  # Herb Load                                      
         self.f_Shrub       = 0                  # Shrub Load
         self.f_Duff        = 0                  # Duff Load 
-        self.f_Duff_Depth       = 0             # Duff Depth  
+        self.f_DuffDepth       = 0             # Duff Depth  
          
         #these fields are populated by HSF_Mng
         self.f_HSFCon     = 0                   #Herb,Shrub,Foliage,Branch consumed
         self.f_PerDufCon  = 0                   #percent duff consumed
         self.region = ''                        #region
-        self.covergroup = ''                    #covergroup   
+        self.covergroup = ''                    #covergroup  
+        self.fuelcat = '' 
         
     
     #class methods    
@@ -105,7 +106,7 @@ class FuelloadInput:
     def set_f_Duff(self, value):
         self.f_Duff = float(value) 
     def set_f_Depth(self, value): #0-999
-        self.f_Depth = float(value) 
+        self.f_DuffDepth = float(value) 
     #TODO solve issue with multiple regions 
     def set_region(self, value):
         self.region = e_Region(value)

@@ -1,0 +1,221 @@
+typedef struct {
+
+// change 7-18-12 changed the lower limit - see notes in bur_brn.h for e_wdf1 
+// #define  e_DufMin   0.446      /* Orig - limits tons per acre, NOTE: these must jive */
+
+float    f_Duff;              /* Duff Load - Limits in tpa .446 ->356.79 - we changed lower limit     */
+
+float   f_DufDep;             /* Duff Depth - inches limit 0 --> 999         */
+
+float   f_MoistDuff;          /* Duff moisture, Limits 10 -> 197.2           */
+                              /*  See defines in bur_brn.h                   */
+
+float   f_MoistDW10;          /* Down Wood 10 hr Moisture, limit  3 -> 298   */
+
+
+float   f_MoistDW1000;        /* Down Wood 1k hr Moiture, limits 1 -> 300    */
+                              /* See defines in bur_brn.h                    */
+
+float   f_LitMoi;             /* Lit Moist, only use for Cov Typ Grp CoastPln*/
+
+float   f_Lit;                /* Litter                                      */
+float   f_DW1;                /* 1 Hr, 0->1/4 inch                           */
+float   f_DW10;               /* 10 Hr, 1/4 -> 1 inch                        */
+float   f_DW100;              /* 100 Hr, 1 -> 3 inch                         */
+
+/*...........................................................................*/
+/* NOTE:                                                                     */
+/*  FOFEM5 uses f_DW1000 and f_pcRot, gets from user interface               */
+/*   splits into 3,6,9,20, and used in graph, etc                            */
+/*   They aren't need for the actual calcs.                                  */
+/*  For other users, DLL, Batch, etc just need to fill in the 3,6,9,20       */
+/*   sound and rotten                                                        */
+/*  cr_WD..gets used when reading in a batch file to hold the weigh dist     */
+/*          code, it will get used to distrubute the loads to size clases    */
+float   f_DW1000;                       /* Total 1000 hr wood, 3+ inch       */
+float   f_pcRot;                        /* percent rotten                    */
+#define  eC_WD 30                       /* Weight Dist id code, Even,Left,etc*/
+char     cr_WD[eC_WD];
+
+
+float   f_Snd_DW3;                      /* Large Wood Sound 1000 Hr          */
+float   f_Snd_DW6;                      /* 3,6,9 & 20+ size classes          */
+float   f_Snd_DW9;
+float   f_Snd_DW20;
+
+float   f_Rot_DW3;                      /*  Large Wood Rotten 1000 Hr         */
+float   f_Rot_DW6;
+float   f_Rot_DW9;
+float   f_Rot_DW20;
+
+
+/*-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/*                    CI fields needed for non-burnup calcs                 */
+float  f_CroFol;         /* Crown Foliage Load                               */
+float  f_CroBra;         /* Crown Branch Load                                */
+float  f_Pc_CroBrn;      /* Percent of Crown that burns 0 -> 100 whole num   */
+float  f_Herb;           /* Herb Load                                        */
+float  f_Shrub;          /* Shrub Load                                       */
+
+/*...........................................................................*/
+/* NOTE: these fields get filled in the CM_Mngr() function after it calcs   */
+/*  the consumed load for herb+Shr+Fol+Bra, duff                             */
+/* So you don't need to fill these in unless you call BCM_Mngr() direct      */
+/* See Note-2 above                                                          */
+float   f_HSFCon;                       /* Herb,Shrub,Foliage,Branch consumed */
+float   f_PerDufCon;                    /* % of Duff consumed, See Notes above*/
+
+/*...........................................................................*/
+/* If a path/filename is put in here then burnup will create the files       */
+/*   and leave them there                                                    */
+char    cr_LoadFN[400];                  /* Burnup output Amount File Name     */
+char    cr_EmiFN[400];                  /* Burnup output Emission File Name   */
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/*  These variables get initialized in the CI_Init() function with          */
+/*   default values.                                                         */
+/*  These values are then sent into burnup with this structure whereas they  */
+/*   use to go directly to burnup, they are in here now so that they can be  */
+/*   set by a user if they want, if not they will get set with defaults in   */
+/*   the CI_Init() function                                                 */
+/*  I put these paramters here in case a user would want to set them.        */
+/*  In fofem5 they could only set them if they used the burnup input file    */
+/*   option                                                                  */
+
+/* Sigma values sent into burnup .........defaults                           */
+float    f_SURat_Lit;                   /*  8200.0                           */
+float    f_SURat_DW1;                   /*  1480.0                           */
+float    f_SURat_DW10;                  /*   394.0                           */
+float    f_SURat_DW100;                 /*   105.0                           */
+float    f_SURat_DWk_3_6;               /*    39.4                           */
+float    f_SURat_DWk_6_9;               /*    21.9                           */
+float    f_SURat_DWk_9_20;              /*    12.7                           */
+float    f_SURat_DWk_20;                /*    5.91                           */
+
+long int l_MAX_TIMES;   /* maximum number iterations burnup does, default 3000          */
+
+float    f_INTENSITY;   /* intensity of the igniting surface fire, kW/m2 sq m, 40.0 -> 1.0e5, burnup var - fi */
+
+float    f_IG_TIME;     /* residence time of the ignition surface fire, seconds */
+                        /* default = 60.0, fofem's burnup input file uses 30.0     */
+                        /* burnup var = ti,   limits 10.0 -> 200.0                  */
+
+float    f_WINDSPEED;   /* windspeed at top of fuelbed meters/second        */
+                        /* burnup var = u, default 0, limits 0.0 -> 5.0,     */
+
+float    f_DEPTH;       /* fuel depth, meters,                               */
+                        /* burnup var = d, defualt 0.3, limits 0.1 -> 5.0    */
+
+float    f_AMBIENT_TEMP; /* ambient air temperature, degrees Celcus          */
+                         /* burnup var = tamb, default 27,                   */
+                         /*  if ( tamb-273 < tam1 || tamb-273 > tam2)        */
+                         /*   const double tam1 = -40.0,  tam2 = 40.0;       */
+
+float    f_R0;           /* fire environment minumum dimension paramter      */
+                         /*  default 1.83                                    */
+
+float    f_DR;           /* fire environment increment temp parater          */
+                         /*  default 0.40                                    */
+
+float    f_TIMESTEP;     /* time step for integration of burning rates.      */
+                         /* TIMESTEP * MAX_TIMES gives max simulation period */
+
+
+
+
+#define  eC_CoverGroup  50
+char   cr_CoverGroup [eC_CoverGroup];
+
+
+
+char cr_CoverClass[1000];
+
+
+/*-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/*                              Season                                      */
+
+
+
+#define eC_Season 20
+char   cr_Season[eC_Season];
+
+
+/*-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/*                              Region                                      */
+
+#define eC_Region 20
+char   cr_Region[eC_Region];
+
+
+/*-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/*                             Fuel Category                                */
+
+
+#define eC_FuelCategory 20
+
+char   cr_FuelCategory[eC_FuelCategory];
+
+/*-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/*                            Moisture Method                               */
+/* NOTE NOTE  FOFEM 6.0 GUI just uses Entire,                               */
+/*            FOFEM 6.0 batch use to allow the other types in the input file*/
+/*            but DL said to remove them for batch too, see batch code      */
+
+
+#define eC_DufMoiMet 20
+char  cr_DufMoiMet [eC_DufMoiMet];
+
+/*....................................................*/
+/* New Emisson Stuff   */
+char  cr_EmiFla[200];
+char  cr_EmiSmo[200];
+char  cr_EmiDuf[200];
+char  cr_EmiFull[20]; 
+
+/* Critical Fire Intensity point, 
+Use Flaming on all none duff fuels
+Use Duff on duff
+Use the smoldering on coarse wood when Fire Intensity is < 15 kW/sq M 
+Notice the f s d prefix in the variable names 
+*/
+float f_CriInt;  
+
+float f_fCO, f_fCO2, f_fCH4, f_fPM25, f_fPM10, f_fNOX, f_fSO2;
+float f_sCO, f_sCO2, f_sCH4, f_sPM25, f_sPM10, f_sNOX, f_sSO2;
+float f_dCO, f_dCO2, f_dCH4, f_dPM25, f_dPM10, f_dNOX, f_dSO2;
+
+
+
+/* User batch override equation numbers  */
+/* tells if running batch and if it's using user equations numbers */
+  char  cr_BatchEqu[25];   /* "Yes" or "No" */
+
+#define e_EqMissing -1
+#define e_EqDefault  0
+  int  i_EqLit; 
+  int  i_EgDufLoa; 
+  int  i_EqDufDep; 
+  int  i_EqMSE; 
+  int  i_EqHerb;
+  int  i_EqShrub; 
+
+} d_CI;
+
+typedef struct {
+   float f_Per;            /* Percent Amount Consumed */ 
+   int   i_PerEqu;
+   float f_Red;             /* How many inches of duff get removed */
+   int   i_RedEqu;
+   char  cr_ErrMess[400];
+
+   float f_MSEPer;          /* Mineral Soil Exposer */ 
+   int   i_MSEEqu;
+   char  cr_MSEMess[400];
+
+
+/* only used for Coastal Plain cover types SAF 70,83,.. Duff Equation        */
+/*  because it also calcs the consumed litter                                */
+   float f_PerLit;
+   int   i_LitEqu;
+
+}  d_DUF;
