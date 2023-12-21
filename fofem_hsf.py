@@ -340,10 +340,10 @@ def Calc_CrownFoliage(flinput: FuelloadInput, hsf: HSFBCon):
 def PFW_Shrub_Eq236(flinput: FuelloadInput, LS):
     
     Ls = Ton_To_Mega(LS)  # Tons per acre --> megagrams per hectare
-    if flinput.season == e_Season.Summer:
+    if flinput.season == e_Season.Summer or flinput.season == e_Season.Spring:
         season = 1.0
-    if flinput.season == e_Season.Spring:
-        season = 1.0
+    else:
+        season = 0
 
     load = math.log(Ls)
     Cs = math.exp(-0.1889 + (0.9049 * load) + (0.0676 * season))
