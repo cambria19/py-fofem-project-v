@@ -32,7 +32,8 @@ fofem_lib.Equ_2_Per(a_CI, a_DUF)
 print(a_CI.f_DW1000)
 
 #TODO create function that converts python classes into a_CI objects
-def python2consumption_cstruct(params:SimParams, duff_input:DuffCon, fl_input:FuelloadInput):
+def python2consumption_cstruct(params:SimParams, fl_input:FuelloadInput, sigma:SigmaVals):
+    #convert python calsses into a_CI structs
     cons_cstruct = ffi.new('d_CI *')
     cons_cstruct.s_ID               =  fl_input.s_ID                                     
     cons_cstruct.f_Lit              =  fl_input.f_Lit                                              
@@ -48,10 +49,8 @@ def python2consumption_cstruct(params:SimParams, duff_input:DuffCon, fl_input:Fu
     cons_cstruct.f_CroFol           =  fl_input.f_CroFol                                                                                         
     cons_cstruct.f_CroBra           =  fl_input.f_CroBra                                                                                                 
     cons_cstruct.f_Pc_CroBrn        =  fl_input.f_Pc_CroBrn                                      
-    cons_cstruct.f_Herb             =  fl_input.f_Herb                                             
-    cons_cstruct.f_HerbLH           =  fl_input.f_HerbLH                                                                                                       
-    cons_cstruct.f_Shrub            =  fl_input.f_Shrub                                        
-    cons_cstruct.f_ShrubLS          =  fl_input.f_ShrubLS                          
+    cons_cstruct.f_Herb             =  fl_input.f_Herb                                                                                                                                                   
+    cons_cstruct.f_Shrub            =  fl_input.f_Shrub                                                                 
     cons_cstruct.f_Duff             =  fl_input.f_Duff                                               
     cons_cstruct.f_DuffDepth        =  fl_input.f_DuffDepth                                
     cons_cstruct.f_HSFCon           =  fl_input.f_HSFCon                                     
@@ -59,10 +58,31 @@ def python2consumption_cstruct(params:SimParams, duff_input:DuffCon, fl_input:Fu
     cons_cstruct.cr_CoverGroup      = fl_input.covergroup.value.encode('ascii')
     cons_cstruct.cr_Region          = fl_input.region.value.encode('ascii')
     cons_cstruct.cr_FuelCategory    = fl_input.fuelcat.value.encode('ascii')
-    cons_cstruct.cr_DufMoiMet       = b'Entire'                                          
+    cons_cstruct.cr_DufMoiMet       = b'Entire'  
 
+    cons_cstruct.f_SURat_Lit        = sigma.e_SURat_Lit               
+    cons_cstruct.f_SURat_DW1        = sigma.e_SURat_DW1   
+    cons_cstruct.f_SURat_DW10       = sigma.e_SURat_DW10  
+    cons_cstruct.f_SURat_DW100      = sigma.e_SURat_DW100      
+    cons_cstruct.f_SURat_DWk_3_6    = sigma.e_SURat_DWk_3_6    
+    cons_cstruct.f_SURat_DWk_6_9    = sigma.e_SURat_DWk_6_9     
+    cons_cstruct.f_SURat_DWk_9_20   = sigma.e_SURat_DWk_9_20     
+    cons_cstruct.f_SURat_DWk_20     = sigma.e_SURat_DWk_20 
+         
+    cons_cstruct.l_MAX_TIMES        = params.l_MAX_TIMES                     
+    cons_cstruct.f_INTENSITY        = params.f_INTENSITY         
+    cons_cstruct.f_IG_TIME          = params.f_IG_TIME                                                                                                           
+    cons_cstruct.f_WINDSPEED        = params.f_WINDSPEED                         
+    cons_cstruct.f_DEPTH            = params.f_DEPTH                        
+    cons_cstruct.f_AMBIENT_TEMP     = params.f_AMBIENT_TEMP                                                                                                                              
+    cons_cstruct.f_R0               = params.f_R0                          
+    cons_cstruct.f_DR               = params.f_DR                             
+    cons_cstruct.f_TIMESTEP         = params.f_TIMESTEP 
+    cons_cstruct.f_MoistDuff        = params.f_DFM
     
+         
     return cons_cstruct
+
 
 #test duff equation 2
 def test_duffeq2():

@@ -127,7 +127,7 @@ class FuelloadInput:
 class SimParams:
     #simulation parameters, defaults provided but can be set by user
     #TODO set limits
-    def __init__(self, l_MAX_TIME = 3000, f_INTENSITY = 0, f_IG_TIME = 60, f_WINDSPEED = 0, f_DEPTH = 999, f_AMBIENT_TEMP = 21, f_RO = 1.83, f_DR = 0.4, f_TIMESTEP = 15, f_DFM = 50):
+    def __init__(self, l_MAX_TIME = 3000, f_INTENSITY = 0, f_IG_TIME = 60, f_WINDSPEED = 0, f_DEPTH = 999, f_AMBIENT_TEMP = 27, f_RO = 1.83, f_DR = 0.4, f_TIMESTEP = 15, f_DFM = 50):
         
         self.l_MAX_TIMES = l_MAX_TIME                       # maximum number iterations burnup does, default 3000   
         self.f_INTENSITY = f_INTENSITY                      # intensity of the igniting surface fire, kW/m2 sq m, 40.0 -> 1.0e5, burnup vars
@@ -260,6 +260,7 @@ class Consumption:
         self.d_FlaCon = 0                 #flaming total for timestep
         self.d_SmoCon = 0                 #smoldering total for timestep
         self.f_pcSmo = 0                  #percent smoldering
+        self.ad_Duf_ConTot = 0            #running total of duff availible for consumption
         
         
 #Duff consumption data structure        

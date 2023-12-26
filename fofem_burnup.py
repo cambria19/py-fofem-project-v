@@ -5,6 +5,8 @@ from fofem_es_calc import *
 from fofem_duff import*
 from fofem_hsf import*
 
+glob_defines = Global_Vars()
+
 #Run Burnup
 
  
@@ -39,20 +41,20 @@ def BRN_Intensity(f_con, f_sec):
 #                            calculated and returned is deducted from here
 #Ret:  d_AmtCon......Amount Consumed.
 
-def Duff_CPTS(d_Duf_CPT, d_timeSec):
-    if ad_Duf_ConTot == 0: #no duff left
+def Duff_CPTS(con, d_Duf_CPT, d_timeSec):
+    if con.ad_Duf_ConTot == 0: #no duff left
         return 0
-    if d_Duf_CPT == 0: #noting being consumed
+    if d_Duf_CPT == 0: #nothing being consumed
         return  0 
 
     d_AmtCon = d_Duf_CPT*d_timeSec
 
-    if ad_Duf_ConTot  >= d_AmtCon: #check if there is enough left to consumed
-        ad_Duf_ConTot = ad_Duf_ConTot - d_AmtCon #reduce total
+    if con.ad_Duf_ConTot  >= d_AmtCon: #check if there is enough left to consumed
+        con.ad_Duf_ConTot = con.ad_Duf_ConTot - d_AmtCon #reduce total
         return d_AmtCon
     else:                           #not enough left so consumed the rest
-        d_AmtCon = ad_Duf_ConTot 
-        ad_Duf_ConTot = 0
+        d_AmtCon = con.ad_Duf_ConTot 
+        con.ad_Duf_ConTot = 0
         return d_AmtCon 
     
 
@@ -84,29 +86,29 @@ def FireIntensity():
 
     sum = noduffsum = wnoduffsum = 0
 
-    for k in range(1, number + 1):
+    for k in range(1, glob_defines.number + 1):
         wdotk = wnoduff = 0.0
 
         for l in range(k + 1):
             kl = loc(k, l)
-            wdotk += wodot[kl]
+            wdotk += glob_defines.wodot[kl]
 
-        term = (1.0 - ash[k - 1]) * htval[k - 1] * wdotk * 1e-03
-        ark = area[k - 1]
+        term = (1.0 - glob_defines.ash[k - 1]) * glob_defines.htval[k - 1] * wdotk * 1e-03
+        ark = glob_defines.area[k - 1]
 
-        if ark > e_small:
-            fint[k - 1] = term / ark - term
+        if ark > glob_defines.e_small:
+            glob_defines.fint[k - 1] = term / ark - term
         else:
-            fint[k - 1] = 0.0
+            glob_defines.fint[k - 1] = 0.0
 
         k0 = loc(k, 0)
-        wnoduff = wdotk - wodot[k0]
+        wnoduff = wdotk - glob_defines.wodot[k0]
 
-        noduffterm = (1.0 - ash[k - 1]) * htval[k - 1] * wnoduff * 1e-03
+        noduffterm = (1.0 - glob_defines.ash[k - 1]) * glob_defines.htval[k - 1] * wnoduff * 1e-03
 
         if wnoduff > 0.0:
             fracf = wnoduff / wdotk
-            test = fracf * fint[k - 1]
+            test = fracf * glob_defines.fint[k - 1]
         else:
             test = 0.0
 
@@ -120,7 +122,7 @@ def FireIntensity():
             
         #dump file for testing
         x = 15/ark-15
-        compdump(test, x, term, phase, wnoduff, sigma[k-1])
+        compdump(test, x, term, phase, wnoduff, glob_defines.sigma[k-1])
         sum = sum + term
         noduffsum = noduffsum + noduffterm
         wnoduffsum = wnoduffsum + wnoduff
@@ -143,20 +145,82 @@ def TempF(q, r):
         term = r / (aa * q)
     else:
         term = 0
-
+    logging.debug("term = " + str(term))
     rlast = r
     while True:
         den = 1.0 + term * (rlast + 1.0) * (rlast * rlast + 1.0)
         rnext = 0.5 * (rlast + 1.0 + r / den)
-        test = abs(rnext - rlast)
+        test = math.fabs(rnext - rlast)
+        logging.debug("den = "  + str(den) + ", rnext = " + str(rnext) + ", test = " + str(test))
 
         if test < err:
-            tempf = rnext * tamb  
+            tempf = rnext * glob_defines.tamb 
+            logging.debug("Tamb = " + str(glob_defines.tamb))
             break
 
         rlast = rnext
 
     return tempf
+
+
+
+#  subroutine TIGNIT( tpam , tpdr , tpig , tpfi , cond ,
+#   +                   chtd , fmof , dend , hbar , tmig )
+#   tpam = ambient temperature , K
+#   tpdr = fuel temperature at start of drying , K
+#   tpig = fuel surface temperature at ignition , K
+#   tpfi = fire environment temperature , K
+#   cond = fuel ovendry thermal conductivity , W / m K
+#   chtd = fuel ovendry specific heat capacity , J / kg K
+#   fmof = fuel moisture content , fraction dry weight
+#   dend = fuel ovendry density , kg / cu m
+#   hbar = effective film heat transfer coefficient [< HEATX] W / sq m K
+#   tmig = predicted time to piloted ignition , s
+
+def ff(x, tpfi, tpig):
+    a03 = -1.3371565
+    a13 = 0.4653628
+    a23 = -0.1282064
+
+    b03 = a03 * (tpfi - tpig) / (tpfi - glob_defines.tamb)
+    return b03 + x * (a13 + x * (a23 + x))
+
+def TIgnite(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar):
+    #TODO, C code gets stuck in infinite loop for certain values like high tamb 
+    pinv = 2.125534
+    hvap = 2.177e+06
+    cpm = 4186.0
+    conc = 4.27e-04
+
+    xlo = 0.0
+    xhi = 1.0
+
+    
+    for count in range(10000):
+        xav = 0.5 * (xlo + xhi)
+        fav = ff(xav, tpfi, tpig)
+        
+        if abs(fav) > glob_defines.e_small:
+            if fav < 0.0:
+                xlo = xav
+            if fav > 0.0:
+                xhi = xav
+            if count == 9999:
+                logging.warning("TIgnite loop forced stop at 10 000 iterations, not on its own")
+        else:
+            break
+
+    beta = pinv * (1.0 - xav) / xav
+    conw = cond + conc * dend * fmof
+    dtb = tpdr - glob_defines.tamb
+    dti = tpig - glob_defines.tamb
+    ratio = (hvap + cpm * dtb) / (chtd * dti)
+    rhoc = dend * chtd * (1.0 + fmof * ratio)
+    tmig = math.pow(beta / hbar, 2) * conw * rhoc
+
+    return tmig
+
+
 
 
 #Name: HeatExchange
@@ -178,28 +242,30 @@ def TempF(q, r):
 #    hbar ..radiation heat transfer coefficient
 #    enu...Nussult number
     
-def HeatExchange(u, d, dia, tf, ts, hfm, hbar, cond):
-    g = 9.8
+def HeatExchange(u, d, dia, tf, ts, cond):
+    g = 9.8 #gravity
     vis = 7.5e-5
     a = 8.75e-3
     b = 5.75e-5
     rad = 5.76e-8
     fmfac = 0.382
     hradf = 0.5
-    hfm = 0
 
     if dia > b:
-        v = math.sqrt(u*u*0.53*g*d)
-        re = v*dia/vis
-        enuair = 0.344*re**0.56
-        conair = a+b*tf
+        v = math.sqrt((u*u)+(0.53*g*d))
+        re = (v*dia)/vis
+        enuair = (0.344*math.pow(re, 0.56))
+        conair = a+(b*tf)
         fac = math.sqrt(abs(tf-ts)/dia)
         hfmin = fmfac*math.sqrt(fac)
-        hfm = max((enuair*conair/dia), hfmin)
-    hrad = hradf*rad*(tf+ts)*(tf*tf+ts*ts) 
+        hfm = max(((enuair*conair)/dia), hfmin)
+    else:
+        hfm = 0
+        
+    hrad = hradf*rad*(tf+ts)*((tf**2)+(ts**2)) 
     hbar = hfm + hrad
-    enu = hbar * dia / cond
-    return enu, hrad, hbar
+    enu = (hbar * dia) / cond
+    return (hfm, hbar, enu)
 
 def DryTime(enu, theta):
     p = 0.47047
@@ -237,160 +303,153 @@ def start(dt, now):
 
     ad_Con = 0
 
-    for k in range(1, number + 1): #do k = 1, number
-        fout[k - 1] = 0.0
-        flit[k - 1] = 0.0
-        alfa[k - 1] = condry[k - 1] / (dendry[k - 1] * cheat[k - 1])
+    for k in range(1, glob_defines.number + 1): #do k = 1, number
+        glob_defines.fout[k - 1] = 0.0
+        glob_defines.flit[k - 1] = 0.0
+        glob_defines.alfa[k - 1] = glob_defines.condry[k - 1] / (glob_defines.dendry[k - 1] * glob_defines.cheat[k - 1])
 
         #effect of moisture on burning rate (scale factor)
-        delm = 1.67 * fmois[k - 1]
+        delm = 1.67 * glob_defines.fmois[k - 1]
         #effect of componant mass density (empirical)
-        heatk = dendry[k - 1] / 446.0
+        heatk = glob_defines.dendry[k - 1] / 446.0
         #empirical burn rate factor J/cu m -K
         heatk = heatk * 2.01e+06 * (1.0 + delm)
         #normalize out driving temperature difference (Tfire-Tchar) to
         #average value of ab experiments used to find above constants
-        work[k - 1] = 1.0 / (255.0 * heatk)
+        glob_defines.work[k - 1] = 1.0 / (255.0 * heatk)
 
         for l in range(0, k + 1):  #do l = 0, k
             kl = loc(k, l)
-            tout[kl] = rindef
-            tign[kl] = rindef
-            tdry[kl] = rindef
-            tcum[kl] = 0.0
-            qcum[kl] = 0.0
+            glob_defines.tout[kl] = rindef
+            glob_defines.tign[kl] = rindef
+            glob_defines.tdry[kl] = rindef
+            glob_defines.tcum[kl] = 0.0
+            glob_defines.qcum[kl] = 0.0
         #end for k
     
     #make first estimate of drying times for all componants
     #these times are usually brief and make litte or no difference
-    r = r0 + 0.25 * dr
+    r = glob_defines.r0 + 0.25 * glob_defines.dr
     tf = TempF(fi, r)
-    ts = tamb
+    ts = glob_defines.tamb
 
-    if tf <= (tpdry + 10.0):
+    if tf <= (glob_defines.tpdry + 10.0):
         return 1            #stop, igniting fire canno fry fuel
 
-    thd = (tpdry - ts) / (tf - ts)
-    tx = 0.5 * (ts + tpdry)
+    thd = (glob_defines.tpdry - ts) / (tf - ts)
+    tx = 0.5 * (ts + glob_defines.tpdry)
 
-    for k in range(1, number + 1): #do k=1, number
-        factor = dendry[k - 1] * fmois[k - 1]
-        conwet = condry[k - 1] + 4.27e-04 * factor
+    for k in range(1, glob_defines.number + 1): #do k=1, number
+        factor = glob_defines.dendry[k - 1] * glob_defines.fmois[k - 1]
+        conwet = glob_defines.condry[k - 1] + 4.27e-04 * factor
         for l in range(0, k + 1):
             kl = loc(k, l)
-            dia = diam[kl]
+            dia = glob_defines.diam[kl]
             hf, hb, c, en = HeatExchange(dia, tf, tx, conwet)
             dryt = DryTime(en, thd)
-            cpwet = cheat[k - 1] + fmois[k - 1] * ch2o
+            cpwet = glob_defines.cheat[k - 1] + glob_defines.fmois[k - 1] * glob_defines.ch2o
             fac = (0.5 * dia) ** 2 / conwet
-            fac = fac * dendry[k - 1] * cpwet
+            fac = fac * glob_defines.dendry[k - 1] * cpwet
             dryt = fac * dryt
-            tdry[kl] = dryt
+            glob_defines.tdry[kl] = dryt
             
     # Next, determine which conponants are alight in spreading fire
-    tsd = tpdry                     #
-    for k in range(1, number + 1): #do k = 1, number
-        c = condry[k - 1]
-        tigk = tpig[k - 1]
+    tsd = glob_defines.tpdry                     #
+    for k in range(1, glob_defines.number + 1): #do k = 1, number
+        c = glob_defines.condry[k - 1]
+        tigk = glob_defines.tpig[k - 1]
         for l in range(0, k + 1): #do l = 0, k
             kl = loc(k, l)
             dryt = tdry[kl]
             if dryt >= dt:
                 continue
-            dia = diam[kl]
+            dia = glob_defines.diam[kl]
             ts = 0.5 * (tsd + tigk)
             hf, hb, c, e = HeatExchange(dia, tf, ts, c)
             dtcum = max((tf - ts) * dt, 0.0)
-            tcum[kl] += dtcum
-            qcum[kl] += hb * dtcum
-            he = qcum[kl] / tcum[kl]
-            dtef = tcum[kl] / dt
-            thd = (tpdry - tamb) / dtef
+            glob_defines.tcum[kl] += dtcum
+            glob_defines.qcum[kl] += hb * dtcum
+            he = glob_defines.qcum[kl] / glob_defines.tcum[kl]
+            dtef = glob_defines.tcum[kl] / dt
+            thd = (glob_defines.tpdry - glob_defines.tamb) / dtef
             if thd > 0.9:
                 continue
             biot = he * dia / conwet
             dryt = DryTime(biot, thd)
-            cpwet = cheat[k - 1] + ch2o * fmois[k - 1]
+            cpwet = glob_defines.cheat[k - 1] + glob_defines.ch2o * glob_defines.fmois[k - 1]
             fac = (0.5 * dia) ** 2 / conwet
-            fac = fac * cpwet * dendry[k - 1]
-            tdry[kl] = fac * dryt
+            fac = fac * cpwet * glob_defines.dendry[k - 1]
+            glob_defines.tdry[kl] = fac * dryt
 
     nlit = 0
     trt = rindef
     
     #determine minimum ignition time and verify ignition exists
-    for k in range(1, number + 1): #do k = 1, number
+    for k in range(1, glob_defines.number + 1): #do k = 1, number
         if flit[k - 1] > 0.0:
             nlit += 1
         for l in range(0, k + 1): #do l = 0, k
             kl = loc(k, l)
-            trt = min(trt, tign[kl])
+            trt = min(trt, glob_defines.tign[kl])
 
     if nlit == 0:
         return 2                #stop, START ignites no fuel
     
     #deduct trt from all time estimates, resetting time origin
-    for k in range(1, number + 1): #do k = 1, number
+    for k in range(1, glob_defines.number + 1): #do k = 1, number
         for l in range(0, k + 1): #do l =0, k
             kl = loc(k, l)
-            if tdry[kl] < rindef:
-                tdry[kl] -= trt
-            if tign[kl] < rindef:
-                tign[kl] -= trt
+            if glob_defines.tdry[kl] < rindef:
+                glob_defines.tdry[kl] -= trt
+            if glob_defines.tign[kl] < rindef:
+                glob_defines.tign[kl] -= trt
                 
     #Now go through all omonent pairs and establish burning rates
     #for all componants that are ignited, extrapolate to end time dt
-    for k in range(1, number + 1): #do k = 1, number
-        if flit[k - 1] == 0.0:      
+    for k in range(1, glob_defines.number + 1): #do k = 1, number
+        if glob_defines.flit[k - 1] == 0.0:      
             for l in range(0, k + 1): #do l = 0, k
                 kl = loc(k, l)
-                ddot[kl] = 0.0
-                tout[kl] = rindef
-                wodot[kl] = 0.0
+                glob_defines.ddot[kl] = 0.0
+                glob_defines.tout[kl] = rindef
+                glob_defines.wodot[kl] = 0.0
         else:
-            ts = tchar[k - 1]
-            c = condry[k - 1]
+            ts = glob_defines.tchar[k - 1]
+            c = glob_defines.condry[k - 1]
             for l in range(0, k + 1):
                 kl = loc(k, l)
-                dia = diam[kl]
+                dia = glob_defines.diam[kl]
                 hf, hb, c, e = HeatExchange(dia, tf, ts, c)
-                qdot[kl][now - 1] = hb * max((tf - ts), 0.0)
+                glob_defines.qdot[kl][now - 1] = hb * max((tf - ts), 0.0)
                 aint = (c / hb) ** 2
-                ddt = dt - tign[kl]
-                acum[kl] = aint * ddt
-                ddot[kl] = qdot[kl][now - 1] * work[k - 1]
-                tout[kl] = dia / ddot[kl]
-                dnext = max(0.0, (dia - ddt * ddot[kl]))
-                wnext = WOO[kl] * (dnext / dia) ** 2
-                wodot[kl] = (WOO[kl] - wnext) / ddt
-                diam[kl] = dnext
-                d_ConWooLit += Get_Cons(WOO[kl], wnext)
+                ddt = dt - glob_defines.tign[kl]
+                glob_defines.acum[kl] = aint * ddt
+                glob_defines.ddot[kl] = glob_defines.qdot[kl][now - 1] * glob_defines.work[k - 1]
+                glob_defines.tout[kl] = dia / glob_defines.ddot[kl]
+                dnext = max(0.0, (dia - ddt * glob_defines.ddot[kl]))
+                wnext = glob_defines.WOO[kl] * (dnext / dia) ** 2
+                glob_defines.wodot[kl] = (glob_defines.WOO[kl] - wnext) / ddt
+                glob_defines.diam[kl] = dnext
+                d_ConWooLit += Get_Cons(glob_defines.WOO[kl], wnext)
 
-                WOO[kl] = wnext
+                glob_defines.WOO[kl] = wnext
 
                 df = 0.0
                 if dnext <= 0.0:
-                    df = xmat[kl]
+                    df = glob_defines.xmat[kl]
                     if kl == 0:
-                        gd_Fudge1 = wodot[kl]
+                        gd_Fudge1 = glob_defines.wodot[kl]
                     else:
-                        gd_Fudge2 = wodot[kl]
-                    wodot[kl] = 0.0
-                    ddot[kl] = 0.0
+                        gd_Fudge2 = glob_defines.wodot[kl]
+                    glob_defines.wodot[kl] = 0.0
+                    glob_defines.ddot[kl] = 0.0
 
-                flit[k - 1] -= df
-                fout[k - 1] += df
+                glob_defines.flit[k - 1] -= df
+                glob_defines.fout[k - 1] += df
 
     ncalls = 0
     return 0, d_ConWooLit
 
-start_test1 = start(0, 0) 
-start_test1 = start(15, 0) 
-start_test1 = start(15, 60) 
-
-print(start_test1)
-print(start_test1)
-print(start_test)
 
 
 #subroutine STEP( dt , MXSTEP , now , maxno , number , wo , alfa ,
@@ -473,62 +532,62 @@ def Step(dt, tin, fid, ncalls, ad_Con):
     ad_Con = 0
     ncalls += 1
 
-    for k in range(1, number + 1):
-        c = condry[k - 1]
+    for k in range(1, glob_defines.number + 1):
+        c = glob_defines.condry[k - 1]
 
         for l in range(k + 1):
             kl = loc(k, l)
-            tdun = tout[kl]
+            tdun = glob_defines.tout[kl]
 
             if tnow >= tdun:  #see if k of ( k , l ) pair burned out
-                ddot[kl] = 0.0
-                wodot[kl] = 0.0
+                glob_defines.ddot[kl] = 0.0
+                glob_defines.wodot[kl] = 0.0
                 continue #Go to 10
 
             if tnext >= tdun:
                 tgo = tdun - tnow
-                ddot[kl] = diam[kl] / tgo
-                wodot[kl] = WOO[kl] / tgo
-                ad_Con += Get_Cons(WOO[kl], 0.0)
-                WOO[kl] = 0.0
-                diam[kl] = 0.0
+                glob_defines.ddot[kl] = glob_defines.diam[kl] / tgo
+                glob_defines.wodot[kl] = glob_defines.WOO[kl] / tgo
+                ad_Con += Get_Cons(glob_defines.WOO[kl], 0.0)
+                glob_defines.WOO[kl] = 0.0
+                glob_defines.diam[kl] = 0.0
                 continue
             
             # See if k of ( k , l ) pair burned out
-            tlit = tign[kl]
+            tlit = glob_defines.tign[kl]
 
             if tnow >= tlit:
-                ts = tchar[k - 1]
+                ts = glob_defines.tchar[k - 1]
 
                 if l == 0:
-                    r = r0 + 0.5 * dr
-                    gi = fi + fid
+                    r = glob_defines.r0 + 0.5 * glob_defines.dr
+                    gi = glob_defines.fi + fid
                 elif l == k:
-                    r = r0 + 0.5 * (1.0 + flit[k - 1]) * dr
-                    gi = fi + flit[k - 1] * fint[k - 1]
+                    r = glob_defines.r0 + 0.5 * (1.0 + glob_defines.flit[k - 1]) * glob_defines.dr
+                    gi = glob_defines.fi + glob_defines.flit[k - 1] * glob_defines.fint[k - 1]
                 else:                                       #(l!=0 && l!=k)
-                    r = r0 + 0.5 * (1.0 + flit[l - 1]) * dr
-                    gi = fi + fint[k - 1] + flit[l - 1] * fint[l - 1]
+                    r = glob_defines.r0 + 0.5 * (1.0 + flit[l - 1]) * glob_defines.dr
+                    gi = glob_defines.fi + glob_defines.fint[k - 1] + glob_defines.flit[l - 1] * glob_defines.fint[l - 1]
 
                 tf = TempF(gi, r)
-                dia = diam[kl]
-                HeatExchange(dia, tf, ts, hf, hb, c, e)
-                qqq = hb * max(tf - ts, 0.0)
+                dia = glob_defines.diam[kl]
+                HeatExchange(dia, tf, ts, glob_defines.hf, glob_defines.hb, c, e)
+                qqq = glob_defines.hb * max(tf - ts, 0.0)
                 tst = max(tlit, tifi)
                 nspan = max(1, Nint((tnext - tst) / dt)) #nint((tnext-tst)/dt))
 
-                if nspan <= MXSTEP:
-                    qdot[kl][nspan - 1] = qqq
+                if nspan <= glob_defines.MXSTEP:
+                    glob_defines.qdot[kl][nspan - 1] = qqq
                 else:                                   #do mu = 2 , MXSTEP
-                    for mu in range(2, MXSTEP + 1):
-                        qdot[kl][mu - 2] = qdot[kl][mu - 1]
-                    qdot[kl][MXSTEP - 1] = qqq
+                    for mu in range(2, glob_defines.MXSTEP + 1):
+                        glob_defines.qdot[kl][mu - 2] = glob_defines.qdot[kl][mu - 1]
+                    glob_defines.qdot[kl][glob_defines.MXSTEP - 1] = qqq
 
-                aint = pow(2, c / hb)
-                acum[kl] += (aint * dt)
+                aint = math.pow(2, c / glob_defines.hb)
+                glob_defines.acum[kl] += (aint * dt)
                 tav1 = tnext - tlit
-                tav2 = acum[kl] / alfa[k - 1]
-                tav3 = pow(2, dia / 4.0) / alfa[k - 1]
+                tav2 = glob_defines.acum[kl] / glob_defines.alfa[k - 1]
+                tav3 = pow(2, dia / 4.0) / glob_defines.alfa[k - 1]
                 tavg = tav1
 
                 if tav2 < tavg:
@@ -537,7 +596,7 @@ def Step(dt, tin, fid, ncalls, ad_Con):
                 if tav3 < tavg:
                     tavg = tav3
 
-                index = min(nspan, MXSTEP) #index = 1+min(nspan, MXSTEP)
+                index = min(nspan, glob_defines.MXSTEP) #index = 1+min(nspan, MXSTEP)
                 qdsum = 0.0
                 tspan = 0.0
                 deltim = dt
@@ -551,71 +610,71 @@ def Step(dt, tin, fid, ncalls, ad_Con):
                     if tspan + deltim >= tavg:
                         deltim = tavg - tspan
 
-                    qdsum += (qdot[kl][index] * deltim)
+                    qdsum += (glob_defines.qdot[kl][index] * deltim)
                     tspan += deltim
 
                     if tspan >= tavg:
                         break
 
                 qdavg = max(qdsum / tspan, 0.0)
-                ddot[kl] = qdavg * work[k - 1]
-                dnext = max(0.0, dia - dt * ddot[kl])
+                glob_defines.ddot[kl] = qdavg * glob_defines.work[k - 1]
+                dnext = max(0.0, dia - dt * glob_defines.ddot[kl])
                 wnext = WOO[kl] * pow(2, dnext / dia)
 
-                if dnext == 0.0 and ddot[kl] > 0.0:
-                    tout[kl] = tnow + dia / ddot[kl]
+                if dnext == 0.0 and glob_defines.ddot[kl] > 0.0:
+                    glob_defines.tout[kl] = tnow + dia / glob_defines.ddot[kl]
                 elif 0.0 < dnext < dia:
                     rate = dia / (dia - dnext)
-                    tout[kl] = tnow + rate * dt
+                    glob_defines.tout[kl] = tnow + rate * dt
 
-                if qdavg <= MXSTEP:                 #<=20.0 in Albini's code
-                    tout[kl] = 0.5 * (tnow + tnext)
+                if qdavg <= glob_defines.MXSTEP:                 #<=20.0 in Albini's code
+                    glob_defines.tout[kl] = 0.5 * (tnow + tnext)
 
-                ddt = min(dt, (tout[kl] - tnow))
-                wodot[kl] = (WOO[kl] - wnext) / ddt
-                diam[kl] = dnext
+                ddt = min(dt, (glob_defines.tout[kl] - tnow))
+                glob_defines.wodot[kl] = (glob_defines.WOO[kl] - wnext) / ddt
+                glob_defines.diam[kl] = dnext
                 ad_Con += Get_Cons(WOO[kl], wnext)
-                WOO[kl] = wnext
+                glob_defines.WOO[kl] = wnext
                 continue
             
             #See if k of ( k , l ) has reached outer surface drying stage yet
-            dryt = tdry[kl]
+            dryt = glob_defines.tdry[kl]
 
             if tnow >= dryt and tnow < tlit:
                 if l == 0:
-                    r = r0
-                    gi = fi + fid
+                    r = glob_defines.r0
+                    gi = glob_defines.fi + fid
                 elif l == k:
-                    r = r0
-                    gi = fi
+                    r = glob_defines.r0
+                    gi = glob_defines.fi
                 else:                   #if(l!=0 && l!=k)
-                    r = r0 + 0.5 * flit[l - 1] * dr
-                    gi = fi + flit[l - 1] * fint[l - 1]
+                    r = glob_defines.r0 + 0.5 * glob_defines.flit[l - 1] * glob_defines.dr
+                    gi = glob_defines.fi + glob_defines.flit[l - 1] * glob_defines.fint[l - 1]
 
                 tf = TempF(gi, r)
-                ts = tamb
-                dia = diam[kl]
+                ts = glob_defines.tamb
+                dia = glob_defines.diam[kl]
                 HeatExchange(dia, tf, ts, hf, hb, c, e)
                 #call heatx( u , d , dia , tf , ts , hf , hb , c , e )
                 dtemp = max(0.0, tf - ts)
-                dqdt = hb * dtemp
-                qcum[kl] += (dqdt * dt)
-                tcum[kl] += (dtemp * dt)
-                dteff = tcum[kl] / (tnext - dryt)
-                heff = qcum[kl] / tcum[kl]
+                dqdt = glob_defines.hb * dtemp
+                glob_defines.qcum[kl] += (dqdt * dt)
+                glob_defines.tcum[kl] += (dtemp * dt)
+                dteff = glob_defines.tcum[kl] / (tnext - dryt)
+                heff = glob_defines.qcum[kl] / glob_defines.tcum[kl]
                 tfe = ts + dteff
                 dtlite = rindef
 
-                if tfe > (tpig[k - 1] + 10.0):
-                    dtlite = TIgnite(tpdry, tpig[k - 1], tfe, condry[k - 1], cheat[k - 1], fmois[k - 1], dendry[k - 1], heff)
+                if tfe > (glob_defines.tpig[k - 1] + 10.0):
+                    dtlite = TIgnite(glob_defines.tpdry, glob_defines.tpig[k - 1], tfe, glob_defines.condry[k - 1], glob_defines.cheat[k - 1], glob_defines.fmois[k - 1], glob_defines.dendry[k - 1], heff)
 
-                tign[kl] = 0.5 * (dryt + dtlite)
+                glob_defines.tign[kl] = 0.5 * (dryt + dtlite)
                 
                 #If k will ignite before time step over , must interpolate 
-                if tnext > tign[kl]:
-                    ts = tchar[k - 1]
+                if tnext > glob_defines.tign[kl]:
+                    ts = glob_defines.tchar[k - 1]
                     HeatExchange(dia, tf, ts, hf, hb, c, e)
-                    qdot[kl][0] = hb * max(tf - ts, 0.0)
+                    glob_defines.qdot[kl][0] = hb * max(tf - ts, 0.0)
 
                 continue
             #end if
@@ -623,85 +682,85 @@ def Step(dt, tin, fid, ncalls, ad_Con):
             # If k of ( k , l ) still coming up to drying temperature , accumulate 
             #heat input and driving temperature difference , predict drying start
             if tnow < dryt:
-                factor = fmois[k- 1] * dendry[k - 1]
-                conwet = condry[k - 1] + 4.27e-04 * factor
+                factor = glob_defines.fmois[k- 1] * glob_defines.dendry[k - 1]
+                conwet = glob_defines.condry[k - 1] + 4.27e-04 * factor
             if l == 0:
-                   r = r0
-                   gi = fi + fid
+                   r = glob_defines.r0
+                   gi = glob_defines.fi + fid
             elif l == k:
-                   r = r0
-                   gi = fi
+                   r = glob_defines.r0
+                   gi = glob_defines.fi
             else:
-                   r = r0 + 0.5 * flit[l - 1] * dr
-                   gi = fi + flit[l - 1] * fint[l - 1]
+                   r = glob_defines.r0 + 0.5 * glob_defines.flit[l - 1] * glob_defines.dr
+                   gi = glob_defines.fi + glob_defines.flit[l - 1] * glob_defines.fint[l - 1]
 
             tf = TempF(gi, r)
 
-            if tf <= (tpdry + 10.0):
+            if tf <= (glob_defines.tpdry + 10.0):
                    continue
 
             dia = diam[kl]
-            ts = 0.5 * (tamb + tpdry)
+            ts = 0.5 * (glob_defines.tamb + glob_defines.tpdry)
 
             HeatExchange(dia, tf, ts, hf, hb, c, e)
 
             dtcum = max((tf - ts) * dt, 0.0)
-            tcum[kl] += dtcum
-            qcum[kl] += (hb * dtcum)
-            he = qcum[kl] / tcum[kl]
-            dtef = tcum[kl] / tnext
-            thd = (tpdry - tamb) / dtef
+            glob_defines.tcum[kl] += dtcum
+            glob_defines.qcum[kl] += (hb * dtcum)
+            he = glob_defines.qcum[kl] / glob_defines.tcum[kl]
+            dtef = glob_defines.tcum[kl] / tnext
+            thd = (glob_defines.tpdry - glob_defines.tamb) / dtef
 
             if thd > 0.9:
                 continue
 
             biot = he * dia / conwet
             dryt = DryTime(biot, thd)
-            cpwet = cheat[k - 1] + ch2o * fmois[k - 1]
+            cpwet = glob_defines.cheat[k - 1] + glob_defines.ch2o * glob_defines.fmois[k - 1]
             fac = pow(2, 0.5 * dia) / conwet
-            fac = fac * cpwet * dendry[k - 1]
+            fac = fac * cpwet * glob_defines.dendry[k - 1]
             tdry[kl] = fac * dryt
 
-            if tdry[kl] < tnext:
-                ts = tpdry
+            if glob_defines.tdry[kl] < tnext:
+                ts = glob_defines.tpdry
                 HeatExchange(dia, tf, ts, hf, hb, c, e)
                 dqdt = hb * (tf - ts)
-                delt = tnext - tdry[kl]
-                qcum[kl] = dqdt * delt
-                tcum[kl] = (tf - ts) * delt
+                delt = tnext - glob_defines.tdry[kl]
+                glob_defines.qcum[kl] = dqdt * delt
+                glob_defines.tcum[kl] = (tf - ts) * delt
             
             #tbar not used anywhere  tbar=0.5*(tpdry+tpig[k-1]);
             #See if ignition to occur before time step complete 
-            if tf <= (tpig[k - 1] + 10.0):
+            if tf <= (glob_defines.tpig[k - 1] + 10.0):
                    continue
 
-            dtlite = TIgnite(tpdry, tpig[k - 1], tf, condry[k - 1], cheat[k - 1], fmois[k - 1], dendry[k - 1], hb)
-            tign[kl] = 0.5 * (tdry[kl] + dtlite)
+            dtlite = Tignite(glob_defines.tpdry, glob_defines.tpig[k - 1], tf, glob_defines.condry[k - 1], glob_defines.cheat[k - 1], glob_defines.fmois[k - 1], glob_defines.dendry[k - 1], glob_defines.hb)
+            glob_defines.tign[kl] = 0.5 * (glob_defines.tdry[kl] + dtlite)
 
-            if tnext > tign[kl]:
-                   ts = tchar[k - 1]
-                   qdot[kl][0] = hb * max(tf - ts, 0.0)
+            if tnext > glob_defines.tign[kl]:
+                   ts = glob_defines.tchar[k - 1]
+                   glob_defines.qdot[kl][0] = hb * max(tf - ts, 0.0)
             #end for l
             #end for k
 
 #update fractions ignited and burned out, to apply to next step start
-for k in range(1, number + 1):
-    flit[k - 1] = 0.0
-    fout[k - 1] = 0.0
+for k in range(1, glob_defines.number + 1):
+    glob_defines.flit[k - 1] = 0.0
+    glob_defines.fout[k - 1] = 0.0
 
     for l in range(k + 1):
         kl = loc(k, l)
 
-        if tnext >= tign[kl]:
+        if glob_defines.tnext >= glob_defines.tign[kl]:
             flag = True
         else:
             flag = False
 
-        if flag and tnext <= tout[kl]:
-            flit[k - 1] += xmat[kl]
+        if flag and tnext <= glob_defines.tout[kl]:
+            glob_defines.flit[k - 1] += glob_defines.xmat[kl]
 
-        if tnext > tout[kl]:
-            fout[k - 1] += xmat[kl]
+        if tnext > glob_defines.tout[kl]:
+            glob_defines.fout[k - 1] += glob_defines.xmat[kl]
             
 
 
@@ -756,32 +815,24 @@ def DuffBurn(wdf, dfm, f_DufConPerCent):
 
 
 def OverLaps():
-    def loc(j, k):
-        return j * (j + 1) // 2 + k
-
-    def Min(a, b):
-        return a if a < b else b
-
-    alone = [0.0] * number
     pi = math.fabs(math.acos(-1.0))
-
     frac = 0
 
-    for j in range(1, number + 1):
-        alone[j - 1] = 0.0
+    for j in range(1, glob_defines.number + 1):
+        glob_defines.alone[j - 1] = 0.0
         for k in range(1, j + 1):
             kj = loc(j, k)
-            xmat[kj] = 0.0
+            glob_defines.xmat[kj] = 0.0
 
-        for k in range(1, number + 1):
-            elam[j - 1][k - 1] = 0.0
+        for k in range(1, glob_defines.number + 1):
+            glob_defines.elam[j - 1][k - 1] = 0.0
 
-    for k in range(1, number + 1):
+    for k in range(1, glob_defines.number + 1):
         for l in range(1, k + 1):
-            ak = 3.25 * math.exp(-20.0 * (fmois[l - 1] ** 2))
-            siga = ak * sigma[k - 1] / pi
+            ak = 3.25 * math.exp(-20.0 * (glob_defines.fmois[l - 1] ** 2))
+            siga = ak * glob_defines.sigma[k - 1] / pi
             kl = loc(k, l)
-            a = siga * wdry[l - 1] / dendry[l - 1]
+            a = siga * glob_defines.wdry[l - 1] / glob_defines.dendry[l - 1]
 
             if k == l:
                 bb = 1.0 - math.exp(-a)
@@ -791,33 +842,33 @@ def OverLaps():
 
                 area[k - 1] = bb
             else:
-                bb = Min(1.0, a)
+                bb = min(1.0, a)
 
-            xmat[kl] = bb
+            glob_defines.xmat[kl] = bb
 
-    if number == 1:
-        elam[0][0] = xmat[1]
-        alone[0] = 1.0 - elam[0][0]
+    if glob_defines.number == 1:
+        glob_defines.elam[0][0] = glob_defines.xmat[1]
+        glob_defines.alone[0] = 1.0 - glob_defines.elam[0][0]
         return
 
-    for k in range(1, number + 1):
+    for k in range(1, glob_defines.number + 1):
         frac = 0.0
         for l in range(1, k + 1):
             kl = loc(k, l)
-            frac += xmat[kl]
+            frac += glob_defines.xmat[kl]
 
         if frac > 1.0:
             for l in range(1, k + 1):
                 kl = loc(k, l)
-                elam[k - 1][l - 1] = xmat[kl] / frac
+                glob_defines.elam[k - 1][l - 1] = glob_defines.xmat[kl] / frac
 
-            alone[k - 1] = 0.0
+            glob_defines.alone[k - 1] = 0.0
         else:
             for l in range(1, k + 1):
                 kl = loc(k, l)
-                elam[k - 1][l - 1] = xmat[kl]
+                glob_defines.elam[k - 1][l - 1] = glob_defines.xmat[kl]
 
-            alone[k - 1] = 1.0 - frac
+            glob_defines.alone[k - 1] = 1.0 - frac
             
             
 
@@ -832,17 +883,17 @@ def OverLaps():
 #in:     maxno , number , sigma , fmois , dendry , key )
 
 def Sorter():
-    key = [i for i in range(MAXNO)]  # do j = 1, maxno
+    key = [i for i in range(glob_defines.MAXNO)]  # do j = 1, maxno
 
-    for j in range(1, number):       #do j = 2, number
-        s = 1.0 / sigma[j - 1]
-        fm = fmois[j - 1]
-        de = dendry[j - 1]
+    for j in range(1, glob_defines.number):       #do j = 2, glob_defines.number
+        s = 1.0 / glob_defines.sigma[j - 1]
+        fm = glob_defines.fmois[j - 1]
+        de = glob_defines.dendry[j - 1]
         keep = key[j - 1]
 
         i = j - 2
         while i >= 0:               # do i = ( j - 1 ) , 1 , -1         
-            usi = 1.0 / sigma[i]
+            usi = 1.0 / glob_defines.sigma[i]
 
             if usi < s:
                 diam = True
@@ -858,7 +909,7 @@ def Sorter():
                 tied = False
 
             if tied:             #go to 5
-                if fmois[i] < fm:
+                if glob_defines.fmois[i] < fm:
                     mois = True
                 else:
                     mois = False
@@ -866,13 +917,13 @@ def Sorter():
                 if mois:
                     break       #go to 10
 
-                if fmois[i] == fm:
+                if glob_defines.fmois[i] == fm:
                     tied = True
                 else:
                     tied = False
 
                 if tied:
-                    if dendry[i] <= de:
+                    if glob_defines.dendry[i] <= de:
                         dens = True
                     else:
                         dens = False
@@ -880,15 +931,15 @@ def Sorter():
                     if dens:
                         break   #go to 10
 
-            sigma[i + 1] = sigma[i]
-            fmois[i + 1] = fmois[i]
-            dendry[i + 1] = dendry[i]
+            glob_defines.sigma[i + 1] = glob_defines.sigma[i]
+            glob_defines.fmois[i + 1] = glob_defines.fmois[i]
+            glob_defines.dendry[i + 1] = glob_defines.dendry[i]
             key[i + 1] = key[i]
             i -= 1
 
-        sigma[i + 1] = 1.0 / s
-        fmois[i + 1] = fm
-        dendry[i + 1] = de
+        glob_defines.sigma[i + 1] = 1.0 / s
+        glob_defines.fmois[i + 1] = fm
+        glob_defines.dendry[i + 1] = de
         key[i + 1] = keep
         
 
@@ -924,65 +975,65 @@ def Arrays():
 
     Sorter() #call SORTER( maxno , number , sigma , fmois , dendry , key )
 
-    work = [0.0] * number
+    work = [0.0] * glob_defines.number
 
-    for j in range(number):
-        k = key[j]
+    for j in range(glob_defines.number):
+        k = glob_defines.key[j]
         work[j] = wdry[k]
 
     wdry = work[:]
 
-    for j in range(number):
-        k = key[j]
+    for j in range(glob_defines.number):
+        k = glob_defines.key[j]
         work[j] = ash[k]
 
     ash = work[:]
 
-    for j in range(number):
-        k = key[j]
+    for j in range(glob_defines.number):
+        k = glob_defines.key[j]
         work[j] = htval[k]
 
     htval = work[:]
 
-    for j in range(number):
-        k = key[j]
+    for j in range(glob_defines.number):
+        k = glob_defines.key[j]
         work[j] = cheat[k]
 
     cheat = work[:]
 
-    for j in range(number):
-        k = key[j]
+    for j in range(glob_defines.number):
+        k = glob_defines.key[j]
         work[j] = condry[k]
 
     condry = work[:]
 
-    for j in range(number):
-        k = key[j]
+    for j in range(glob_defines.number):
+        k = glob_defines.key[j]
         work[j] = tpig[k]
 
     tpig = work[:]
 
-    for j in range(number):
-        k = key[j]
+    for j in range(glob_defines.number):
+        k = glob_defines.key[j]
         work[j] = tchar[k]
 
     tchar = work[:]
 
     OverLaps() #call OVLAPS( wdry , sigma , dendry , ak , number , maxno , maxkl , xmat , elam , alone )
 
-    for k in range(1, number + 1): #do k=1, number
-        diak = 4.0 / sigma[k - 1]
+    for k in range(1, glob_defines.number + 1): #do k=1, number
+        diak = 4.0 / glob_defines.sigma[k - 1]
         wtk = wdry[k - 1]
         kl = loc(k, 0)
-        diam[kl - 1] = diak
-        xmat[kl - 1] = alone[k - 1]
-        WOO[kl - 1] = wtk * xmat[kl - 1]
+        glob_defines.diam[kl - 1] = diak
+        glob_defines.xmat[kl - 1] = glob_defines.alone[k - 1]
+        glob_defines.WOO[kl - 1] = wtk * glob_defines.xmat[kl - 1]
 
         for j in range(1, k + 1): #for j = 1, k
             kj = loc(k, j)
-            diam[kj - 1] = diak
-            xmat[kj - 1] = elam[k - 1][j - 1]
-            WOO[kj - 1] = wtk * xmat[kj - 1]
+            glob_defines.diam[kj - 1] = diak
+            glob_defines.xmat[kj - 1] = glob_defines.elam[k - 1][j - 1]
+            glob_defines.WOO[kj - 1] = wtk * glob_defines.xmat[kj - 1]
             
 #define dataframe to hold compdump output
 cd_headers = ['timestep', 'F20In', 'S20In', 'T20In', 'M20In', 'A20In', 'F9In', 'S9In', 'T9In', 'M9In', 'A9In', 'F6In', 'S6In', 'T6In', 'M6In', 'A6In', 'F3In', 'S3In', 'T3In', 'M3In', 'A3In', 'F10h', 'S10h', 'T10h', 'M10h', 'A10h', 'F100h', 'S100h', 'T100h', 'M100h', 'A100h', 'F1h', 'S1h', 'T1h', 'M1h', 'A1h', 'Flit', 'Slit','Tlit', 'Mlit', 'Alit']
@@ -1004,14 +1055,14 @@ def compdump(test, cmpark, term, phase, wnoduff, sigma):
     #store data for each fuel componant
     #adding 0.001 helps comparison
         
-    d_SURat_Lit      = e_SURat_Lit     + 0.001
-    d_SURat_DW1      = e_SURat_DW1     + 0.001 
-    d_SURat_DW10     = e_SURat_DW10    + 0.001
-    d_SURat_DW100    = e_SURat_DW100   + 0.001
-    d_SURat_DWk_3_6  = e_SURat_DWk_3_6 + 0.001
-    d_SURat_DWk_6_9  = e_SURat_DWk_6_9   + 0.001 
-    d_SURat_DWk_9_20 = e_SURat_DWk_9_20  + 0.001 
-    d_SURat_DWk_20   = e_SURat_DWk_20    + 0.001 
+    d_SURat_Lit      = glob_defines.e_SURat_Lit     + 0.001
+    d_SURat_DW1      = glob_defines.e_SURat_DW1     + 0.001 
+    d_SURat_DW10     = glob_defines.e_SURat_DW10    + 0.001
+    d_SURat_DW100    = glob_defines.e_SURat_DW100   + 0.001
+    d_SURat_DWk_3_6  = glob_defines.e_SURat_DWk_3_6 + 0.001
+    d_SURat_DWk_6_9  = glob_defines.e_SURat_DWk_6_9   + 0.001 
+    d_SURat_DWk_9_20 = glob_defines.e_SURat_DWk_9_20  + 0.001 
+    d_SURat_DWk_20   = glob_defines.e_SURat_DWk_20    + 0.001 
 
     if sigma <= d_SURat_DWk_20:
         if phase == "F":
@@ -1117,8 +1168,8 @@ def brn_run(duff:DuffCon, flinput:FuelloadInput, params:SimParams, con_out:ConOu
     
     f_HerShr = con_out.f_HerCon + con_out.f_ShrCon #total herb shrub load
     
-    if ntimes == 0 or number == 0:
-        print('ntimes = 0 or number = 0')
+    if glob_defines.ntimes == 0 or glob_defines.number == 0:
+        print('ntimes = 0 or glob_defines.number = 0')
         ret = 0
     Arrays()
     now = 1
@@ -1139,8 +1190,6 @@ def brn_run(duff:DuffCon, flinput:FuelloadInput, params:SimParams, con_out:ConOu
     fi = FireIntensity()
     d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 60)
     
-    HSBI_FirstMinute(d_HerShr, fi, d_HSt, d_HSfi)
-    
     d_FBfi = BRN_Intensity(d_ConBraFol, 60)
     
     d = tpa_to_kisq(d_HSt)
@@ -1159,7 +1208,7 @@ def brn_run(duff:DuffCon, flinput:FuelloadInput, params:SimParams, con_out:ConOu
     
     
     #do timesteps (15s default)
-    while now < - ntimes: #max time steps to do
+    while now < - glob_defines.ntimes: #max time steps to do
         Step(dt, d_Time, d_DFI, nruns, d_ConWooLit)
         now = now + 1
         d_Time = d_Time + dt
@@ -1170,8 +1219,6 @@ def brn_run(duff:DuffCon, flinput:FuelloadInput, params:SimParams, con_out:ConOu
         fi = FireIntensity() #fire intensity wood litter
         d_HSt = HSB_Get(dt) #herb shr consumed this time step
         d_HSfi = BRN_Intensity(d_HSt, dt)
-        HSBI_Next(fi, d_HSt, d_HSfi)
-        
         d_HSkg = tpa_to_kisq(d_HSt) #herb shrub to kilograms
         fi  = fi + d_HSfi #fire intensity wood litter herb shrub
         

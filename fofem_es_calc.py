@@ -20,23 +20,24 @@ logging.basicConfig(level=logging.DEBUG)
 #fire intensity componant array
 #dendry is dry bulk density
 #wnoduff is woody fuels no duff
-sigma = SigmaVals()
+sigma_vals = SigmaVals()
+glob_defines = Global_Vars()
 FIC = [
     #[e_SURat, e_dendry, term, test, wnoduff, cr_FS]
-    [sigma.e_SURat_Lit,     0,   0, 0, 0,  "" ],  
-    [sigma.e_SURat_DW1,     0,   0, 0, 0,  "" ], 
-    [sigma.e_SURat_DW10,     0,   0, 0, 0,  "" ],  
-    [sigma.e_SURat_DW100,    0,   0, 0, 0,  "" ], 
-                             
-    [sigma.e_SURat_DWk_3_6,  e_Snd_dendry,   0, 0, 0,  "F" ], 
-    [sigma.e_SURat_DWk_6_9,  e_Snd_dendry,   0, 0, 0,  "F" ],
-    [sigma.e_SURat_DWk_9_20, e_Snd_dendry,   0, 0, 0,  "S" ], 
-    [sigma.e_SURat_DWk_20,   e_Snd_dendry,   0, 0, 0,  "F" ],  
-                                             
-    [sigma.e_SURat_DWk_3_6,   e_Rot_dendry,   0, 0, 0,  "S"],  
-    [sigma.e_SURat_DWk_6_9,   e_Rot_dendry,   0, 0, 0,  "S" ], 
-    [sigma.e_SURat_DWk_9_20,  e_Rot_dendry,   0, 0, 0,  "S" ],
-    [sigma.e_SURat_DWk_20,    e_Rot_dendry,   0, 0, 0,  "S" ], 
+    [sigma_vals.e_SURat_Lit,     0,   0, 0, 0,  "" ],  
+    [sigma_vals.e_SURat_DW1,     0,   0, 0, 0,  "" ], 
+    [sigma_vals.e_SURat_DW10,     0,   0, 0, 0,  "" ],  
+    [sigma_vals.e_SURat_DW100,    0,   0, 0, 0,  "" ], 
+                           
+    [sigma_vals.e_SURat_DWk_3_6,  glob_defines.e_Snd_dendry,   0, 0, 0,  "F" ], 
+    [sigma_vals.e_SURat_DWk_6_9,  glob_defines.e_Snd_dendry,   0, 0, 0,  "F" ],
+    [sigma_vals.e_SURat_DWk_9_20, glob_defines.e_Snd_dendry,   0, 0, 0,  "S" ], 
+    [sigma_vals.e_SURat_DWk_20,   glob_defines.e_Snd_dendry,   0, 0, 0,  "F" ],  
+                                            
+    [sigma_vals.e_SURat_DWk_3_6,   glob_defines.e_Rot_dendry,   0, 0, 0,  "S"],  
+    [sigma_vals.e_SURat_DWk_6_9,   glob_defines.e_Rot_dendry,   0, 0, 0,  "S" ], 
+    [sigma_vals.e_SURat_DWk_9_20,  glob_defines.e_Rot_dendry,   0, 0, 0,  "S" ],
+    [sigma_vals.e_SURat_DWk_20,    glob_defines.e_Rot_dendry,   0, 0, 0,  "S" ], 
 
     [-1, 0, 0, 0, 0, ""]
    ]
@@ -57,7 +58,7 @@ def FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, sigma:SigmaVals):
             FIC[i][4] = 0
             FIC[i][5] = ""
     
-    if d_SURat < (sigma.e_SURat_DWk_3_6 + 1): #1000 h fuel case
+    if d_SURat < (sigma_vals.e_SURat_DWk_3_6 + 1): #1000 h fuel case
         for i in range(12):
             if FIC[i][0] == d_SURat and FIC[i][1] == d_dendry:
                 FIC[i][2] = term
@@ -95,7 +96,7 @@ def FIC_1kSmoPercent(sigma:SigmaVals):
     for i in range(0, 100):
         if FIC[i][0] < 0:
             break
-        elif FIC[i][0]  > (sigma.e_SURat_DWk_3_6 + 1): #only want 1k fuels
+        elif FIC[i][0]  > (sigma_vals.e_SURat_DWk_3_6 + 1): #only want 1k fuels
             continue
         
         tot = tot + FIC[i][4] #total 1000k load
@@ -203,7 +204,7 @@ def SetComponents(d_time, con:Consumption, sigma:SigmaVals):
         dr_Lst[i] = dr_Cur[i]
 
     d_Coarse = 0
-    d_SAV = sigma.e_SURat_DWk_3_6 + 1.0  
+    d_SAV = sigma_vals.e_SURat_DWk_3_6 + 1.0  
     for i in range(number):
         s = sigma[i] 
         if s <= d_SAV:
@@ -224,10 +225,10 @@ Name: SetComp
 Desc: set the individual fuel componant values for consumed, remaining fuel, and percent smolder consumed
 '''
 def SetComp(i, d_Rem, d_Con, con:Consumption, sigma:SigmaVals):
-    d_SURat_DW1 = sigma.e_SURat_DW1 + 1.0
-    d_SURat_DW10 = sigma.e_SURat_DW10 + 1.0
-    d_SURat_DW100 = sigma.e_SURat_DW100 + 1.0
-    d_SURat_DWk_3_6 = sigma.e_SURat_DWk_3_6 + 1.0
+    d_SURat_DW1 = sigma_vals.e_SURat_DW1 + 1.0
+    d_SURat_DW10 = sigma_vals.e_SURat_DW10 + 1.0
+    d_SURat_DW100 = sigma_vals.e_SURat_DW100 + 1.0
+    d_SURat_DWk_3_6 = sigma_vals.e_SURat_DWk_3_6 + 1.0
 
     if i == 0:
         con.d_rm_Lit = 0
@@ -256,22 +257,22 @@ def SetComp(i, d_Rem, d_Con, con:Consumption, sigma:SigmaVals):
     elif sigma[i] <= d_SURat_DW100:
         con.d_rm_100Hr += d_Rem
         con.d_cn_100Hr += d_Con
-        con.d_cn_100HrSmoPerCent = FIC_SmoPercent(sigma.e_SURat_DW100)
+        con.d_cn_100HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW100)
 
     elif sigma[i] <= d_SURat_DW10:
         con.d_rm_10Hr += d_Rem
         con.d_cn_10Hr += d_Con
-        con.d_cn_10HrSmoPerCent = FIC_SmoPercent(sigma.e_SURat_DW10)
+        con.d_cn_10HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW10)
 
     elif sigma[i] <= d_SURat_DW1:
         con.d_rm_1Hr += d_Rem
         con.d_cn_1Hr += d_Con
-        con.d_cn_1HrSmoPerCent = FIC_SmoPercent(sigma.e_SURat_DW1)
+        con.d_cn_1HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW1)
 
     else:
         con.d_rm_Lit += d_Rem
         con.d_cn_Lit += d_Con
-        con.d_cn_LitSmoPerCent = FIC_SmoPercent(sigma.e_SURat_Lit)
+        con.d_cn_LitSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_Lit)
 
     return 1
 
