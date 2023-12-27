@@ -1,8 +1,10 @@
-import fofem_duff as fd
-import fofem_es_calc as fes
-from fofem_datatypes import *
 import logging
 import math
+
+from py_fofem.fofem_datatypes import *
+import py_fofem.fofem_duff as fd
+import py_fofem.fofem_es_calc as fes
+
 
 
 #test functions from fofem_duff

@@ -1,3 +1,4 @@
+from .fofem_datatypes import*
 # Name: Fue_CalcPP
 # Desc: Calc the Post Load and Percent Consumed using Pre-load and Consumed
 #       this is a utility used by various Fuel catagories

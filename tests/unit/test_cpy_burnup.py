@@ -1,18 +1,19 @@
 from cffi import FFI
-import fofem_duff as fd
-import fofem_burnup as fb
-from fofem_datatypes import *
-import fofem_globdefines as glob
-import pytest
 import logging
-logging.basicConfig(level=logging.DEBUG)
 import math
+import pytest
+
+import py_fofem.fofem_duff as fd
+import py_fofem.fofem_burnup as fb
+from py_fofem.fofem_datatypes import *
+import py_fofem.fofem_globdefines as glob
+
 
 #make an FFI object
 ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-header_paths = ['cffi_structs.cffih', 'cffi_func.cffih']
+header_paths = ['tests/cpp_libs/cffi_structs.cffih', 'tests/cpp_libs/cffi_func.cffih']
 
 for path in header_paths:
     with open(path, 'r') as myfile:
@@ -20,7 +21,7 @@ for path in header_paths:
         ffi.cdef(source)
         
 #ffi.cdef("int myfunc(int input, int *output);")
-fofem_lib = ffi.dlopen('libfofem_c.dylib')
+fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_c.dylib')
 
 
 def test_heatexchange():

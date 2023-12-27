@@ -1,8 +1,8 @@
-from fofem_datatypes import *
-from fofem_globdefines import *
-from fofem_utils import *
-from fofem_es_calc import *
-import fofem_duff as fd
+from .fofem_datatypes import *
+from .fofem_globdefines import *
+from .fofem_utils import *
+from .fofem_es_calc import *
+from . import fofem_duff as fd
 #from fofem_hsf import*
 import logging
 import csv
@@ -14,7 +14,7 @@ logging.basicConfig(level = logging.DEBUG)
 ###############################
 
 #import fuelbed data
-FCCS_FILE = "/Users/jessica/Documents/SJSU/Work/fofem_python/fof_fccs.csv"
+FCCS_FILE = "/Users/jessica/Documents/SJSU/Work/fofem_python/src/py_fofem/data/fof_fccs.csv"
 #headers
 # reg,reg,reg,reg,Num-Name,F,Litter,Duff,Depth,Shrub,Herb,1Hr,10Hr,100Hr,3-9S,9-20S,20+S,3-9R,9-20R,20+R,Foli,Bran,CTG, Flame EF,Duff EF, Smolder 1K EF
 

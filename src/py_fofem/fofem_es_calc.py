@@ -1,6 +1,6 @@
-from fofem_datatypes import *
-from fofem_globdefines import *
-from fofem_utils import *
+from .fofem_datatypes import *
+from .fofem_globdefines import *
+from .fofem_utils import *
 import logging
 logging.basicConfig(level=logging.DEBUG)
 

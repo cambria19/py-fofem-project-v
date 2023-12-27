@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "py_fofem"
+version = "0.0.2"
+dynamic = ["dependencies"]
+authors = [
+    {name = "Jessica Brown", email = "jessicashirley.brown@sjsu.edu"},
+    {name = "Cambria White"}
+]
+description = "Python version of the First Order Fire Effects Model (FOFEM). Includes consumption and emission calculations from the original cpp version, plus heatflux calculations." 
+readme = "README.md"
+requires-python = ">=3.5"
+classifiers =[
+    "Programming Language :: Python :: 3.11",
+    "License :: OSI Approved :: MIT License",
+    ]
+keywords = [
+    "fofem",
+    "consumption",
+    "emissions",
+    "heatflux"
+]
+
+[project.urls]
+Homepage = "https://github.com/wirc-sjsu/fofem_python"

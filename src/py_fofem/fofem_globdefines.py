@@ -1,4 +1,4 @@
-import fofem_datatypes as fdata
+from . import fofem_datatypes as fdata
 #TODO put in dictionary
 
 class Global_Vars:

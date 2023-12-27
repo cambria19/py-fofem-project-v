@@ -1,9 +1,9 @@
-from fofem_datatypes import *
-from fofem_globdefines import *
-from fofem_utils import *
-from fofem_es_calc import *
-from fofem_duff import*
-from fofem_hsf import*
+from .fofem_datatypes import *
+from .fofem_globdefines import *
+from .fofem_utils import *
+from .fofem_es_calc import *
+from .fofem_duff import*
+from .fofem_hsf import*
 
 glob_defines = Global_Vars()
 
@@ -1037,7 +1037,10 @@ def Arrays():
             
 #define dataframe to hold compdump output
 cd_headers = ['timestep', 'F20In', 'S20In', 'T20In', 'M20In', 'A20In', 'F9In', 'S9In', 'T9In', 'M9In', 'A9In', 'F6In', 'S6In', 'T6In', 'M6In', 'A6In', 'F3In', 'S3In', 'T3In', 'M3In', 'A3In', 'F10h', 'S10h', 'T10h', 'M10h', 'A10h', 'F100h', 'S100h', 'T100h', 'M100h', 'A100h', 'F1h', 'S1h', 'T1h', 'M1h', 'A1h', 'Flit', 'Slit','Tlit', 'Mlit', 'Alit']
-cd_output = pd.DataFrame(columns = cd_headers)           
+cd_output = {}
+for key in cd_headers:
+    cd_output[key] = None
+            
 
             
 

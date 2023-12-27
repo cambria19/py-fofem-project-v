@@ -1,9 +1,10 @@
 from cffi import FFI
 import logging
 import math
-import fofem_hsf as hf
-from fofem_datatypes import FuelloadInput, e_Covergroup, e_Season, e_Region, DuffCon , ConOutput, SimParams, HSFBCon
 import pytest
+
+import py_fofem.fofem_hsf as hf
+from py_fofem.fofem_datatypes import *
 
 #make an FFI object
 #ffi = FFI()

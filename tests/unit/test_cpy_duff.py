@@ -1,16 +1,17 @@
 from cffi import FFI
-import fofem_duff as fd
-import fofem_es_calc as fes
-from fofem_datatypes import *
 import pytest
 import logging
-logging.basicConfig(level=logging.DEBUG)
+
+import py_fofem.fofem_duff as fd
+import py_fofem.fofem_es_calc as fes
+from py_fofem.fofem_datatypes import *
+
 
 #make an FFI object
 ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-header_paths = ['cffi_structs.cffih', 'cffi_func.cffih']
+header_paths = ['tests/cpp_libs/cffi_structs.cffih', 'tests/cpp_libs/cffi_func.cffih']
 
 for path in header_paths:
     with open(path, 'r') as myfile:
@@ -18,7 +19,7 @@ for path in header_paths:
         ffi.cdef(source)
         
 #ffi.cdef("int myfunc(int input, int *output);")
-fofem_lib = ffi.dlopen('libfofem_c.dylib')
+fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_c.dylib')
 
 #how to create 'c' variables in python
 a_CI = ffi.new('d_CI *')

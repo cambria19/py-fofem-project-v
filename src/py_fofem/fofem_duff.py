@@ -1,5 +1,5 @@
-from fofem_datatypes import*
-from fofem_globdefines import *
+from .fofem_datatypes import*
+from .fofem_globdefines import *
 import math
 import logging
 
