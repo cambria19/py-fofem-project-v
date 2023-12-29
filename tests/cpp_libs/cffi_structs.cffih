@@ -635,3 +635,12 @@ float fr_SFIhs[eC_sfi + 1];     /* Herb Shrub */
 
 
 } d_CO;
+
+typedef struct {
+   double d_SIRat;    /* Which Component, Lit, 1Hr, 10hr, etc */
+   double d_dendry;   /* for 1k fuels tells if sound or rotten */
+   double term;
+   double test;
+   double wnoduff; 
+   char  cr_FS[10];
+ } d_FIC;

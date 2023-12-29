@@ -8,7 +8,7 @@ class Global_Vars:
         self.MAXTYPES = 3
         self.MAXKL = (self.MAXNO * ( self.MAXNO + 1 ) / 2 + self.MAXNO )
         self.MXSTEP = 20 
-        self.number = 0 #fuel componants 
+        self.number = 0 # number of fuel componants 
         self.e_htval = 18600.0          # low heat of combustion , J / kg          
         self.e_Snd_dendry = 513.0      # ovendry mass density, kg/cum Sound       
         self.e_Rot_dendry = 224.0      # ovendry mass density, kg/cum Rotten      
@@ -30,8 +30,8 @@ class Global_Vars:
         self.e_ComEffSmo = 0.67 #combustion efficiency, smoldering   
         self.e_tpig_adj = 273 #adjustment factor for tpig
         self.e_tchar_adj = 273 #adjustment factor for tchar  
-        self.ch2o = 4186.0
-        self.tpdry = 253.0   
+        self.ch2o = 4186.0  #specific heat capacity of water , J / kg K
+        self.tpdry = 253.0   #temperature ( all components ) start drying ( K )
         self.gf_CriInt = 15 #fire intensity that decides smoldering vs flaming 
         self.fimin = 0.1 
         #duff load limits
@@ -77,8 +77,8 @@ class Global_Vars:
         self.d = 0.0
         self.tamb = 0.0
         self.ak = 0.0
-        self.r0 = 0.0
-        self.dr = 0.0
+        self.r0 = 0.0                           #minimum value of mixing parameter
+        self.dr = 0.0                           #max - min value of mixing parameter
         self.dt = 0.0
         self.wdf = 0.0
         self.dfm = 2.0   
@@ -100,44 +100,27 @@ class Global_Vars:
         self.elam = [0] *  self.MAXNO * self.MAXNO  #interaction matrix from OVLAPS
         self.alone = [0]*  self.MAXNO          #noninteraction fraction list from OVLAPS
         self.area = [0]*   self.MAXNO
-        self.fint = [0] *  self.MAXNO  
+        self.fint = [0] *  self.MAXNO           #correction to fi to compute local intensity that may be different due to k burning
         self.xmat = [0] *  int(self.MAXKL)     #consolidated interaction matrix
         self.tdry = [0] *  int(self.MAXKL)
-        self.tign = [0] *  int(self.MAXKL)
+        self.tign = [0] *  int(self.MAXKL)      #ignition time for the larger of each fuel component pair
         self.tout = [0] *  int(self.MAXKL)
         self.WOO = [0] *   int(self.MAXKL)      #initial dry loading by interaction pairs 
-        self.wodot = [0] * int(self.MAXKL)
+        self.wodot = [0] * int(self.MAXKL)      #dry loading loss rate for larger of pair
         self.diam = [0] *  int(self.MAXKL)     #initial diameter , m [ by interaction pairs ]
-        self.ddot = [0] *  int(self.MAXKL)
-        self.qcum = [0] *  int(self.MAXKL)
-        self.tcum = [0] *  int(self.MAXKL)
-        self.acum = [0] *  int(self.MAXKL)
-        self.qdot = [0] *  int(self.MAXKL) * self.MXSTEP    
-        self.dr_Lst = [0] *  self.MAXNO
-        self.dr_Cur = [0] *  self.MAXNO
-        self.dr_Dif = [0] *  self.MAXNO
-        self.dr_Done = [0] * self.MAXNO
+        self.ddot = [0] *  int(self.MAXKL)               #diameter reduction rate , larger of pair , m / s
+        self.qcum = [0] *  int(self.MAXKL)               #cumulative heat input to larger of pair , J / sq m
+        self.tcum = [0] *  int(self.MAXKL)               #cumulative temp integral for qcum ( drying )
+        self.acum = [0] *  int(self.MAXKL)               #heat pulse area for historical rate averaging
+        self.qdot = [0] *  int(self.MAXKL) * self.MXSTEP #history ( post ignite ) of heat transfer rate   
+        self.dr_Lst = [0] *  self.MAXNO     #last
+        self.dr_Cur = [0] *  self.MAXNO     #current
+        self.dr_Dif = [0] *  self.MAXNO     #difference
+        self.dr_Done = [0] * self.MAXNO     #done
         self.dr_DD = [0] *   self.MAXNO
         
-#define Fire Intensity Componant array
-sigma_vals = fdata.SigmaVals()
-glob_defines = Global_Vars()
-s_FIC = [
-    #[e_SURat, e_dendry, term, test, wnoduff, cr_FS]
-    [sigma_vals.e_SURat_Lit,       0,   0, 0, 0,  "" ],  
-    [sigma_vals.e_SURat_DW1,       0,   0, 0, 0,  "" ], 
-    [sigma_vals.e_SURat_DW10,      0,   0, 0, 0,  "" ],  
-    [sigma_vals.e_SURat_DW100,     0,   0, 0, 0,  "" ], 
-    [sigma_vals.e_SURat_DWk_3_6,   glob_defines.e_Snd_dendry,   0, 0, 0,  "" ], 
-    [sigma_vals.e_SURat_DWk_6_9,   glob_defines.e_Snd_dendry,   0, 0, 0,  "" ],
-    [sigma_vals.e_SURat_DWk_9_20,  glob_defines.e_Snd_dendry,   0, 0, 0,  "" ], 
-    [sigma_vals.e_SURat_DWk_20,    glob_defines.e_Snd_dendry,   0, 0, 0,  "" ],  
-    [sigma_vals.e_SURat_DWk_3_6,   glob_defines.e_Rot_dendry,   0, 0, 0,  ""],  
-    [sigma_vals.e_SURat_DWk_6_9,   glob_defines.e_Rot_dendry,   0, 0, 0,  "" ], 
-    [sigma_vals.e_SURat_DWk_9_20,  glob_defines.e_Rot_dendry,   0, 0, 0,  "" ],
-    [sigma_vals.e_SURat_DWk_20,    glob_defines.e_Rot_dendry,   0, 0, 0,  "" ], 
-    [-1, 0, 0, 0, 0, ""]
-   ]    
+        
+ 
 
 
 

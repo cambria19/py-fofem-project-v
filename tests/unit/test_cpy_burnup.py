@@ -154,7 +154,29 @@ def test_burnintensity():
     for f_Con, f_Seconds in test_cases:
         py_out = fb.BRN_Intensity(f_Con, f_Seconds)
         c_out = fofem_lib.BRN_Intensity(f_Con, f_Seconds)
-        assert py_out == pytest.approx(c_out)\
+        assert py_out == pytest.approx(c_out)
+        
+
+def test_start():
+    glob_defines = glob.Global_Vars()
+    test_cases = [#(dt, now),
+                  (0, 0),
+                  (15, 0),
+                  (60, 0),
+                  (15, 15),
+                  (15, 30),
+                  (15, 45),
+                  (15, 60),
+                  ]
+    ncalls_clong = ffi.new('long *')
+    ad_Con_cdouble = ffi.new('double *')
+    
+    for dt, now in test_cases:
+        py_out = fb.start(dt, now)
+        c_out = fofem_lib.Start(dt, now, ncalls_clong, ad_Con_cdouble)
+        assert py_out == c_out
+    
+        
             
 
         

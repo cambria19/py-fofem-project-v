@@ -63,9 +63,9 @@ logging.debug("FCCS fuelbed is " + str(flinput))
 duff = DuffCon()
 params = SimParams()
         
-test_duff_mng0 = fd.duff_manager(duff, flinput, params)                
+#test_duff_mng0 = fd.duff_manager(duff, flinput, params)                
 
-print("test_duff_mng0 = " + str(test_duff_mng0)) 
+#print("test_duff_mng0 = " + str(test_duff_mng0)) 
                           
 #Name: main
 #Desc: top level function
