@@ -7,6 +7,7 @@ from . import fofem_duff as fd
 # from fofem_hsf import*
 import logging
 import csv
+import pkg_resources
 
 # TODO remove import *
 
@@ -16,7 +17,8 @@ logging.basicConfig(level=logging.DEBUG)
 ###############################
 
 # import fuelbed data
-FCCS_FILE = "/Users/jessica/Documents/SJSU/Work/fofem_python/src/py_fofem/data/fof_fccs.csv"
+fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
+
 # headers
 # reg,reg,reg,reg,Num-Name,F,Litter,Duff,Depth,Shrub,Herb,1Hr,10Hr,100Hr,3-9S,9-20S,20+S,3-9R,9-20R,20+R,Foli,Bran,CTG, Flame EF,Duff EF, Smolder 1K EF
 
@@ -53,7 +55,7 @@ def row_to_emifactor(row: list) -> EmissionFactor:
 
 
 fccs_data = []
-with open(FCCS_FILE, newline="") as fccs_csv:
+with open(fccs_data_path, newline="") as fccs_csv:
     fuelload_reader = csv.reader(fccs_csv, delimiter=",")
     next(fuelload_reader)  # skip header row
     for row in fuelload_reader:
