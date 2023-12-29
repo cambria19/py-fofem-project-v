@@ -1,7 +1,7 @@
 # %%
 import math
-from fofem_datatypes import FuelloadInput, e_Covergroup, e_Season, e_Region, DuffCon, ConOutput, SimParams
-import fofem_duff as fd
+from .fofem_datatypes import FuelloadInput, e_Covergroup, e_Season, e_Region, DuffCon, ConOutput, SimParams
+import .fofem_duff as fd
 
 # %%
 # Name: Brn_SFI.cpp        Soil Fire Intensity

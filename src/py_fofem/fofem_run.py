@@ -1,13 +1,14 @@
-from .fofem_datatypes import *
-from .fofem_globdefines import *
-from .fofem_utils import *
-from .fofem_es_calc import *
-from . import fofem_duff as fd
-
+import csv
 # from fofem_hsf import*
 import logging
-import csv
+
 import pkg_resources
+
+from . import fofem_duff as fd
+from .fofem_datatypes import *
+from .fofem_es_calc import *
+from .fofem_globdefines import *
+from .fofem_utils import *
 
 # TODO remove import *
 

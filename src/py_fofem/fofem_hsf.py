@@ -1,5 +1,7 @@
 # In[1]:
 import math
+
+from . import fofem_duff as fd
 from .fofem_datatypes import (
     FuelloadInput,
     e_Covergroup,
@@ -10,7 +12,6 @@ from .fofem_datatypes import (
     SimParams,
     HSFBCon,
 )
-from . import fofem_duff as fd
 
 
 # In[2]:

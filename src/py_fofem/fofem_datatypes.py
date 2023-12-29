@@ -3,6 +3,7 @@ import logging
 logging.basicConfig(level=logging.DEBUG)
 from enum import Enum
 
+
 # data structure for consumption inputs:
 class e_Covergroup(Enum):
     # cover groups

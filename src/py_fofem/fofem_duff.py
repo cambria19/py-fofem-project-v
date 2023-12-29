@@ -1,8 +1,8 @@
+import logging
+import math
+
 from .fofem_datatypes import *
 from .fofem_globdefines import *
-import math
-import logging
-
 
 # Functions for doing duff calculations (from FOF_DUF.cpp)
 # Equation numbers come from FOFEM user manual /https://www.firelab.org/sites/default/files/2021-02/FOFEM_6-7_User_Guide.pdf
