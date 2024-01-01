@@ -170,21 +170,27 @@ Name: SetComponents
 
 
 def SetComponents(d_time, con: Consumption, sigma: SigmaVals):
+    global glob_defines
     gf_TotConTPA = 0
-    for i in range(MAXNO):
-        dr_Lst[i] = dr_Cur[i] = dr_Dif[i] = dr_Done[i] = dr_DD[i] = 0
+    for i in range(glob_defines.MAXNO):
+        glob_defines.dr_Lst[i] = 0
+        glob_defines.dr_Cur[i] = 0
+        glob_defines.dr_Dif[i] = 0
+        glob_defines.dr_Done[i] = 0
+        glob_defines.dr_DD[i] = 0
     rem = 0
 
-    for m in range(1, number + 1):  # for each fuel componant
+    for m in range(1, glob_defines.number + 1):  # for each fuel componant
         rem = 0.0
         for n in range(m + 1):
             mn = loc(m, n)  # see note-1
-            wd = WOO[mn]  # get remaining fuel load
+            wd = glob_defines.WOO[mn]  # get remaining fuel load
             rem += wd
-        dr_Cur[m - 1] = rem  # save the amount for each componant
+        glob_defines.dr_Cur[m - 1] = rem  # save the amount for each componant
 
-    for i in range(number):
-        dr_Lst[i] = dr_Cur[i]
+    for i in range(glob_defines.number):
+        glob_defines.dr_Lst[i] = glob_defines.dr_Cur[i]
+    # TODO: is it normal to return 0 here? the rest of the function is useless then
     return 0
 
     # save the burn out time for each fuel componant, see note-3
@@ -371,54 +377,54 @@ def es_calc(con: Consumption, sigma: SigmaVals, emi: Emission, conout: ConOutput
 
     # calc emissions
 
-    emi.f_PM25 += d_pm25f * d_Flame  # flaming
-    emi.f_CH4 += d_ch4f * d_Flame
-    emi.f_CO += d_cof * d_Flame
-    emi.f_CO2 += d_co2f * d_Flame
-    emi.f_PM10 += d_pm10f * d_Flame
-    emi.f_NOX += d_noxf * d_Flame
-    emi.f_SO2 += d_so2f * d_Flame
+    emi.f_PM25 += glob_defines.d_pm25f * d_Flame  # flaming
+    emi.f_CH4 += glob_defines.d_ch4f * d_Flame
+    emi.f_CO += glob_defines.d_cof * d_Flame
+    emi.f_CO2 += glob_defines.d_co2f * d_Flame
+    emi.f_PM10 += glob_defines.d_pm10f * d_Flame
+    emi.f_NOX += glob_defines.d_noxf * d_Flame
+    emi.f_SO2 += glob_defines.d_so2f * d_Flame
 
-    emi.f_PM25F = d_pm25f * d_Flame
-    emi.f_CH4F = d_ch4f * d_Flame
-    emi.f_COF = d_cof * d_Flame
-    emi.f_CO2F = d_co2f * d_Flame
-    emi.f_PM10F = d_pm10f * d_Flame
-    emi.f_NOXF = d_noxf * d_Flame
-    emi.f_SO2F = d_so2f * d_Flame
+    emi.f_PM25F = glob_defines.d_pm25f * d_Flame
+    emi.f_CH4F = glob_defines.d_ch4f * d_Flame
+    emi.f_COF = glob_defines.d_cof * d_Flame
+    emi.f_CO2F = glob_defines.d_co2f * d_Flame
+    emi.f_PM10F = glob_defines.d_pm10f * d_Flame
+    emi.f_NOXF = glob_defines.d_noxf * d_Flame
+    emi.f_SO2F = glob_defines.d_so2f * d_Flame
 
-    emi.dN_PM25F += d_pm25f * d_Flame
-    emi.dN_CH4F += d_ch4f * d_Flame
-    emi.dN_COF += d_cof * d_Flame
-    emi.dN_CO2F += d_co2f * d_Flame
-    emi.dN_PM10F += d_pm10f * d_Flame
-    emi.dN_NOXF += d_noxf * d_Flame
-    emi.dN_SO2F += d_so2f * d_Flame
+    emi.dN_PM25F += glob_defines.d_pm25f * d_Flame
+    emi.dN_CH4F += glob_defines.d_ch4f * d_Flame
+    emi.dN_COF += glob_defines.d_cof * d_Flame
+    emi.dN_CO2F += glob_defines.d_co2f * d_Flame
+    emi.dN_PM10F += glob_defines.d_pm10f * d_Flame
+    emi.dN_NOXF += glob_defines.d_noxf * d_Flame
+    emi.dN_SO2F += glob_defines.d_so2f * d_Flame
 
     # Do  Sm1000 Hr - small wood liter smoldering emiss factors - consumed
-    emi.f_PM25 += d_pm25s * d_Smolder
-    emi.f_CH4 += d_ch4s * d_Smolder
-    emi.f_CO += d_cos * d_Smolder
-    emi.f_CO2 += d_co2s * d_Smolder
-    emi.f_PM10 += d_pm10s * d_Smolder
-    emi.f_NOX += d_noxs * d_Smolder
-    emi.f_SO2 += d_so2s * d_Smolder
+    emi.f_PM25 += glob_defines.d_pm25s * d_Smolder
+    emi.f_CH4 += glob_defines.d_ch4s * d_Smolder
+    emi.f_CO += glob_defines.d_cos * d_Smolder
+    emi.f_CO2 += glob_defines.d_co2s * d_Smolder
+    emi.f_PM10 += glob_defines.d_pm10s * d_Smolder
+    emi.f_NOX += glob_defines.d_noxs * d_Smolder
+    emi.f_SO2 += glob_defines.d_so2s * d_Smolder
 
-    emi.f_PM25S += d_pm25s * d_Smolder
-    emi.f_CH4S += d_ch4s * d_Smolder
-    emi.f_COS += d_cos * d_Smolder
-    emi.f_CO2S += d_co2s * d_Smolder
-    emi.f_PM10S += d_pm10s * d_Smolder
-    emi.f_NOXS += d_noxs * d_Smolder
-    emi.f_SO2S += d_so2s * d_Smolder
+    emi.f_PM25S += glob_defines.d_pm25s * d_Smolder
+    emi.f_CH4S += glob_defines.d_ch4s * d_Smolder
+    emi.f_COS += glob_defines.d_cos * d_Smolder
+    emi.f_CO2S += glob_defines.d_co2s * d_Smolder
+    emi.f_PM10S += glob_defines.d_pm10s * d_Smolder
+    emi.f_NOXS += glob_defines.d_noxs * d_Smolder
+    emi.f_SO2S += glob_defines.d_so2s * d_Smolder
 
-    emi.dN_PM25S += d_pm25s * d_Smolder
-    emi.dN_CH4S += d_ch4s * d_Smolder
-    emi.dN_COS += d_cos * d_Smolder
-    emi.dN_CO2S += d_co2s * d_Smolder
-    emi.dN_PM10S += d_pm10s * d_Smolder
-    emi.dN_NOXS += d_noxs * d_Smolder
-    emi.dN_SO2S += d_so2s * d_Smolder
+    emi.dN_PM25S += glob_defines.d_pm25s * d_Smolder
+    emi.dN_CH4S += glob_defines.d_ch4s * d_Smolder
+    emi.dN_COS += glob_defines.d_cos * d_Smolder
+    emi.dN_CO2S += glob_defines.d_co2s * d_Smolder
+    emi.dN_PM10S += glob_defines.d_pm10s * d_Smolder
+    emi.dN_NOXS += glob_defines.d_noxs * d_Smolder
+    emi.dN_SO2S += glob_defines.d_so2s * d_Smolder
 
     # TODO add/find duff emission factors
     """

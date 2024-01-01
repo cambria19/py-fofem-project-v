@@ -1,7 +1,5 @@
 # %%
-import math
-from .fofem_datatypes import FuelloadInput, e_Covergroup, e_Season, e_Region, DuffCon, ConOutput, SimParams
-import .fofem_duff as fd
+from .fofem_datatypes import ConOutput
 
 # %%
 # Name: Brn_SFI.cpp        Soil Fire Intensity
@@ -27,15 +25,16 @@ fr_SFIhs = [0.0] * (eC_SFI + 1)
 # %%
 def HSBI_Next(Con: ConOutput, gf_Box):
     f_Con = Con.f_BraCon + Con.f_HerCon + Con.f_ShrCon + Con.f_FolCon
-    global gf_Box
 
     def Put():
         fr_SFIhs[iX_SFI] = f_FI  # Herb Shrub fire intensity
+        # TODO: what is f_LWfi? should be an input?
         fr_SFI[iX_SFI] = f_LWfi  # Litter wood fire intensity
         iX_SFI = iX_SFI + 1
         if iX_SFI > eC_SFI:
             iX_SFI = eC_SFI
 
+        # TODO: what is af_Con? af_FI? should be an input?
         af_Con[0] = f_Con
         af_FI[0] = f_FI
         return 1

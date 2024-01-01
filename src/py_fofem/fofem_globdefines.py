@@ -1,6 +1,6 @@
 from . import fofem_datatypes as fdata
 
-# TODO put in dictionary
+# TODO: put in dictionary, why?
 
 
 class Global_Vars:

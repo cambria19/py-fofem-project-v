@@ -7,12 +7,12 @@
 #      Woody fuels calc consumption not constant, done by burnup
 #      Canopy is a mixed of 1h and shrub fuels
 def get_con_rate():
-    # TODO
+    # TODO: Add get_con_rate
     return
 
 
 # Name: heatflux_mngr
 # Desc: Calculate the heatflux for surface and crown fire
 def heatflux_mngr():
-    # TODO
+    # TODO: Add heatflux_mngr 
     return

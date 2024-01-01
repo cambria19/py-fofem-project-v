@@ -5,12 +5,8 @@ import logging
 import pkg_resources
 
 from . import fofem_duff as fd
-from .fofem_datatypes import *
-from .fofem_es_calc import *
-from .fofem_globdefines import *
-from .fofem_utils import *
-
-# TODO remove import *
+from .fofem_datatypes import FuelloadInput, EmissionFactor, DuffCon, SimParams
+from .fofem_heatflux import heatflux_mngr
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -81,14 +77,14 @@ print("test_duff_mng0 = " + str(test_duff_mng0))
 
 
 def main():
-    # TODO
     load_fuel_data()
-    CM_Mngr
-    Heatflux_Mngr()
+    # TODO: Add CM_Mngr
+    # CM_Mngr
+    heatflux_mngr()
 
     return
 
 
 def load_fuel_data(fuelbed, fuelbed_data):
-    # TODO
+    # TODO: add load_fuel_data
     return row

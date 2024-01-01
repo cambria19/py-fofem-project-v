@@ -1,12 +1,12 @@
-from .fofem_datatypes import *
-
+from .fofem_datatypes import FuelloadInput, Emission, Consumption
+from .fofem_burnup import brn_run
 # Name: Fue_CalcPP
 # Desc: Calc the Post Load and Percent Consumed using Pre-load and Consumed
 #       this is a utility used by various Fuel catagories
 
 
 def Fue_calcPP():
-    # TODO
+    # TODO: Add Fue_calcPP
     return
 
 
@@ -20,7 +20,7 @@ def Fue_calcPP():
 #          will just round it to 0
 #  Ret: consumed amount
 def BCM_Get3():
-    # TODO
+    # TODO: Add BCM_Get3
     return
 
 
@@ -29,7 +29,7 @@ def BCM_Get3():
 #   In: preburn load and consumed amount
 #  Ret: percent as a whole number
 def PerCon():
-    # TODO
+    # TODO: Add PerCon
     return
 
 

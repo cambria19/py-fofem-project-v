@@ -1,8 +1,7 @@
 import logging
 import math
 
-from .fofem_datatypes import *
-from .fofem_globdefines import *
+from .fofem_datatypes import DuffCon, FuelloadInput, SimParams, e_Covergroup, e_FuelCat, e_Region
 
 # Functions for doing duff calculations (from FOF_DUF.cpp)
 # Equation numbers come from FOFEM user manual /https://www.firelab.org/sites/default/files/2021-02/FOFEM_6-7_User_Guide.pdf
@@ -61,7 +60,7 @@ def duff_eq4(duff: DuffCon, params: SimParams):
 # Source: Brown, J.K., Marsden, M.M., Ryan, K.C., Reinhardt, E.D. 1985. Predicting duff and woody fuel consumed by prescribed fire in the northern Rocky Mountains. USDA Forest Service Res. Pap. INT-337.
 
 
-def duff_eq5(duff: DuffCon, params: SimParams):
+def duff_eq5(duff: DuffCon, params: SimParams, flinput: FuelloadInput):
     duff.f_Red = 1.028 - (0.0089 * params.f_DFM) + (0.417 * flinput.f_Depth)
     duff.f_Per = duff.f_Red / flinput.f_Depth * 100
 
@@ -76,6 +75,7 @@ def duff_eq5(duff: DuffCon, params: SimParams):
 def duff_eq6(
     duff: DuffCon,
     params: SimParams,
+    flinput: FuelloadInput,
 ):
     duff.f_Red = 0.8811 - (0.0096 * params.f_DFM) + (0.439 * flinput.f_Depth)
     duff.f_Per = duff.f_Red / flinput.f_Depth * 100
@@ -87,7 +87,7 @@ def duff_eq6(
 # Source: Brown, J.K., Marsden, M.M., Ryan, K.C., Reinhardt, E.D. 1985. Predicting duff and woody fuel consumed by prescribed fire in the northern Rocky Mountains. USDA Forest Service Res. Pap. INT-337.
 
 
-def duff_eq7(duff: DuffCon, params: SimParams):
+def duff_eq7(duff: DuffCon, params: SimParams, flinput: FuelloadInput):
     # params.f_DFM = moistdw1000
     duff.f_Red = 1.773 - (0.1051 * params.f_DFM) + (0.399 * flinput.f_Depth)
     duff.f_Per = duff.f_Red / flinput.f_Depth * 100

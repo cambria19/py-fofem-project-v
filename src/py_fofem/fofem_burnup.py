@@ -1,9 +1,12 @@
-from .fofem_datatypes import *
-from .fofem_duff import *
-from .fofem_es_calc import *
-from .fofem_globdefines import *
-from .fofem_hsf import *
-from .fofem_utils import *
+import logging
+import math
+
+from .fofem_burnup import TIgnite
+from .fofem_datatypes import DuffCon, FuelloadInput, SimParams, ConOutput
+from .fofem_duff import duff_manager
+from .fofem_es_calc import es_calc
+from .fofem_globdefines import Global_Vars
+from .fofem_utils import loc, tpa_to_kisq
 
 glob_defines = Global_Vars()
 
@@ -339,7 +342,7 @@ def start(dt, now):
     # make first estimate of drying times for all componants
     # these times are usually brief and make litte or no difference
     r = glob_defines.r0 + 0.25 * glob_defines.dr
-    tf = TempF(fi, r)
+    tf = TempF(glob_defines.fi, r)
     ts = glob_defines.tamb
 
     if tf <= (glob_defines.tpdry + 10.0):
@@ -369,7 +372,7 @@ def start(dt, now):
         tigk = glob_defines.tpig[k - 1]
         for l in range(0, k + 1):  # do l = 0, k
             kl = loc(k, l)
-            dryt = tdry[kl]
+            dryt = glob_defines.tdry[kl]
             if dryt >= dt:
                 continue
             dia = glob_defines.diam[kl]
@@ -395,7 +398,7 @@ def start(dt, now):
 
     # determine minimum ignition time and verify ignition exists
     for k in range(1, glob_defines.number + 1):  # do k = 1, number
-        if flit[k - 1] > 0.0:
+        if glob_defines.flit[k - 1] > 0.0:
             nlit += 1
         for l in range(0, k + 1):  # do l = 0, k
             kl = loc(k, l)
@@ -575,7 +578,7 @@ def Step(dt, tin, fid, ncalls, ad_Con):
                     r = glob_defines.r0 + 0.5 * (1.0 + glob_defines.flit[k - 1]) * glob_defines.dr
                     gi = glob_defines.fi + glob_defines.flit[k - 1] * glob_defines.fint[k - 1]
                 else:  # (l!=0 && l!=k)
-                    r = glob_defines.r0 + 0.5 * (1.0 + flit[l - 1]) * glob_defines.dr
+                    r = glob_defines.r0 + 0.5 * (1.0 + glob_defines.flit[l - 1]) * glob_defines.dr
                     gi = (
                         glob_defines.fi
                         + glob_defines.fint[k - 1]
@@ -584,10 +587,10 @@ def Step(dt, tin, fid, ncalls, ad_Con):
 
                 tf = TempF(gi, r)
                 dia = glob_defines.diam[kl]
-                HeatExchange(dia, tf, ts, glob_defines.hf, glob_defines.hb, c, e)
+                HeatExchange(dia, tf, ts, glob_defines.hf, glob_defines.hb, c)
                 qqq = glob_defines.hb * max(tf - ts, 0.0)
                 tst = max(tlit, tifi)
-                nspan = max(1, Nint((tnext - tst) / dt))  # nint((tnext-tst)/dt))
+                nspan = max(1, round((tnext - tst) / dt))  # nint((tnext-tst)/dt))
 
                 if nspan <= glob_defines.MXSTEP:
                     glob_defines.qdot[kl][nspan - 1] = qqq
@@ -632,7 +635,7 @@ def Step(dt, tin, fid, ncalls, ad_Con):
                 qdavg = max(qdsum / tspan, 0.0)
                 glob_defines.ddot[kl] = qdavg * glob_defines.work[k - 1]
                 dnext = max(0.0, dia - dt * glob_defines.ddot[kl])
-                wnext = WOO[kl] * pow(2, dnext / dia)
+                wnext = glob_defines.WOO[kl] * pow(2, dnext / dia)
 
                 if dnext == 0.0 and glob_defines.ddot[kl] > 0.0:
                     glob_defines.tout[kl] = tnow + dia / glob_defines.ddot[kl]
@@ -646,7 +649,7 @@ def Step(dt, tin, fid, ncalls, ad_Con):
                 ddt = min(dt, (glob_defines.tout[kl] - tnow))
                 glob_defines.wodot[kl] = (glob_defines.WOO[kl] - wnext) / ddt
                 glob_defines.diam[kl] = dnext
-                ad_Con += Get_Cons(WOO[kl], wnext)
+                ad_Con += Get_Cons(glob_defines.WOO[kl], wnext)
                 glob_defines.WOO[kl] = wnext
                 continue
 
@@ -667,6 +670,7 @@ def Step(dt, tin, fid, ncalls, ad_Con):
                 tf = TempF(gi, r)
                 ts = glob_defines.tamb
                 dia = glob_defines.diam[kl]
+                # TODO: what are hf, hb, e?
                 HeatExchange(dia, tf, ts, hf, hb, c, e)
                 # call heatx( u , d , dia , tf , ts , hf , hb , c , e )
                 dtemp = max(0.0, tf - ts)
@@ -741,7 +745,7 @@ def Step(dt, tin, fid, ncalls, ad_Con):
             cpwet = glob_defines.cheat[k - 1] + glob_defines.ch2o * glob_defines.fmois[k - 1]
             fac = pow(2, 0.5 * dia) / conwet
             fac = fac * cpwet * glob_defines.dendry[k - 1]
-            tdry[kl] = fac * dryt
+            glob_defines.tdry[kl] = fac * dryt
 
             if glob_defines.tdry[kl] < tnext:
                 ts = glob_defines.tpdry
@@ -756,7 +760,7 @@ def Step(dt, tin, fid, ncalls, ad_Con):
             if tf <= (glob_defines.tpig[k - 1] + 10.0):
                 continue
 
-            dtlite = Tignite(
+            dtlite = TIgnite(
                 glob_defines.tpdry,
                 glob_defines.tpig[k - 1],
                 tf,
@@ -788,10 +792,10 @@ for k in range(1, glob_defines.number + 1):
         else:
             flag = False
 
-        if flag and tnext <= glob_defines.tout[kl]:
+        if flag and glob_defines.tnext <= glob_defines.tout[kl]:
             glob_defines.flit[k - 1] += glob_defines.xmat[kl]
 
-        if tnext > glob_defines.tout[kl]:
+        if glob_defines.tnext > glob_defines.tout[kl]:
             glob_defines.fout[k - 1] += glob_defines.xmat[kl]
 
 
@@ -848,6 +852,7 @@ def DuffBurn(wdf, dfm, f_DufConPerCent):
 
 
 def OverLaps():
+    global glob_defines
     pi = math.fabs(math.acos(-1.0))
     frac = 0
 
@@ -873,7 +878,7 @@ def OverLaps():
                 if bb < 1e-30:
                     bb = 1e-30
 
-                area[k - 1] = bb
+                glob_defines.area[k - 1] = bb
             else:
                 bb = min(1.0, a)
 
@@ -1250,12 +1255,12 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, params: SimParams, con_out: C
         ret = 0
     Arrays()
     now = 1
-    d_Time = ti
+    d_Time = glob_defines.ti
 
     # Consume duff
     f_DufConPerCent = duff_manager(duff, flinput, params)  # percent duff consumed
 
-    d_tdf, ad_Duf_CPTS = DuffBurn(wdf, dfm, f_DufConPerCent)
+    d_tdf, ad_Duf_CPTS = DuffBurn(glob_defines.wdf, glob_defines.dfm, f_DufConPerCent)
     d_Duf_Tot = ad_Duf_CPTS * d_tdf
 
     # do the first time step (60 seconds)
@@ -1266,6 +1271,7 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, params: SimParams, con_out: C
     fi = FireIntensity()
     d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 60)
 
+    # TODO: what is d_ConBraFol
     d_FBfi = BRN_Intensity(d_ConBraFol, 60)
 
     d = tpa_to_kisq(d_HSt)
@@ -1274,6 +1280,7 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, params: SimParams, con_out: C
     d_1FI = fi + d_HSfi
 
     # calculate consumption
+    # TODO: what are con and d_HerShr? where are they defined?
     es_calc(con, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi)
 
     fi = fi + d_HSfi + d_FBfi  # fire intensity for all fuels
@@ -1283,16 +1290,17 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, params: SimParams, con_out: C
 
     # do timesteps (15s default)
     while now < -glob_defines.ntimes:  # max time steps to do
-        Step(dt, d_Time, d_DFI, nruns, d_ConWooLit)
+        Step(glob_defines.dt, d_Time, d_DFI, nruns, d_ConWooLit)
         now = now + 1
-        d_Time = d_Time + dt
+        d_Time = d_Time + glob_defines.dt
 
         if d_Time > d_tdf:  # past this time duff will burn out
             d_DFI = 0
 
         fi = FireIntensity()  # fire intensity wood litter
-        d_HSt = HSB_Get(dt)  # herb shr consumed this time step
-        d_HSfi = BRN_Intensity(d_HSt, dt)
+        # TODO: Add HSB_Get
+        d_HSt = HSB_Get(glob_defines.dt)  # herb shr consumed this time step
+        d_HSfi = BRN_Intensity(d_HSt, glob_defines.dt)
         d_HSkg = tpa_to_kisq(d_HSt)  # herb shrub to kilograms
         fi = fi + d_HSfi  # fire intensity wood litter herb shrub
 
@@ -1303,7 +1311,7 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, params: SimParams, con_out: C
 
         # save outputs
 
-        if fi <= fimin:  # minimum fire intensity needed to maintain burning
+        if fi <= glob_defines.fimin:  # minimum fire intensity needed to maintain burning
             if d_Duf_Tot != 0:
                 break
 
