@@ -91,6 +91,7 @@ def FireIntensity():
 
     sum = noduffsum = wnoduffsum = 0
 
+    # TODO: index more python style
     for k in range(1, glob_defines.number + 1):
         wdotk = wnoduff = 0.0
 
