@@ -23,6 +23,7 @@ logging.basicConfig(level=logging.DEBUG)
 sigma_vals = SigmaVals()
 glob_defines = Global_Vars()
 FIC = [
+    #TODO change so that there is not a mixed type array
     #[e_SURat, e_dendry, term, test, wnoduff, cr_FS]
     [sigma_vals.e_SURat_Lit,     0,   0, 0, 0,  "" ],  
     [sigma_vals.e_SURat_DW1,     0,   0, 0, 0,  "" ], 
@@ -186,10 +187,10 @@ def ES_SetComponents(iS_Init, d_Time, con:Consumption, sigma_vals:SigmaVals, glo
             rem = rem + wd
         glob_defines.dr_Cur[m - 1] = rem #save the amount for each componant
 
-
-    for i in range(glob_defines.number):
-        glob_defines.dr_Lst[i] = glob_defines.dr_Cur[i] #set last to current
-        return 0
+    if iS_Init == 1:
+        for i in range(glob_defines.number):
+            glob_defines.dr_Lst[i] = glob_defines.dr_Cur[i] #set last to current
+            return 0
 
     #save burnout time for each fuel componant
     for i in range(glob_defines.number):
@@ -217,10 +218,6 @@ def ES_SetComponents(iS_Init, d_Time, con:Consumption, sigma_vals:SigmaVals, glo
         s = glob_defines.sigma[i]
         if s <= d_SAV:
             d_Coarse += glob_defines.dr_Dif[i]
-
-    f = kgsq_to_tpa(float(d_Coarse))
-    af_TPA = f
-    gf_TotConTPA += f
 
     return d_Coarse
 
@@ -295,7 +292,7 @@ def ES_SetComp(i, d_Rem, d_Con, con:Consumption, glob_defines:Global_Vars()):
 #       af_1kSmo...1000 hr smolder
 #       af_1kFla...1000 hr flaming 
 
-def FlaSmo(a):
+def FlaSmo():
     con = Consumption()
     
     f, s = 0, 0

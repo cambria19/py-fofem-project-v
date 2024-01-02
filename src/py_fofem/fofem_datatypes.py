@@ -127,6 +127,7 @@ class FuelloadInput:
 class SimParams:
     #simulation parameters, defaults provided but can be set by user
     #TODO set limits
+    #TODO combined with gloabl variable catagories, change fuel moisture inputs to match sfire
     def __init__(self, l_MAX_TIME = 3000, f_INTENSITY = 0, f_IG_TIME = 60, f_WINDSPEED = 0, f_DEPTH = 999, f_AMBIENT_TEMP = 27, f_RO = 1.83, f_DR = 0.4, f_TIMESTEP = 15, f_DFM = 50):
         
         self.l_MAX_TIMES = l_MAX_TIME                       # maximum number iterations burnup does, default 3000   

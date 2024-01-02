@@ -1,5 +1,6 @@
 from . import fofem_datatypes as fdata
-#TODO put in dictionary
+#TODO split into dynamic, static, valid for grid point, valid for whole domain
+#global_static, global_dynamic, point_static, point_dynamic
 
 class Global_Vars:
     def __init__(self):
