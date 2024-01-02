@@ -1,8 +1,10 @@
-import fofem_duff as fd
-import fofem_es_calc as fes
-from fofem_datatypes import *
 import logging
 import math
+
+from py_fofem.fofem_datatypes import *
+import py_fofem.fofem_duff as fd
+import py_fofem.fofem_es_calc as fes
+
 
 
 #test functions from fofem_duff
@@ -28,24 +30,24 @@ def test_duffeq15():
     
     #min  case
     params.f_DFM = 10
-    fl_input.f_Depth = 0
+    fl_input.f_DuffDepth = 0
     fl_input.covergroup = e_Covergroup.CGNone 
     fd.duff_eq15(duff_input, fl_input, params)
     assert duff_input.f_Per == 0 
     
     #max case, not pine  
     params.f_DFM = 197.2
-    fl_input.f_Depth = 999
+    fl_input.f_DuffDepth = 999
     fl_input.covergroup = e_Covergroup.CGNone
     fd.duff_eq15(duff_input, fl_input, params)
-    assert duff_input.f_Per == (fl_input.f_Depth - (-0.791 - (0.004*params.f_DFM) + (0.8*fl_input.f_Depth) + (0.56*0)))/fl_input.f_Depth*100 
+    assert duff_input.f_Per == (fl_input.f_DuffDepth - (-0.791 - (0.004*params.f_DFM) + (0.8*fl_input.f_DuffDepth) + (0.56*0)))/fl_input.f_DuffDepth*100 
     
     #max case, pine  
     params.f_DFM = 197.2
-    fl_input.f_Depth = 999
+    fl_input.f_DuffDepth = 999
     fl_input.covergroup = e_Covergroup.RedJacPin
     fd.duff_eq15(duff_input, fl_input, params)
-    assert duff_input.f_Per == (fl_input.f_Depth - (-0.791 - (0.004*params.f_DFM) + (0.8*fl_input.f_Depth) + (0.56*1)))/fl_input.f_Depth*100   
+    assert duff_input.f_Per == (fl_input.f_DuffDepth - (-0.791 - (0.004*params.f_DFM) + (0.8*fl_input.f_DuffDepth) + (0.56*1)))/fl_input.f_DuffDepth*100   
     
 #test duff equation 16
 def test_duffeq16():
