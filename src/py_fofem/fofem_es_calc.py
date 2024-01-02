@@ -176,10 +176,10 @@ def ES_SetComponents(iS_Init, d_Time, con:Consumption, sigma_vals:SigmaVals, glo
         gf_TotConTPA = 0
         for i in range(glob_defines.MAXNO):
             glob_defines.dr_Lst[i] = 0
-	        glob_defines.dr_Cur[i] = 0
-	        glob_defines.dr_Dif[i] = 0
-	        glob_defines.dr_Done[i] = 0
-	        glob_defines.dr_DD[i] = 0
+            glob_defines.dr_Cur[i] = 0
+            glob_defines.dr_Dif[i] = 0
+            glob_defines.dr_Done[i] = 0
+            glob_defines.dr_DD[i] = 0
 
     rem = 0
 
