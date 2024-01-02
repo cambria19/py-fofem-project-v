@@ -330,75 +330,82 @@ def start(dt, now):
         # average value of ab experiments used to find above constants
         glob_defines.work[k - 1] = 1.0 / (255.0 * heatk)
 
-        for l in range(0, k + 1):  # do l = 0, k
-            kl = loc(k, l)
-            glob_defines.tout[kl] = rindef
-            glob_defines.tign[kl] = rindef
-            glob_defines.tdry[kl] = rindef
-            glob_defines.tcum[kl] = 0.0
-            glob_defines.qcum[kl] = 0.0
-        # end for k
+        for l in range(0, k + 1):  #do l = 0, k
+            kl = loc(k, l) 
+            glob_defines.tout[kl] = rindef #time larger of componants is extinguished (burned out)
+            glob_defines.tign[kl] = rindef #time of ignition for larger componant
+            glob_defines.tdry[kl] = rindef #time of drying start of larger componant
+            glob_defines.tcum[kl] = 0.0 #cumulative temp integral for qcum
+            glob_defines.qcum[kl] = 0.0 #cumulative heat input to larger of componant pair
+        #end for k
+    
+    #make first estimate of drying times for all componants
+    #these times are usually brief and make litte or no difference
+    r = glob_defines.r0 + 0.25 * glob_defines.dr #calc mixing parameter r where r = min r + (max r - min r) = max r
+    tf = TempF(glob_defines.fi, r) #calc temp of fire environment, inputs are fire intensity and mixing parameter
+    ts = glob_defines.tamb #surface temperature is ambient temperature
 
-    # make first estimate of drying times for all componants
-    # these times are usually brief and make litte or no difference
-    r = glob_defines.r0 + 0.25 * glob_defines.dr
-    tf = TempF(glob_defines.fi, r)
-    ts = glob_defines.tamb
+    if tf <= (glob_defines.tpdry + 10.0): #check if the fire environment temperature is hotter (by 10 K) than the temp where all fuel componants start drying
+        return 1            #stop, igniting fire cannot fry fuel
 
-    if tf <= (glob_defines.tpdry + 10.0):
-        return 1  # stop, igniting fire canno fry fuel
+    thd = (glob_defines.tpdry - ts) / (tf - ts) #calc theta, the dimensionless temperature rise required for the start of surface drying
+    tx = 0.5 * (ts + glob_defines.tpdry) #average between surface temp and temp required for all fuel componants to start drying
 
-    thd = (glob_defines.tpdry - ts) / (tf - ts)
-    tx = 0.5 * (ts + glob_defines.tpdry)
-
-    for k in range(1, glob_defines.number + 1):  # do k=1, number
-        factor = glob_defines.dendry[k - 1] * glob_defines.fmois[k - 1]
-        conwet = glob_defines.condry[k - 1] + 4.27e-04 * factor
+    for k in range(1, glob_defines.number + 1): #do k=1, number , number is actual number of fuel componants
+        factor = glob_defines.dendry[k - 1] * glob_defines.fmois[k - 1] #dry density * fuel moisture of componant k
+        conwet = glob_defines.condry[k - 1] + 4.27e-04 * factor #ovendry thermal conductivity of k * factor and constant
         for l in range(0, k + 1):
             kl = loc(k, l)
-            dia = glob_defines.diam[kl]
-            hf, hb, c, en = HeatExchange(dia, tf, tx, conwet)
-            dryt = DryTime(en, thd)
-            cpwet = glob_defines.cheat[k - 1] + glob_defines.fmois[k - 1] * glob_defines.ch2o
-            fac = (0.5 * dia) ** 2 / conwet
-            fac = fac * glob_defines.dendry[k - 1] * cpwet
-            dryt = fac * dryt
-            glob_defines.tdry[kl] = dryt
-
+            dia = glob_defines.diam[kl] #save diameter reduction rate
+        
+            hf, hb, en = HeatExchange(dia, tf, tx, conwet) #calc hf (film heat transfer coefficient), 
+                                                              #hb ("effective" film heat transfer coefficient including radiation heat transfer), 
+                                                              #c (wood's thermal conductivity)
+                                                              #en (themodified Nusselt number used to estimate onset of surface drying)
+            dryt = DryTime(en, thd) #dimentionless time required to acheive dimensionless temperature rise required for the start of drying
+            cpwet = glob_defines.cheat[k - 1] + glob_defines.fmois[k - 1] * glob_defines.ch2o #heat capacity of non dry componant
+            fac = (0.5 * dia) ** 2 / conwet # specific conductance per unit area of non dry wood
+            fac = fac * glob_defines.dendry[k - 1] * cpwet #account for changing fac as drying occurs
+            dryt = fac * dryt #acount for change in time required for drying as the heat capacoity and conductivity of the wood change as it dries. 
+            glob_defines.tdry[kl] = dryt #save dimentionless time required to acheive dimensionless temperature rise required for the start of drying
+            
     # Next, determine which conponants are alight in spreading fire
-    tsd = glob_defines.tpdry  #
-    for k in range(1, glob_defines.number + 1):  # do k = 1, number
-        c = glob_defines.condry[k - 1]
-        tigk = glob_defines.tpig[k - 1]
-        for l in range(0, k + 1):  # do l = 0, k
-            kl = loc(k, l)
-            dryt = glob_defines.tdry[kl]
-            if dryt >= dt:
+    tsd = glob_defines.tpdry  #temp where all fuel componants start drying
+    for k in range(1, glob_defines.number + 1): #do k = 1, number
+        c = glob_defines.condry[k - 1] #oven dry conductivity
+        tigk = glob_defines.tpig[k - 1] #temp of ignition in K
+        for l in range(0, k + 1): #do l = 0, k
+            kl = loc(k, l) 
+            dryt = glob_defines.tdry[kl] #dimentionless time required to acheive dimensionless temperature rise required for the start of drying
+            if dryt >= dt: #check if the the time rewuied for the start of drying is longer than a timestep
                 continue
-            dia = glob_defines.diam[kl]
-            ts = 0.5 * (tsd + tigk)
-            hf, hb, c, e = HeatExchange(dia, tf, ts, c)
-            dtcum = max((tf - ts) * dt, 0.0)
-            glob_defines.tcum[kl] += dtcum
-            glob_defines.qcum[kl] += hb * dtcum
-            he = glob_defines.qcum[kl] / glob_defines.tcum[kl]
-            dtef = glob_defines.tcum[kl] / dt
-            thd = (glob_defines.tpdry - glob_defines.tamb) / dtef
+            dia = glob_defines.diam[kl] #diameter reduction rate
+            ts = 0.5 * (tsd + tigk) #surface temperature = average surface drying temp and ignition temp
+            hf, hb, en = HeatExchange(dia, tf, ts, c) #calc hf (film heat transfer coefficient), 
+                                                      #hb ("effective" film heat transfer coefficient including radiation heat transfer), 
+                                                      #c (wood's thermal conductivity)
+                                                      #en (themodified Nusselt number used to estimate onset of surface drying)
+            dtcum = max((tf - ts) * dt, 0.0)  #cumulative temp change for the timestep = difference between fire env temp and surface temp * timestep          
+            glob_defines.tcum[kl] += dtcum 
+            glob_defines.qcum[kl] += hb * dtcum #cumulative heat input to larger of pair , J / sq m 
+            he = glob_defines.qcum[kl] / glob_defines.tcum[kl] #heat input over time
+            dtef = glob_defines.tcum[kl] / dt #heat input per timestep
+            thd = (glob_defines.tpdry - glob_defines.tamb) / dtef #new theta, the dimensionless temperature rise required for the start of surface drying
             if thd > 0.9:
                 continue
-            biot = he * dia / conwet
-            dryt = DryTime(biot, thd)
-            cpwet = glob_defines.cheat[k - 1] + glob_defines.ch2o * glob_defines.fmois[k - 1]
-            fac = (0.5 * dia) ** 2 / conwet
-            fac = fac * cpwet * glob_defines.dendry[k - 1]
-            glob_defines.tdry[kl] = fac * dryt
+            biot = he * dia / conwet #biot number, dimentionless quantity similar to nussult number
+            dryt = DryTime(biot, thd) #dimentionless time required to acheive dimensionless temperature rise required for the start of drying
+            cpwet = glob_defines.cheat[k - 1] + glob_defines.ch2o * glob_defines.fmois[k - 1] #heat capacity of non dry componant
+            fac = (0.5 * dia) ** 2 / conwet # specific conductance per unit area of non dry wood
+            fac = fac * cpwet * glob_defines.dendry[k - 1] #account for changing fac as drying occurs
+            glob_defines.tdry[kl] = fac * dryt #account for change in time required for drying as the heat capacoity and conductivity of the wood change as it dries. 
 
     nlit = 0
     trt = rindef
-
-    # determine minimum ignition time and verify ignition exists
-    for k in range(1, glob_defines.number + 1):  # do k = 1, number
-        if glob_defines.flit[k - 1] > 0.0:
+    
+    #determine minimum ignition time and verify ignition exists
+    for k in range(1, glob_defines.number + 1): #do k = 1, number
+        if glob_defines.flit[k - 1] > 0.0: #check if fraction of each component currently alight is greater than 0
             nlit += 1
         for l in range(0, k + 1):  # do l = 0, k
             kl = loc(k, l)
@@ -415,40 +422,44 @@ def start(dt, now):
                 glob_defines.tdry[kl] -= trt
             if glob_defines.tign[kl] < rindef:
                 glob_defines.tign[kl] -= trt
-
-    # Now go through all omonent pairs and establish burning rates
-    # for all componants that are ignited, extrapolate to end time dt
-    for k in range(1, glob_defines.number + 1):  # do k = 1, number
-        if glob_defines.flit[k - 1] == 0.0:
-            for l in range(0, k + 1):  # do l = 0, k
+                
+    #Now go through all component pairs and establish burning rates
+    #for all componants that are ignited, extrapolate to end time dt
+    for k in range(1, glob_defines.number + 1): #do k = 1, number
+        if glob_defines.flit[k - 1] == 0.0:      #not ignited
+            for l in range(0, k + 1): #do l = 0, k
                 kl = loc(k, l)
-                glob_defines.ddot[kl] = 0.0
-                glob_defines.tout[kl] = rindef
-                glob_defines.wodot[kl] = 0.0
-        else:
-            ts = glob_defines.tchar[k - 1]
-            c = glob_defines.condry[k - 1]
+                glob_defines.ddot[kl] = 0.0 #diameter reduction rate , larger of pair , m / s
+                glob_defines.tout[kl] = rindef #burnout time of larger component of pairs
+                glob_defines.wodot[kl] = 0.0 #dry loading loss rate for larger of pair
+        else: #ignited
+            ts = glob_defines.tchar[k - 1] #surface temp is char temp
+            c = glob_defines.condry[k - 1] #conductivity is oven dry conductivity
             for l in range(0, k + 1):
                 kl = loc(k, l)
                 dia = glob_defines.diam[kl]
-                hf, hb, c, e = HeatExchange(dia, tf, ts, c)
-                glob_defines.qdot[kl][now - 1] = hb * max((tf - ts), 0.0)
+                hf, hb, c, e = HeatExchange(dia, tf, ts, c) #calc hf (film heat transfer coefficient), 
+                                                              #hb ("effective" film heat transfer coefficient including radiation heat transfer), 
+                                                              #c (wood's thermal conductivity)
+                                                              #en (themodified Nusselt number used to estimate onset of surface drying)
+                glob_defines.qdot[kl][now - 1] = hb * max((tf - ts), 0.0) #history ( post ignite ) of heat transfer rate 
                 aint = (c / hb) ** 2
-                ddt = dt - glob_defines.tign[kl]
-                glob_defines.acum[kl] = aint * ddt
-                glob_defines.ddot[kl] = glob_defines.qdot[kl][now - 1] * glob_defines.work[k - 1]
-                glob_defines.tout[kl] = dia / glob_defines.ddot[kl]
-                dnext = max(0.0, (dia - ddt * glob_defines.ddot[kl]))
-                wnext = glob_defines.WOO[kl] * (dnext / dia) ** 2
-                glob_defines.wodot[kl] = (glob_defines.WOO[kl] - wnext) / ddt
-                glob_defines.diam[kl] = dnext
-                d_ConWooLit += Get_Cons(glob_defines.WOO[kl], wnext)
+                ddt = dt - glob_defines.tign[kl] #time since ignition
+                glob_defines.acum[kl] = aint * ddt #heat pulse area for historical rate averaging
+                glob_defines.ddot[kl] = glob_defines.qdot[kl][now - 1] * glob_defines.work[k - 1] #diameter reduction rate , larger of pair , m / s
+                                                                                                    #product of the rate of heat transfer to it, per unit surface area, and the quantity work( k )
+                glob_defines.tout[kl] = dia / glob_defines.ddot[kl]       #time burned out is diameter/diameter reduction rate
+                dnext = max(0.0, (dia - ddt * glob_defines.ddot[kl])) #new diameter = old diameter - time since ignition * diameter reduction rate
+                wnext = glob_defines.WOO[kl] * (dnext / dia) ** 2 #update fuel load
+                glob_defines.wodot[kl] = (glob_defines.WOO[kl] - wnext) / ddt #dry loading loss rate for larger of pair
+                glob_defines.diam[kl] = dnext #set new diameter
+                d_ConWooLit += Get_Cons(glob_defines.WOO[kl], wnext) #consumed woody fuels and litter
 
-                glob_defines.WOO[kl] = wnext
+                glob_defines.WOO[kl] = wnext #set new dry loading of ignition pairs
 
                 df = 0.0
-                if dnext <= 0.0:
-                    df = glob_defines.xmat[kl]
+                if dnext <= 0.0: #no fuel left
+                    df = glob_defines.xmat[kl] #consolidated interaction matrix
                     if kl == 0:
                         gd_Fudge1 = glob_defines.wodot[kl]
                     else:
@@ -456,11 +467,11 @@ def start(dt, now):
                     glob_defines.wodot[kl] = 0.0
                     glob_defines.ddot[kl] = 0.0
 
-                glob_defines.flit[k - 1] -= df
-                glob_defines.fout[k - 1] += df
+                glob_defines.flit[k - 1] -= df #update fraction of each component currently alight
+                glob_defines.fout[k - 1] += df #update fraction of each component currently gone out
 
     ncalls = 0
-    return 0, d_ConWooLit
+    return 0
 
 
 # subroutine STEP( dt , MXSTEP , now , maxno , number , wo , alfa ,
@@ -577,13 +588,9 @@ def Step(dt, tin, fid, ncalls, ad_Con):
                 elif l == k:
                     r = glob_defines.r0 + 0.5 * (1.0 + glob_defines.flit[k - 1]) * glob_defines.dr
                     gi = glob_defines.fi + glob_defines.flit[k - 1] * glob_defines.fint[k - 1]
-                else:  # (l!=0 && l!=k)
+                else:                                       #(l!=0 && l!=k)
                     r = glob_defines.r0 + 0.5 * (1.0 + glob_defines.flit[l - 1]) * glob_defines.dr
-                    gi = (
-                        glob_defines.fi
-                        + glob_defines.fint[k - 1]
-                        + glob_defines.flit[l - 1] * glob_defines.fint[l - 1]
-                    )
+                    gi = glob_defines.fi + glob_defines.fint[k - 1] + glob_defines.flit[l - 1] * glob_defines.fint[l - 1]
 
                 tf = TempF(gi, r)
                 dia = glob_defines.diam[kl]
@@ -755,8 +762,9 @@ def Step(dt, tin, fid, ncalls, ad_Con):
                 glob_defines.qcum[kl] = dqdt * delt
                 glob_defines.tcum[kl] = (tf - ts) * delt
 
-            # tbar not used anywhere  tbar=0.5*(tpdry+tpig[k-1]);
-            # See if ignition to occur before time step complete
+            
+            #tbar not used anywhere  tbar=0.5*(tpdry+tpig[k-1]);
+            #See if ignition to occur before time step complete 
             if tf <= (glob_defines.tpig[k - 1] + 10.0):
                 continue
 

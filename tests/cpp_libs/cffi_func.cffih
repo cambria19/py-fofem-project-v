@@ -126,6 +126,23 @@ long    Nint(double input);
 void    CalculateEmissions(int i_Fst);
 double  pow2(double input);
 
+double FIC_Percent ();
+void FIC_Init ();
+double FIC_SmoPercent (double d_SURat);
+double FIC_1kSmoPercent ();
+bool _isEqual (double a, double b);
+void FIC_Put (double d_SURat, double d_dendry, double term, double test, double amount, char cr_FS[]);
+void _CompDump (float test, float cmpark, float term, char FS[], float wnoduff, double sigma);
+
+int ES_FlaSmo (d_ES *a, float *af_Smo, float *af_Fla, float *af_1kSmo, float *af_1kFla);
+
+double  Min (double a, double b);
+double  Max (double a, double b);
+
+int _ChkLimM (double d, double low, double hi);
+int  ES_Calc_NEW (d_ES *a_ES, double d_WooLit,  double d_Duff, double d_HSFB, double d_time, float f_FirInt);
+double  ES_SetComponents (int iS_Init, float *af_TPA, double d_Time, d_ES *a_ES);
+int ES_SetComp (int i, double d_Rem, double d_Con, d_ES *a_ES );
 
 /*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.- */
 

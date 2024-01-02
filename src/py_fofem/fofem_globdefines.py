@@ -79,8 +79,8 @@ class Global_Vars:
         self.d = 0.0
         self.tamb = 0.0
         self.ak = 0.0
-        self.r0 = 0.0
-        self.dr = 0.0
+        self.r0 = 0.0                           #minimum value of mixing parameter
+        self.dr = 0.0                           #max - min value of mixing parameter
         self.dt = 0.0
         self.wdf = 0.0
         self.dfm = 2.0
@@ -120,24 +120,3 @@ class Global_Vars:
         self.dr_Dif = [0] * self.MAXNO
         self.dr_Done = [0] * self.MAXNO
         self.dr_DD = [0] * self.MAXNO
-
-
-# define Fire Intensity Componant array
-sigma_vals = fdata.SigmaVals()
-glob_defines = Global_Vars()
-s_FIC = [
-    # [e_SURat, e_dendry, term, test, wnoduff, cr_FS]
-    [sigma_vals.e_SURat_Lit, 0, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DW1, 0, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DW10, 0, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DW100, 0, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DWk_3_6, glob_defines.e_Snd_dendry, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DWk_6_9, glob_defines.e_Snd_dendry, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DWk_9_20, glob_defines.e_Snd_dendry, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DWk_20, glob_defines.e_Snd_dendry, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DWk_3_6, glob_defines.e_Rot_dendry, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DWk_6_9, glob_defines.e_Rot_dendry, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DWk_9_20, glob_defines.e_Rot_dendry, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DWk_20, glob_defines.e_Rot_dendry, 0, 0, 0, ""],
-    [-1, 0, 0, 0, 0, ""],
-]

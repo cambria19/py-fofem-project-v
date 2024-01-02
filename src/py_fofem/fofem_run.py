@@ -65,14 +65,14 @@ flinput = fccs_data[139]
 logging.debug("FCCS fuelbed is " + str(flinput))
 duff = DuffCon()
 params = SimParams()
+        
+#test_duff_mng0 = fd.duff_manager(duff, flinput, params)                
 
-test_duff_mng0 = fd.duff_manager(duff, flinput, params)
-
-print("test_duff_mng0 = " + str(test_duff_mng0))
-
-# Name: main
-# Desc: top level function
-# out: surf_sensible_heatflux, surf_latent_heatflux, surf_emission_tot, surf_emmisions for all chemical species (PM25, PM10, CH4, CO2, CO, NOX, SO2)
+#print("test_duff_mng0 = " + str(test_duff_mng0)) 
+                          
+#Name: main
+#Desc: top level function
+#out: surf_sensible_heatflux, surf_latent_heatflux, surf_emission_tot, surf_emmisions for all chemical species (PM25, PM10, CH4, CO2, CO, NOX, SO2)
 #     crown_sensible_heatflux, crown_latent_heatflux, crown_emission_tot, crown_emmisions for all chemical species  (PM25, PM10, CH4, CO2, CO, NOX, SO2)
 
 

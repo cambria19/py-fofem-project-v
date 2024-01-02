@@ -121,7 +121,8 @@ Desc: Calculates the percent of consumption that occured as smoldering
 def FIC_Percent():
     Fla = 0
     Smo = 0
-    for i in range(0, 100):
+    for i in range(100):
+        #TODO change range to 12 and get rid of -1 sigma value row in FIC array
         if FIC[i][0] < 0:
             break
         if FIC[i][5] == "S":
@@ -168,70 +169,75 @@ Name: SetComponents
   Ret: the consumed amount in burnup units, Kg Sq m
 """
 
+    
+def ES_SetComponents(iS_Init, d_Time, con:Consumption, sigma_vals:SigmaVals, glob_defines:Global_Vars):
 
-def SetComponents(d_time, con: Consumption, sigma: SigmaVals):
-    global glob_defines
-    gf_TotConTPA = 0
-    for i in range(glob_defines.MAXNO):
-        glob_defines.dr_Lst[i] = 0
-        glob_defines.dr_Cur[i] = 0
-        glob_defines.dr_Dif[i] = 0
-        glob_defines.dr_Done[i] = 0
-        glob_defines.dr_DD[i] = 0
+    if iS_Init == 1:
+        gf_TotConTPA = 0
+        for i in range(glob_defines.MAXNO):
+            glob_defines.dr_Lst[i] = 0
+	        glob_defines.dr_Cur[i] = 0
+	        glob_defines.dr_Dif[i] = 0
+	        glob_defines.dr_Done[i] = 0
+	        glob_defines.dr_DD[i] = 0
+
     rem = 0
 
-    for m in range(1, glob_defines.number + 1):  # for each fuel componant
+    for m in range(1, glob_defines.number + 1):
         rem = 0.0
-        for n in range(m + 1):
-            mn = loc(m, n)  # see note-1
-            wd = glob_defines.WOO[mn]  # get remaining fuel load
-            rem += wd
-        glob_defines.dr_Cur[m - 1] = rem  # save the amount for each componant
+        for n in range(m + 1): #get each entry for each componant
+            mn = loc(m, n)     
+            wd = glob_defines.WOO[mn] #get remaining fuel load
+            rem = rem + wd
+        glob_defines.dr_Cur[m - 1] = rem #save the amount for each componant
+
 
     for i in range(glob_defines.number):
-        glob_defines.dr_Lst[i] = glob_defines.dr_Cur[i]
-    # TODO: is it normal to return 0 here? the rest of the function is useless then
-    return 0
+        glob_defines.dr_Lst[i] = glob_defines.dr_Cur[i] #set last to current
+        return 0
 
-    # save the burn out time for each fuel componant, see note-3
-    for i in range(number):
-        d_Con = dr_Lst[i] - dr_Cur[i]
+    #save burnout time for each fuel componant
+    for i in range(glob_defines.number):
+        d_Con = glob_defines.dr_Lst[i] - glob_defines.dr_Cur[i]
         if d_Con > 0:
-            dr_Done[i] = d_time
+            glob_defines.dr_Done[i] = d_Time
 
-    for i in range(number):
-        dr_Dif[i] = dr_Lst[i] - dr_Cur[i]  # take the difference since last time step
+    for i in range(glob_defines.number):
+        glob_defines.dr_Dif[i] = glob_defines.dr_Lst[i] - glob_defines.dr_Cur[i] #take difference sine last timestep to get acount consumed this timestep
 
-    # for i in range(number):
-    #    ES_SetComp(i, dr_Lst[i], dr_Dif[i], con)
+    #set individual componant consumed fuel amounts and percent smolder
+    for i in range(glob_defines.number):
+        ES_SetComp(i, glob_defines.dr_Lst[i], glob_defines.dr_Dif[i], con, glob_defines)
 
-    con.d_cn_SmoConPC = FIC_Percent()  # total woody litter consumed in smoldering
+    #calc total wood lit consumed in smoldering
+    con.d_cn_SmoConPC = FIC_Percent()
 
-    for i in range(number):
-        dr_Lst[i] = dr_Cur[i]
+    for i in range(glob_defines.number):            #save to Last
+        glob_defines.dr_Lst[i] = glob_defines.dr_Cur[i]
 
     d_Coarse = 0
     d_SAV = sigma_vals.e_SURat_DWk_3_6 + 1.0
-    for i in range(number):
-        s = sigma[i]
+
+    for i in range(glob_defines.number):
+        s = glob_defines.sigma[i]
         if s <= d_SAV:
-            d_Coarse += dr_Dif[i]
+            d_Coarse += glob_defines.dr_Dif[i]
 
     f = kgsq_to_tpa(float(d_Coarse))
-    af_TPA[0] = f
-
+    af_TPA = f
     gf_TotConTPA += f
 
     return d_Coarse
+
+
+
 
 
 """
 Name: SetComp
 Desc: set the individual fuel componant values for consumed, remaining fuel, and percent smolder consumed
 """
-
-
-def SetComp(i, d_Rem, d_Con, con: Consumption, sigma: SigmaVals):
+def ES_SetComp(i, d_Rem, d_Con, con:Consumption, glob_defines:Global_Vars):
     d_SURat_DW1 = sigma_vals.e_SURat_DW1 + 1.0
     d_SURat_DW10 = sigma_vals.e_SURat_DW10 + 1.0
     d_SURat_DW100 = sigma_vals.e_SURat_DW100 + 1.0
@@ -256,22 +262,22 @@ def SetComp(i, d_Rem, d_Con, con: Consumption, sigma: SigmaVals):
         con.d_cn_100HrSmoPerCent = 0
         con.d_cn_1kSmoPerCent = 0
 
-    if sigma[i] <= d_SURat_DWk_3_6:
+    if glob_defines.sigma[i] <= d_SURat_DWk_3_6:
         con.d_rm_1kHr += d_Rem
         con.d_cn_1kHr += d_Con
         con.d_cn_1kSmoPerCent = FIC_1kSmoPercent()
 
-    elif sigma[i] <= d_SURat_DW100:
+    elif glob_defines.sigma[i] <= d_SURat_DW100:
         con.d_rm_100Hr += d_Rem
         con.d_cn_100Hr += d_Con
         con.d_cn_100HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW100)
 
-    elif sigma[i] <= d_SURat_DW10:
+    elif glob_defines.sigma[i] <= d_SURat_DW10:
         con.d_rm_10Hr += d_Rem
         con.d_cn_10Hr += d_Con
         con.d_cn_10HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW10)
 
-    elif sigma[i] <= d_SURat_DW1:
+    elif glob_defines.sigma[i] <= d_SURat_DW1:
         con.d_rm_1Hr += d_Rem
         con.d_cn_1Hr += d_Con
         con.d_cn_1HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW1)
@@ -281,7 +287,7 @@ def SetComp(i, d_Rem, d_Con, con: Consumption, sigma: SigmaVals):
         con.d_cn_Lit += d_Con
         con.d_cn_LitSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_Lit)
 
-    return 1
+ 
 
 
 #
@@ -358,9 +364,9 @@ def FlaSmo(a):
 #  Ret: 1 OK - 0 Error
 
 
-def es_calc(con: Consumption, sigma: SigmaVals, emi: Emission, conout: ConOutput, f_FireInt):
-    # set individual wood and lit fuel loads and percent smolder
-    d_Coarse = SetComponents(d_time, con, sigma)
+def es_calc(con:Consumption, sigma:SigmaVals, emi:Emission, conout:ConOutput, f_FireInt):
+    #set individual wood and lit fuel loads and percent smolder
+    d_Coarse = ES_SetComponents (d_Time, con, sigma)
 
     # get wood lit consumed in smolder and flame
     f_Fla1k, f_Smo1k, f_FlaWL, f_SmoWL = FlaSmo(con)

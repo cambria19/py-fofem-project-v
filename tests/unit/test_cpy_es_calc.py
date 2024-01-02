@@ -10,7 +10,7 @@ import py_fofem.fofem_globdefines as glob
 ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-header_paths = ['cffi_structs.cffih', 'cffi_func.cffih']
+header_paths = ['tests/cpp_libs/cffi_structs.cffih', 'tests/cpp_libs/cffi_func.cffih']
 
 for path in header_paths:
     with open(path, 'r') as myfile:
@@ -18,23 +18,101 @@ for path in header_paths:
         ffi.cdef(source)
         
 #ffi.cdef("int myfunc(int input, int *output);")
-fofem_lib = ffi.dlopen('libfofem_c.dylib')
+fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_c.dylib')
 
 
-def test_fic():
+def test_fic_funcs():
     sigma_vals = SigmaVals()
-    con_cstruct = 
+    glob_defines = glob.Global_Vars()
     fic_cases = [#(d_SURat, d_dendry, term, test, wnoduff, cr_FS),
-                 (0, 0, 0, 0, 0, 0, "")
+                 (sigma_vals.e_SURat_DW1     , 300,                         1, 5, 2, "F"),
+                 (sigma_vals.e_SURat_DW10    , 301.5,                       -0.1, -2, 4.5, "F"),
+                 (sigma_vals.e_SURat_DW100   , 455,                         0.2, 0.1, 10, "S"),
+                 (sigma_vals.e_SURat_DWk_3_6 , glob_defines.e_Snd_dendry,   0, 0, 0,  ""),
+                 (sigma_vals.e_SURat_DWk_6_9 , glob_defines.e_Snd_dendry,   1, 2, 3,  "F"),
+                 (sigma_vals.e_SURat_DWk_9_20, glob_defines.e_Snd_dendry,   2, 5, 6,  "S"),
+                 (sigma_vals.e_SURat_DWk_20  , glob_defines.e_Snd_dendry,   1, 100, 40,  "F"),
+                 (sigma_vals.e_SURat_DWk_3_6 , glob_defines.e_Rot_dendry,   2, 0.5, 20,  "S"),
+                 (sigma_vals.e_SURat_DWk_6_9 , glob_defines.e_Rot_dendry,   3, 0.1, 0.5,  "S"),
+                 (sigma_vals.e_SURat_DWk_9_20, glob_defines.e_Rot_dendry,   4, -2, -1,  "S"),
+                 (sigma_vals.e_SURat_DWk_20  , glob_defines.e_Rot_dendry,   6, 3.2, 100,  "S"),
                  ]
 
     for d_SURat, d_dendry, term, test, wnoduff, cr_FS in fic_cases:
-        fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, sigma_vals)
-        fe.FIC_1kSmoPercent()
-        fe.FIC_SmoPercent(d_SURat)
-        fe.FIC_Percent()
+        cr_FS_cbyte = (cr_FS).encode('ascii')
+        logging.debug("sigma: " + str(d_SURat))
         
-        fofem_lib.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, sigma_vals)
-        fofem_lib.FIC_1kSmoPercent()
-        fofem_lib.FIC_SmoPercent(d_SURat)
-        fofem_lib.FIC_Percent()
+        fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, sigma_vals)
+        py_out_fic1k = fe.FIC_1kSmoPercent()
+        py_out_ficsmopercent = fe.FIC_SmoPercent(d_SURat)
+        py_out_ficpercent = fe.FIC_Percent()
+        logging.debug("FIC row:" + str(fe.FIC[0]))
+        
+        fofem_lib.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS_cbyte)
+        c_out_fic1k = fofem_lib.FIC_1kSmoPercent()
+        c_out_ficsmopercent = fofem_lib.FIC_SmoPercent(d_SURat)
+        c_out_ficpercent = fofem_lib.FIC_Percent()
+        
+        assert py_out_ficpercent == c_out_ficpercent
+        assert py_out_ficsmopercent == c_out_ficsmopercent
+        assert py_out_fic1k == c_out_fic1k
+        
+def test_es_setcomp():
+    con = Consumption()
+    glob_defines = glob.Global_Vars()
+    
+    emissions_cstruct = ffi.new("d_ES *")
+    aix_cint = ffi.new('int *')
+    
+    test_cases = [#(i, d_Rem, d_Con),
+                  (0, 0, 0),
+                  (0, 1, 2),
+                  (4, 0.5, 6),
+                  (7, 8.5, 3),
+                  (3, 100, -5),
+                  (8, 0, 6),
+                  (1, 5, 0)
+                  ]
+    test_fuels = [#(aix, f_sigma),
+                  (0, 0),
+                  (1,5.91),
+                  (2, 12.7),
+                  (3, 20),
+                  (4, 31),
+                  (5, 105.5),
+                  (6, 394),
+                  (7, 1490),
+                  (8, 8300)
+                  ]
+    for aix, f_sigma in test_fuels:
+        aix_cint[0] = aix
+        fofem_lib.BRN_SetFuel(aix_cint, b'', 0, 0, f_sigma)
+        glob_defines.sigma[aix] = f_sigma
+    
+    for i, d_Rem, d_Con in test_cases:
+        
+        fe.ES_SetComp(i, d_Rem, d_Con, con, glob_defines)
+        fofem_lib.ES_SetComp(i, d_Rem, d_Con, emissions_cstruct)
+        
+        assert con.d_cn_1kSmoPerCent == emissions_cstruct.d_cn_1kSmoPerCent
+        assert con.d_cn_100HrSmoPerCent == emissions_cstruct.d_cn_100HrSmoPerCent
+        assert con.d_cn_10HrSmoPerCent == emissions_cstruct.d_cn_10HrSmoPerCent
+        assert con.d_cn_1HrSmoPerCent == emissions_cstruct.d_cn_1HrSmoPerCent
+        assert con.d_cn_LitSmoPerCent == emissions_cstruct.d_cn_LitSmoPerCent
+        
+def test_setcomponants():
+    con = Consumption()
+    glob_defines = glob.Global_Vars()
+    sigma_vals = SigmaVals()
+    
+    ES_cstruct = ffi.new("d_ES *")
+    af_TPA_cfloat = ffi.new("af_TPA *")
+    
+    test_cases = []
+    
+    for in test_cases:
+        
+        fe.ES_SetComponents(d_Time, con, sigma_vals, glob_defines)
+        fofem_lib.ES_SetComponents (iS_Init, af_TPA_cfloat, d_Time, ES_cstruct)
+    
+        
