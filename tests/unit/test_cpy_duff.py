@@ -2,9 +2,9 @@ from cffi import FFI
 import pytest
 import logging
 
-import py_fofem.fofem_duff as fd
-import py_fofem.fofem_es_calc as fes
-from py_fofem.fofem_datatypes import *
+import py_fofem.duff as fd
+import py_fofem.es_calc as fes
+from py_fofem.datatypes import *
 
 
 #make an FFI object

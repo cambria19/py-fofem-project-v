@@ -5,7 +5,7 @@ import os
 
 
 def loc(k, l):
-    return k * (k + 1) / 2 + l - 1
+    return ((k * (k + 1)) / 2 )+ l - 1
 
 
 """

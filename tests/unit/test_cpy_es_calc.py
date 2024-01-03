@@ -2,9 +2,9 @@ from cffi import FFI
 import logging
 import math
 
-from py_fofem.fofem_datatypes import *
-import py_fofem.fofem_es_calc as fe
-import py_fofem.fofem_globdefines as glob
+from py_fofem.datatypes import *
+import py_fofem.es_calc as fe
+import py_fofem.glob_vars as glob
 
 #make an FFI object
 ffi = FFI()

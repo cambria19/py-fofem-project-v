@@ -1,10 +1,8 @@
 import logging
 
-from .fofem_datatypes import *
-from .fofem_globdefines import *
-from .fofem_utils import *
+from .datatypes import SigmaVals, FuelCompenent, GlobalStatic
+from .utils import *
 
-logging.basicConfig(level=logging.DEBUG)
 
 
 # sigma input parameters used by burnup
@@ -22,9 +20,8 @@ logging.basicConfig(level=logging.DEBUG)
 # dendry is dry bulk density
 # wnoduff is woody fuels no duff
 sigma_vals = SigmaVals()
-glob_defines = Global_Vars()
+
 FIC = [
-<<<<<<< HEAD
     #TODO change so that there is not a mixed type array
     #[e_SURat, e_dendry, term, test, wnoduff, cr_FS]
     [sigma_vals.e_SURat_Lit,     0,   0, 0, 0,  "" ],  
@@ -44,23 +41,6 @@ FIC = [
 
     [-1, 0, 0, 0, 0, ""]
    ]
-=======
-    # [e_SURat, e_dendry, term, test, wnoduff, cr_FS]
-    [sigma_vals.e_SURat_Lit, 0, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DW1, 0, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DW10, 0, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DW100, 0, 0, 0, 0, ""],
-    [sigma_vals.e_SURat_DWk_3_6, glob_defines.e_Snd_dendry, 0, 0, 0, "F"],
-    [sigma_vals.e_SURat_DWk_6_9, glob_defines.e_Snd_dendry, 0, 0, 0, "F"],
-    [sigma_vals.e_SURat_DWk_9_20, glob_defines.e_Snd_dendry, 0, 0, 0, "S"],
-    [sigma_vals.e_SURat_DWk_20, glob_defines.e_Snd_dendry, 0, 0, 0, "F"],
-    [sigma_vals.e_SURat_DWk_3_6, glob_defines.e_Rot_dendry, 0, 0, 0, "S"],
-    [sigma_vals.e_SURat_DWk_6_9, glob_defines.e_Rot_dendry, 0, 0, 0, "S"],
-    [sigma_vals.e_SURat_DWk_9_20, glob_defines.e_Rot_dendry, 0, 0, 0, "S"],
-    [sigma_vals.e_SURat_DWk_20, glob_defines.e_Rot_dendry, 0, 0, 0, "S"],
-    [-1, 0, 0, 0, 0, ""],
-]
->>>>>>> origin/jess-brown1-working-branch
 
 
 """
@@ -193,57 +173,62 @@ Name: SetComponents
 
     
 def ES_SetComponents(iS_Init, d_Time, con:Consumption, sigma_vals:SigmaVals, glob_defines:Global_Vars):
+    dr_Lst =   [0]                               # last fuel load
+    dr_Cur =   [0]                               # current fuel load
+    dr_Dif =   [0]                               # change in fuel load (difference between last and current)
+    dr_Done = [0]
+    dr_DD =   [0]
 
     if iS_Init == 1:
         gf_TotConTPA = 0
-        for i in range(glob_defines.MAXNO):
-            glob_defines.dr_Lst[i] = 0
-            glob_defines.dr_Cur[i] = 0
-            glob_defines.dr_Dif[i] = 0
-            glob_defines.dr_Done[i] = 0
-            glob_defines.dr_DD[i] = 0
+        for i in range(gs_var.MAXNO):
+            dr_Lst[i] = 0
+            dr_Cur[i] = 0
+            dr_Dif[i] = 0
+            dr_Done[i] = 0
+            dr_DD[i] = 0
 
     rem = 0
 
-    for m in range(1, glob_defines.number + 1):
+    for m in range(1, gs_var.number + 1):
         rem = 0.0
         for n in range(m + 1): #get each entry for each componant
             mn = loc(m, n)     
             wd = glob_defines.WOO[mn] #get remaining fuel load
             rem = rem + wd
-        glob_defines.dr_Cur[m - 1] = rem #save the amount for each componant
+        dr_Cur[m - 1] = rem #save the amount for each componant
 
     if iS_Init == 1:
-        for i in range(glob_defines.number):
-            glob_defines.dr_Lst[i] = glob_defines.dr_Cur[i] #set last to current
+        for i in range(gs_var.number):
+            dr_Lst[i] = dr_Cur[i] #set last to current
             return 0
 
     #save burnout time for each fuel componant
-    for i in range(glob_defines.number):
-        d_Con = glob_defines.dr_Lst[i] - glob_defines.dr_Cur[i]
+    for i in range(gs_var.number):
+        d_Con = dr_Lst[i] - dr_Cur[i]
         if d_Con > 0:
-            glob_defines.dr_Done[i] = d_Time
+            dr_Done[i] = d_Time
 
-    for i in range(glob_defines.number):
-        glob_defines.dr_Dif[i] = glob_defines.dr_Lst[i] - glob_defines.dr_Cur[i] #take difference sine last timestep to get acount consumed this timestep
+    for i in range(gs_var.number):
+        dr_Dif[i] = dr_Lst[i] - dr_Cur[i] #take difference sine last timestep to get acount consumed this timestep
 
     #set individual componant consumed fuel amounts and percent smolder
-    for i in range(glob_defines.number):
-        ES_SetComp(i, glob_defines.dr_Lst[i], glob_defines.dr_Dif[i], con, glob_defines)
+    for i in range(gs_var.number):
+        ES_SetComp(i, dr_Lst[i], dr_Dif[i], con, glob_defines)
 
     #calc total wood lit consumed in smoldering
     con.d_cn_SmoConPC = FIC_Percent()
 
-    for i in range(glob_defines.number):            #save to Last
-        glob_defines.dr_Lst[i] = glob_defines.dr_Cur[i]
+    for i in range(gs_var.number):            #save to Last
+        dr_Lst[i] = dr_Cur[i]
 
     d_Coarse = 0
     d_SAV = sigma_vals.e_SURat_DWk_3_6 + 1.0
 
-    for i in range(glob_defines.number):
+    for i in range(gs_var.number):
         s = glob_defines.sigma[i]
         if s <= d_SAV:
-            d_Coarse += glob_defines.dr_Dif[i]
+            d_Coarse += dr_Dif[i]
 
     return d_Coarse
 

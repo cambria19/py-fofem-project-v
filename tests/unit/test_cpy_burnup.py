@@ -3,10 +3,10 @@ import logging
 import math
 import pytest
 
-import py_fofem.fofem_duff as fd
-import py_fofem.fofem_burnup as fb
-from py_fofem.fofem_datatypes import *
-import py_fofem.fofem_globdefines as glob
+import py_fofem.duff as fd
+import py_fofem.burnup as fb
+from py_fofem.datatypes import *
+import py_fofem.glob_vars as glob
 
 
 #make an FFI object

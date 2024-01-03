@@ -1,7 +1,7 @@
 import logging
 import math
 
-from .fofem_datatypes import DuffCon, FuelloadInput, SimParams, e_Covergroup, e_FuelCat, e_Region
+from .datatypes import DuffCon, FuelloadInput, SimParams, e_Covergroup, e_FuelCat, e_Region
 
 # Functions for doing duff calculations (from FOF_DUF.cpp)
 # Equation numbers come from FOFEM user manual /https://www.firelab.org/sites/default/files/2021-02/FOFEM_6-7_User_Guide.pdf

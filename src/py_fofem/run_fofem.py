@@ -1,12 +1,10 @@
 import csv
-# from fofem_hsf import*
+#from fofem_hsf import*
 import logging
-
 import pkg_resources
-
-from . import fofem_duff as fd
-from .fofem_datatypes import FuelloadInput, EmissionFactor, DuffCon, SimParams
-from .fofem_heatflux import heatflux_mngr
+from . import duff as fd
+from .datatypes import FuelloadInput, EmissionFactor, DuffCon, GlobalStatic
+from .heatflux import heatflux_mngr
 
 logging.basicConfig(level=logging.DEBUG)
 

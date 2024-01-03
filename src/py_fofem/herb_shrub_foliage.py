@@ -1,8 +1,8 @@
 # In[1]:
 import math
 
-from . import fofem_duff as fd
-from .fofem_datatypes import (
+from . import duff as fd
+from .datatypes import (
     FuelloadInput,
     e_Covergroup,
     e_Season,
