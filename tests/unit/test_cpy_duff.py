@@ -2,9 +2,9 @@ from cffi import FFI
 import pytest
 import logging
 
-import py_fofem.fofem_duff as fd
-import py_fofem.fofem_es_calc as fes
-from py_fofem.fofem_datatypes import *
+import py_fofem.duff as fd
+import py_fofem.es_calc as fes
+from py_fofem.datatypes import *
 
 
 #make an FFI object
@@ -33,7 +33,7 @@ fofem_lib.Equ_2_Per(a_CI, a_DUF)
 print(a_CI.f_DW1000)
 
 #TODO create function that converts python classes into a_CI objects
-def python2consumption_cstruct(params:SimParams, fl_input:FuelloadInput, sigma:SigmaVals):
+def python2consumption_cstruct(env_var:PointDynamic, fl_input:FuelloadInput, sigma:SigmaVals):
     #convert python calsses into a_CI structs
     cons_cstruct = ffi.new('d_CI *')
     cons_cstruct.s_ID               =  fl_input.s_ID                                     
@@ -79,7 +79,7 @@ def python2consumption_cstruct(params:SimParams, fl_input:FuelloadInput, sigma:S
     cons_cstruct.f_R0               = params.f_R0                          
     cons_cstruct.f_DR               = params.f_DR                             
     cons_cstruct.f_TIMESTEP         = params.f_TIMESTEP 
-    cons_cstruct.f_MoistDuff        = params.f_DFM
+    cons_cstruct.f_MoistDuff        = env_var.duff_moisture
     
          
     return cons_cstruct
@@ -87,7 +87,7 @@ def python2consumption_cstruct(params:SimParams, fl_input:FuelloadInput, sigma:S
 
 #test duff equation 2
 def test_duffeq2():
-    params = SimParams()
+    env_var = PointDynamic()
     duff_input = DuffCon()
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
@@ -96,16 +96,16 @@ def test_duffeq2():
     test_dfms = [10.0, 197.2, 50.0] 
     
     for test_dfm in test_dfms:
-        params.f_DFM = test_dfm
+        env_var.duff_moisture = test_dfm
         cons_cstruct.f_MoistDuff = test_dfm
         
-        fd.duff_eq2(duff_input, params)
+        fd.duff_eq2(duff_input, env_var)
         fofem_lib.Equ_2_Per(cons_cstruct, duff_cstruct)
         assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
         
 #test that duff manager runs  
 def test_duff_manager():
-    params = SimParams()
+    env_var = PointDynamic()
     duff_input = DuffCon()
     fl_input = FuelloadInput()
     cons_cstruct = ffi.new('d_CI *')
@@ -134,7 +134,7 @@ def test_duff_manager():
         fl_input.fuelcat = fuelcat
         fl_input.f_Duff = duff_load
         fl_input.f_DuffDepth = duff_depth
-        params.f_DFM = dfm
+        env_var.duff_moisture = dfm
         
         cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
         cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
@@ -144,7 +144,7 @@ def test_duff_manager():
         cons_cstruct.f_MoistDuff = dfm
         cons_cstruct.cr_DufMoiMet = b'Entire'
         
-        fd.duff_manager(duff_input, fl_input, params)
+        fd.duff_manager(duff_input, fl_input, env_var)
         fofem_lib.DUF_Mngr(cons_cstruct, duff_cstruct)
         
         assert duff_input.i_PerEqu == duff_cstruct.i_PerEqu

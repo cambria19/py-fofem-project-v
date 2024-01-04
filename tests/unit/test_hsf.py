@@ -3,8 +3,8 @@ import logging
 import math
 import pytest
 
-import py_fofem.fofem_hsf as hf
-from py_fofem.fofem_datatypes import *
+import py_fofem.herb_shrub_foliage as hf
+from py_fofem.datatypes import *
 
 #make an FFI object
 #ffi = FFI()
