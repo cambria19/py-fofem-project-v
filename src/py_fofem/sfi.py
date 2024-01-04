@@ -1,5 +1,5 @@
 # %%
-from .fofem_datatypes import ConOutput
+from .datatypes import ConOutput
 
 # %%
 # Name: Brn_SFI.cpp        Soil Fire Intensity

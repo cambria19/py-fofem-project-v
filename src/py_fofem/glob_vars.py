@@ -1,16 +1,17 @@
-from . import fofem_datatypes as fdata
+from . import datatypes as fdata
 
-# TODO: put in dictionary, why?
-
-
+        
+        
+        
+        
 class Global_Vars:
     def __init__(self):
 
         self.MAXNO = 20  # Max number of fuel loadings allowed
         self.MAXTYPES = 3
-        self.MAXKL = self.MAXNO * (self.MAXNO + 1) / 2 + self.MAXNO
-        self.MXSTEP = 20
-        self.number = 0  # fuel componants
+        self.MAXKL = self.MAXNO * (self.MAXNO + 1) / 2 + self.MAXNO # initial dry loading by interaction pairs
+        self.MXSTEP = 20 #max dimension of historical sequences
+        self.number = 0  #number of fuel componants
         self.e_htval = 18600.0  # low heat of combustion , J / kg
         self.e_Snd_dendry = 513.0  # ovendry mass density, kg/cum Sound
         self.e_Rot_dendry = 224.0  # ovendry mass density, kg/cum Rotten
@@ -53,9 +54,7 @@ class Global_Vars:
         self.e_R0 = 1.83
         self.e_DR = 0.40
         self.e_TIMESTEP = 5.00
-        # Combustion efficiencies, flaming and smoldering
-        self.e_ComEffFla = 0.97
-        self.e_ComEffSmo = 0.67
+
         # Emmision factors
         self.d_pm25f = 67.4 - self.e_ComEffFla * 66.8  # Emission Factors
         self.d_pm25s = 67.4 - self.e_ComEffSmo * 66.8  # NOTE, This gets them to
@@ -72,21 +71,20 @@ class Global_Vars:
         self.d_so2f = 1.0
         self.d_so2s = 1.0
         self.ntimes = 0
-        self.number = 0
         self.fi = 0.0
         self.ti = 0.0
         self.u = 0.0
         self.d = 0.0
         self.tamb = 0.0
-        self.ak = 0.0
+        self.ak = 0.0 #dimensionless parameter that scales the platform area of a particle to its area of influence
         self.r0 = 0.0                           #minimum value of mixing parameter
         self.dr = 0.0                           #max - min value of mixing parameter
-        self.dt = 0.0
-        self.wdf = 0.0
-        self.dfm = 2.0
+        self.dt = 0.0                           #change in time
+        self.wdf = 0.0                          #wdf......Duff Dry Weight kilograms per cubic meter
+        self.dfm = 0.0                          #dfm......Duff Moisture - decial percent, 0 -> 1.96 
         self.wdry = [0] * self.MAXNO  # ovendry mass loading , kg / sq m
         self.ash = [0] * self.MAXNO  # mineral content , fraction dry mass
-        self.htval = [0] * self.MAXNO  # low heat of combustion , J / kg
+        self.htval = [0] * self.MAXNO  # heat of combustion , J / kg
         self.fmois = [0] * self.MAXNO  # moisture content , fraction dry mass
         self.dendry = [0] * self.MAXNO  # ovendry mass density , kg / cu m
         self.sigma = [0] * self.MAXNO  # surface to volume ratio , 1 / m
@@ -120,3 +118,31 @@ class Global_Vars:
         self.dr_Dif = [0] * self.MAXNO
         self.dr_Done = [0] * self.MAXNO
         self.dr_DD = [0] * self.MAXNO
+        
+        
+        
+class SimParams:
+    
+    def __init__(self, l_MAX_TIME = 3000, f_INTENSITY = 0, f_IG_TIME = 60, f_WINDSPEED = 0, f_DEPTH = 999, f_AMBIENT_TEMP = 27, f_RO = 1.83, f_DR = 0.4, f_TIMESTEP = 15, f_DFM = 50):
+        
+        self.f_MAX_TIMES = l_MAX_TIME                       # maximum number iterations burnup does, default 3000   
+        self.f_INTENSITY = f_INTENSITY                      # intensity of the igniting surface fire, kW/m2 sq m, 40.0 -> 1.0e5, burnup vars
+        self.f_IG_TIME =  f_IG_TIME                         # residence time of the ignition surface fire, secon               
+                                                            # default = 60.0, fofem's burnup input file uses 30.0                 
+                                                            # burnup var = ti,   limits 10.0 -> 200.0            
+        self.f_WINDSPEED = f_WINDSPEED                      # windspeed at top of fuelbed meters/second                   
+                                                            # burnup var = u, default 0, limits 0.0 -> 5.0
+        self.f_DEPTH = f_DEPTH                              # fuel depth, meters,                                        
+                                                            # burnup var = d, defualt 0.3, limits 0.1 -> 5
+        self.f_AMBIENT_TEMP = f_AMBIENT_TEMP                # ambient air temperature, degrees Celcius                      
+                                                            # burnup var = tamb, default 21.0  was --> 27,                
+                                                            # if ( tamb-273 < tam1 || tamb-273 > tam2)                   
+                                                            # const double tam1 = -40.0,  tam2 = 40.0; 
+        self.f_R0 = f_RO                                    # fire environment minumum dimension paramter                  
+                                                            # default 1.83                              
+        self.f_DR = f_DR                                    # fire environment increment temp parameter                      
+                                                            # default 0.40                              
+        self.f_TIMESTEP = f_TIMESTEP                        # time step for integration of burning rates.                 
+                                                            # TIMESTEP * MAX_TIMES gives max simulation p
+        self.f_DFM = f_DFM                                  #Duff moisture, Limits 10 -> 197.2 
+        

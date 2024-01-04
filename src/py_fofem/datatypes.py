@@ -1,8 +1,5 @@
 import logging
-
-logging.basicConfig(level=logging.DEBUG)
 from enum import Enum
-
 
 # data structure for consumption inputs:
 class e_Covergroup(Enum):
@@ -65,7 +62,7 @@ class FuelloadInput:
         self.f_Herb = 0  # Herb Load
         self.f_Shrub = 0  # Shrub Load
         self.f_Duff = 0  # Duff Load
-        self.f_DuffDepth = 0  # Duff Depth
+        self.f_Depth = 0  # Depth
 
         # these fields are populated by HSF_Mng
         self.f_HSFCon = 0  # Herb,Shrub,Foliage,Branch consumed
@@ -148,51 +145,81 @@ class FuelloadInput:
         return string
 
 
-class SimParams:
-    # simulation parameters, defaults provided but can be set by user
-    # TODO set limits
-    def __init__(
-        self,
-        l_MAX_TIME=3000,
-        f_INTENSITY=0,
-        f_IG_TIME=60,
-        f_WINDSPEED=0,
-        f_DEPTH=999,
-        f_AMBIENT_TEMP=27,
-        f_RO=1.83,
-        f_DR=0.4,
-        f_TIMESTEP=15,
-        f_DFM=50,
-    ):
+    
+class GlobalStatic:
+    def __init__(self):
+        #simulation parameters
+        self.MAXNO = 20  # Max number of fuel loadings allowed
+        self.l_MAX_TIMES = 3000                                         # maximum number iterations burnup does, default 3000  
+        self.f_TIMESTEP = 15                                            # time step for integration of burning rates.                 
+        self.MAXKL = self.MAXNO * (self.MAXNO + 1) / 2 + self.MAXNO
+        self.MXSTEP = 20                                                # max dimension of historical sequences
+        self.number = 0                                                 # number of fuel componants
+        self.ntimes = 0                                                 # number of iterations
+        self.dt = 0.0                                                   # change in time
+        self.tpdry = 253.0                                              # temperature ( all components ) start drying ( K )
+        self.gf_CriInt = 15                                             # fire intensity that decides smoldering vs flaming
+        
+        self.e_small = 1e-8                                             # lower fuel load limit
+        self.e_big = 1e6
+        self.fimin = 0.1   
+        
+        
+class FuelComponent:
+    def __init__(self, fuel_load:float=0, fmois:float=0, sigma:float=0):
+        self.htval = 18600.0                                            # low heat of combustion , J / kg
+        self.Snd_dendry = 513.0                                         # ovendry mass density, kg/cum Sound
+        self.Rot_dendry = 224.0                                         # ovendry mass density, kg/cum Rotten
+        self.cheat = 2750.0                                             # specific heat capacity (J / K) / kg dry mass
+        self.condry = 0.133                                             # thermal conductivity W / m  K , ovendry
+        self.Snd_tpig = 327.0                                           # ignition temperature , K   Sound
+        self.Rot_tpig = 302.0                                           # ignition temperature , K   Rotten
+        self.tchar = 377.0                                              # char temperature , K
+        self.ash = 0.05                                                 # mineral content , fraction dry mass
+        self.ComEffFla = 0.97                                           # combustion efficiency, flaming
+        self.ComEffSmo = 0.67                                           # combustion efficiency, smoldering
+        self.tpig_adj = 273                                             # adjustment factor for tpig
+        self.tchar_adj = 273                                            # adjustment factor for tchar
+        self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K
+        self.ak = 0.0                                                   # dimensionless parameter that scales the planform area of a particle to its area of influence
+        self.wdry =   0.0                                               # ovendry mass loading , kg / sq m
+        self.ash =    0.0                                               # mineral content , fraction dry mass
+        self.fmois =  0.0                                               # moisture content , fraction dry mass
+        self.dendry = 0.0                                               # ovendry mass density , kg / cu m
+        self.sigma =  0.0                                               # surface to volume ratio , 1 / m                                            
+        self.alfa =   0.0                                               # dry thermal diffusivity of component , sq m / s
+        self.tpig =   0.0                                               # ignition temperature , K
+        self.tchar =  0.0                                               # char temperature , K
+        self.flit =   0.0                                               # fraction of each component currently alight
+        self.fout =   0.0                                               # fraction of each component currently alight
+        self.fint =   0.0                                               # correction to fi to compute local intensity that may be different due to k burning
+        self.area =   0.0 
+        self.work =  0.0                                                # workspace array
+        self.key =   0.0                                                # ordered index list      
+        self.pairs = list()
 
-        self.l_MAX_TIMES = l_MAX_TIME  # maximum number iterations burnup does, default 3000
-        self.f_INTENSITY = (
-            f_INTENSITY  # intensity of the igniting surface fire, kW/m2 sq m, 40.0 -> 1.0e5, burnup vars
-        )
-        self.f_IG_TIME = f_IG_TIME  # residence time of the ignition surface fire, secon
-        # default = 60.0, fofem's burnup input file uses 30.0
-        # burnup var = ti,   limits 10.0 -> 200.0
-        self.f_WINDSPEED = f_WINDSPEED  # windspeed at top of fuelbed meters/second
-        # burnup var = u, default 0, limits 0.0 -> 5.0
-        self.f_DEPTH = f_DEPTH  # fuel depth, meters,
-        # burnup var = d, defualt 0.3, limits 0.1 -> 5
-        self.f_AMBIENT_TEMP = f_AMBIENT_TEMP  # ambient air temperature, degrees Celcius
-        # burnup var = tamb, default 21.0  was --> 27,
-        # if ( tamb-273 < tam1 || tamb-273 > tam2)
-        # const double tam1 = -40.0,  tam2 = 40.0;
-        self.f_R0 = f_RO  # fire environment minumum dimension paramter
-        # default 1.83
-        self.f_DR = f_DR  # fire environment increment temp parameter
-        # default 0.40
-        self.f_TIMESTEP = f_TIMESTEP  # time step for integration of burning rates.
-        # TIMESTEP * MAX_TIMES gives max simulation p
-        self.f_DFM = f_DFM  # Duff moisture, Limits 10 -> 197.2
 
-    # TODO break into input for SFIRE and input for FOFEM
-    # weather variables, timestep
-    # figure out f_Depth,
-
-
+#data associated with a fuel pairing
+class FuelPair():
+    def __init__(self, sub_component:FuelComponent):
+        self.sub_component = sub_component #smaller component which this pair links with
+        self.xmat = []
+        self.tdry =  []                                               # time of drying start of the larger of each fuel component pair
+        self.tign =  []                                               # ignition time for the larger of each fuel component pair
+        self.tout =  []                                               # burnout time of larger component of pairs
+        self.WOO =   []                                               # initial dry loading by interaction pairs
+        self.wodot = []                                               # dry loading loss rate for larger of pair
+        self.diam =  []                                               # initial diameter , m [ by interaction pairs ]
+        self.ddot =  []                                               # diameter reduction rate , larger of pair , m / s
+        self.qcum =  []                                               # cumulative heat input to larger of pair , J / sq m
+        self.tcum =  []                                               # cumulative temp integral for qcum ( drying )
+        self.acum =  []                                               # heat pulse area for historical rate averaging
+        self.qdot =  []                                               # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
+        
+         
+    
+    
+                                            
 class SigmaVals:
     # surface area to volume ratios for different woody fuel sizes and litter,
     # default values provided
@@ -238,34 +265,44 @@ class EmissionFactor:
         self.d_smolder1k_es = float(value)
 
     def set_d_pm25f(self, value):
-        self.d_pm25f = 67.4 - e_ComEffFla * 66.8  # Emission Factors
+        fuel_component = FuelComponent()
+        self.d_pm25f = 67.4 - fuel_component.e_ComEffFla * 66.8  # Emission Factors
 
     def set_d_pm25s(self, value):
-        self.d_pm25s = 67.4 - e_ComEffSmo * 66.8  # NOTE, This gets them to
+        fuel_component = FuelComponent()
+        self.d_pm25s = 67.4 - fuel_component.e_ComEffSmo * 66.8  
 
     def set_d_ch4f(self, value):
-        self.d_ch4f = 42.7 - e_ComEffFla * 43.2  # Grams Per Square Meter
+        fuel_component = FuelComponent()
+        self.d_ch4f = 42.7 - fuel_component.e_ComEffFla * 43.2  
 
     def set_d_ch4s(self, value):
-        self.d_ch4s = 42.7 - e_ComEffSmo * 43.2
+        fuel_component = FuelComponent()
+        self.d_ch4s = 42.7 - fuel_component.e_ComEffSmo * 43.2
 
     def set_d_cof(self, value):
-        self.d_cof = 961 - e_ComEffFla * 984.0
+        fuel_component = FuelComponent()
+        self.d_cof = 961 - fuel_component.e_ComEffFla * 984.0
 
     def set_d_cos(self, value):
-        self.d_cos = 961 - e_ComEffSmo * 984.0
+        fuel_component = FuelComponent()
+        self.d_cos = 961 - fuel_component.e_ComEffSmo * 984.0
 
     def set_d_co2f(self, value):
-        self.d_co2f = e_ComEffFla * 1833.0
+        fuel_component = FuelComponent()
+        self.d_co2f = fuel_component.e_ComEffFla * 1833.0
 
     def set_d_co2s(self, value):
-        self.d_co2s = e_ComEffSmo * 1833.0
+        fuel_component = FuelComponent()
+        self.d_co2s = fuel_component.e_ComEffSmo * 1833.0
 
     def set_d_pm10f(self, value):
-        self.d_pm10f = d_pm25f * 1.18
+        fuel_component = FuelComponent()
+        self.d_pm10f = (67.4 - fuel_component.e_ComEffFla) * 66.8  * 1.18
 
     def set_d_pm10s(self, value):
-        self.d_pm10s = d_pm25s * 1.18
+        fuel_component = FuelComponent()
+        self.d_pm10s = (67.4 - fuel_component.e_ComEffSmo * 66.8 ) * 1.18
 
     def set_d_noxf(self, value):
         self.d_noxf = 3.2  # NOX & SO2 emission factors
@@ -278,6 +315,25 @@ class EmissionFactor:
 
     def set_d_so2s(self, value):
         self.d_so2s = 1.0
+                                                 
+                                                    
+
+class PointDynamic:
+    def __init__(self):
+        self.duff_moisture = 0                                          # Duff moisture, Limits 10 -> 197.2 
+        self.f_MoistDW1000 = 0                                          # moisture of 1000h down woody fuel
+        self.f_MoistDW100 = 0                                           # moisture of 100h down woody fuel
+        self.f_MoistDW10 = 0                                            # mositure of 10h down woody fuel
+        self.f_MoistDW1 = 0                                             # moisture of 1h down woody fuel
+        self.fi = 0.0                                                   # fire intensity
+        self.ti = 0.0                                                   # time of ignition
+        self.u = 0.0                                                    # mean horizontal windspeed
+        self.d = 0.0                                                    # fuelbed depth
+        self.tamb = 0.0                                                 # ambient temperature
+        self.wdf = 0.0                                                  # Duff Dry Weight kilograms per cubic meter
+        self.dfm = 0.0                                                  # Duff Moisture - decial percent, 0 -> 1.96 
+        self.r0 = 0.0                                                   # minimum value of mixing parameter
+        self.dr = 0.0                                                   # max - min value of mixing parameter
 
 
 # data structure for intermidiary/per time step consumption data
@@ -546,3 +602,6 @@ class EmiOutput:
         self.f_CO2S_Duff = 0
         self.f_NOXS_Duff = 0
         self.f_SO2S_Duff = 0
+        
+        
+

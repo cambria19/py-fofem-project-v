@@ -2,9 +2,9 @@ from cffi import FFI
 import logging
 import math
 
-from py_fofem.fofem_datatypes import *
-import py_fofem.fofem_es_calc as fe
-import py_fofem.fofem_globdefines as glob
+from py_fofem.datatypes import *
+import py_fofem.es_calc as fe
+import py_fofem.glob_vars as glob
 
 #make an FFI object
 ffi = FFI()
@@ -106,13 +106,25 @@ def test_setcomponants():
     sigma_vals = SigmaVals()
     
     ES_cstruct = ffi.new("d_ES *")
-    af_TPA_cfloat = ffi.new("af_TPA *")
+    af_TPA_cfloat = ffi.new("float *")
     
-    test_cases = []
+    test_cases = [#(iS_Init, d_Time),
+                  (1, 0),
+                  (0, 0),
+                  (0, 15),
+                  (0, 15),
+                  (0, 30),
+                  (0, 45),
+                  (0, 60),
+                  ]
     
-    for in test_cases:
+    for iS_Init, d_Time in test_cases:
         
-        fe.ES_SetComponents(d_Time, con, sigma_vals, glob_defines)
-        fofem_lib.ES_SetComponents (iS_Init, af_TPA_cfloat, d_Time, ES_cstruct)
+        py_out = fe.ES_SetComponents(iS_Init, d_Time, con, sigma_vals, glob_defines)
+        c_out = fofem_lib.ES_SetComponents (iS_Init, af_TPA_cfloat, d_Time, ES_cstruct)
+        
+        assert py_out == c_out
+        
+
     
         
