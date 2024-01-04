@@ -1,11 +1,10 @@
-from cffi import FFI
 import logging
 import math
 import pytest
-
+from cffi import FFI
 
 import py_fofem.fofem_hsf as hf
-from py_fofem.fofem_datatypes import *
+#from py_fofem.fofem_datatypes import *
 
 
 
