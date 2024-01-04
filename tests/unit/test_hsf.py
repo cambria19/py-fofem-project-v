@@ -3,60 +3,90 @@ import logging
 import math
 import pytest
 
+<<<<<<< HEAD:tests/unit/test_hsf.py
+import py_fofem.herb_shrub_foliage as hf
+from py_fofem.datatypes import *
+=======
+
 import py_fofem.fofem_hsf as hf
 from py_fofem.fofem_datatypes import *
+>>>>>>> f8a9c311168df592ebc152a3ac39530325272602:tests/unit/test_fofem_hsf.py
+
+
 
 #make an FFI object
-#ffi = FFI()
+ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-#header_paths = ['cffi_structs.cffih', 'cffi_func.cffih']
+header_paths = ['tests/cpp_libs/cffi_structs.cffih', 'tests/cpp_libs/cffi_func.cffih']
 
-#for path in header_paths:
-    #with open(path, 'r') as myfile:
-        #source = myfile.read()
-        #ffi.cdef(source)
+for path in header_paths:
+    with open(path, 'r') as myfile:
+        source = myfile.read()
+        ffi.cdef(source)
         
 #ffi.cdef("int myfunc(int input, int *output);")
-#fofem_lib = ffi.dlopen('libfofem_c.dylib')
+fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_debug_c_arm64.dylib')
 
 
 
 # #how to create 'c' variables in python
-# a_CI = ffi.new('d_CI *')
-# a_DUF = ffi.new('d_DUF *')
+a_CI = ffi.new('d_CI *')
+a_DUF = ffi.new('d_DUF *')
 
-# def python2consumption_cstruct(params:SimParams, duff_input:DuffCon, fl_input:FuelloadInput):
-#     cons_cstruct = ffi.new('d_CI *')
-#     cons_cstruct.s_ID               =  fl_input.s_ID                                     
-#     cons_cstruct.f_Lit              =  fl_input.f_Lit                                              
-#     cons_cstruct.f_DW1              =  fl_input.f_DW1                                                                                                
-#     cons_cstruct.f_DW10             =  fl_input.f_DW10                                                                                   
-#     cons_cstruct.f_DW100            =  fl_input.f_DW100                                                                                                                    
-#     cons_cstruct.f_Snd_DW6          =  fl_input.f_Snd_DW6                                          
-#     cons_cstruct.f_Snd_DW9          =  fl_input.f_Snd_DW9                                        
-#     cons_cstruct.f_Snd_DW20         =  fl_input.f_Snd_DW20               
-#     cons_cstruct.f_Rot_DW6          =  fl_input.f_Rot_DW6                                          
-#     cons_cstruct.f_Rot_DW9          =  fl_input.f_Rot_DW9 
-#     cons_cstruct.f_Rot_DW20         =  fl_input.f_Rot_DW20 
-#     cons_cstruct.f_CroFol           =  fl_input.f_CroFol                                                                                         
-#     cons_cstruct.f_CroBra           =  fl_input.f_CroBra                                                                                                 
-#     cons_cstruct.f_Pc_CroBrn        =  fl_input.f_Pc_CroBrn                                      
-#     cons_cstruct.f_Herb             =  fl_input.f_Herb                                             
-#     cons_cstruct.f_HerbLH           =  fl_input.f_HerbLH                                                                                                       
-#     cons_cstruct.f_Shrub            =  fl_input.f_Shrub                                        
-#     cons_cstruct.f_ShrubLS          =  fl_input.f_ShrubLS                          
-#     cons_cstruct.f_Duff             =  fl_input.f_Duff                                               
-#     cons_cstruct.f_DuffDepth        =  fl_input.f_DuffDepth                                
-#     cons_cstruct.f_HSFCon           =  fl_input.f_HSFCon                                     
-#     cons_cstruct.f_PerDufCon        =  fl_input.f_PerDufCon
-#     cons_cstruct.cr_CoverGroup      = fl_input.covergroup.value.encode('ascii')
-#     cons_cstruct.cr_Region          = fl_input.region.value.encode('ascii')
-#     cons_cstruct.cr_FuelCategory    = fl_input.fuelcat.value.encode('ascii')
-#     cons_cstruct.cr_DufMoiMet       = b'Entire'                                          
 
+def python2consumption_cstruct(params:SimParams, flinput:FuelloadInput, sigma:SigmaVals):
+    #convert python calsses into a_CI structs
+    cons_cstruct = ffi.new('d_CI *')
+    cons_cstruct.s_ID               =  flinput.s_ID                                     
+    cons_cstruct.f_Lit              =  flinput.f_Lit                                              
+    cons_cstruct.f_DW1              =  flinput.f_DW1                                                                                                
+    cons_cstruct.f_DW10             =  flinput.f_DW10                                                                                   
+    cons_cstruct.f_DW100            =  flinput.f_DW100                                                                                                                    
+    cons_cstruct.f_Snd_DW6          =  flinput.f_Snd_DW6                                          
+    cons_cstruct.f_Snd_DW9          =  flinput.f_Snd_DW9                                        
+    cons_cstruct.f_Snd_DW20         =  flinput.f_Snd_DW20               
+    cons_cstruct.f_Rot_DW6          =  flinput.f_Rot_DW6                                          
+    cons_cstruct.f_Rot_DW9          =  flinput.f_Rot_DW9 
+    cons_cstruct.f_Rot_DW20         =  flinput.f_Rot_DW20 
+    cons_cstruct.f_CroFol           =  flinput.f_CroFol                                                                                         
+    cons_cstruct.f_CroBra           =  flinput.f_CroBra                                                                                                 
+    cons_cstruct.f_Pc_CroBrn        =  flinput.f_Pc_CroBrn                                      
+    cons_cstruct.f_Herb             =  flinput.f_Herb                                                                                                                                                   
+    cons_cstruct.f_Shrub            =  flinput.f_Shrub                                                                 
+    cons_cstruct.f_Duff             =  flinput.f_Duff                                               
+    cons_cstruct.f_DuffDepth        =  flinput.f_DuffDepth                                
+    cons_cstruct.f_HSFCon           =  flinput.f_HSFCon                                     
+    cons_cstruct.f_PerDufCon        =  flinput.f_PerDufCon
+    cons_cstruct.cr_CoverGroup      = flinput.covergroup.value.encode('ascii')
+    cons_cstruct.cr_Region          = flinput.region.value.encode('ascii')
+    cons_cstruct.cr_FuelCategory    = flinput.fuelcat.value.encode('ascii')
+    cons_cstruct.cr_DufMoiMet       = b'Entire'  
+
+    cons_cstruct.f_SURat_Lit        = sigma.e_SURat_Lit               
+    cons_cstruct.f_SURat_DW1        = sigma.e_SURat_DW1   
+    cons_cstruct.f_SURat_DW10       = sigma.e_SURat_DW10  
+    cons_cstruct.f_SURat_DW100      = sigma.e_SURat_DW100      
+    cons_cstruct.f_SURat_DWk_3_6    = sigma.e_SURat_DWk_3_6    
+    cons_cstruct.f_SURat_DWk_6_9    = sigma.e_SURat_DWk_6_9     
+    cons_cstruct.f_SURat_DWk_9_20   = sigma.e_SURat_DWk_9_20     
+    cons_cstruct.f_SURat_DWk_20     = sigma.e_SURat_DWk_20 
+         
+    cons_cstruct.l_MAX_TIMES        = params.l_MAX_TIMES                     
+    cons_cstruct.f_INTENSITY        = params.f_INTENSITY         
+    cons_cstruct.f_IG_TIME          = params.f_IG_TIME                                                                                                           
+    cons_cstruct.f_WINDSPEED        = params.f_WINDSPEED                         
+    cons_cstruct.f_DEPTH            = params.f_DEPTH                        
+    cons_cstruct.f_AMBIENT_TEMP     = params.f_AMBIENT_TEMP                                                                                                                              
+    cons_cstruct.f_R0               = params.f_R0                          
+    cons_cstruct.f_DR               = params.f_DR                             
+    cons_cstruct.f_TIMESTEP         = params.f_TIMESTEP 
+    cons_cstruct.f_MoistDuff        = params.f_DFM
     
-#     return cons_cstruct
+         
+    return cons_cstruct
+
+
 
 
 #Calc_Shrub Test
@@ -210,8 +240,8 @@ def test_HSF_manager():
     hsf = HSFBCon()
 
     #C++
-    #cons_cstruct = ffi.new('d_CI *')
-    #hsf_cstruct = ffi.new('d_CO *')
+    cons_cstruct = ffi.new('d_CI *')
+    hsf_cstruct = ffi.new('d_CO *')
 
     test_cases = [ #(cover_group, region, season, f_Shrub, LS, f_Herb, f_Lit, Lh, f_Duff)
                   (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 1.0, 1.0, 0.20, 1.0), 
@@ -232,20 +262,20 @@ def test_HSF_manager():
         flinput.f_Duff = f_Duff
 
         #C++
-        #cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
-        #cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
-        #cons_cstruct.cr_Season = str(season)[9:].encode('ascii')
-        #cons_cstruct.f_Shrub = f_Shrub
-        #cons_cstruct.f_Herb = f_Herb
-        #cons_cstruct.f_Lit = f_Lit
-        #cons_cstruct.f_Duff = f_Duff
+        cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
+        cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
+        cons_cstruct.cr_Season = str(season)[9:].encode('ascii')
+        cons_cstruct.f_Shrub = f_Shrub
+        cons_cstruct.f_Herb = f_Herb
+        cons_cstruct.f_Lit = f_Lit
+        cons_cstruct.f_Duff = f_Duff
 
 
         
 
         hf.HSF_Mngr(flinput, duff_input, Con, params, hsf, LS, Lh)
         #C++
-        #fofem_lib.HSF_Mngr(cons_cstruct, hsf_cstruct)
+        fofem_lib.HSF_Mngr(cons_cstruct, hsf_cstruct)
 
         #assert hsf.f_ShrPer == pytest.approx(hsf_cstruct.f_ShrPer)
         print(Con.i_ShrEqu)
