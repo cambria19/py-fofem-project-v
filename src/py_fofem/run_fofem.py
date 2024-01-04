@@ -62,7 +62,6 @@ with open(fccs_data_path, newline="") as fccs_csv:
 flinput = fccs_data[139]
 logging.debug("FCCS fuelbed is " + str(flinput))
 duff = DuffCon()
-params = SimParams()
         
 #test_duff_mng0 = fd.duff_manager(duff, flinput, params)                
 

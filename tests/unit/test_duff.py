@@ -11,47 +11,47 @@ import py_fofem.es_calc as fes
 
 #test duff equation 2
 def test_duffeq2():
-    params = SimParams()
     duff_input = DuffCon()
+    env_var = PointDynamic()
     
     #min, max, default
     test_dfms = [10.0, 197.2, 50.0] 
     
     for test_dfm in test_dfms:
-        params.f_DFM = test_dfm
-        fd.duff_eq2(duff_input, params)
+        env_var.duff_moisture = test_dfm
+        fd.duff_eq2(duff_input, env_var)
         assert duff_input.f_Per == 83.7-(0.426*test_dfm)
     
 #test duff equation 15   
 def test_duffeq15():
-    params = SimParams()
+    env_var = PointDynamic()
     duff_input = DuffCon()
     fl_input = FuelloadInput()
     
     #min  case
-    params.f_DFM = 10
+    env_var.duff_moisture = 10
     fl_input.f_DuffDepth = 0
     fl_input.covergroup = e_Covergroup.CGNone 
-    fd.duff_eq15(duff_input, fl_input, params)
+    fd.duff_eq15(duff_input, fl_input, env_var)
     assert duff_input.f_Per == 0 
     
     #max case, not pine  
-    params.f_DFM = 197.2
+    env_var.duff_moisture = 197.2
     fl_input.f_DuffDepth = 999
     fl_input.covergroup = e_Covergroup.CGNone
-    fd.duff_eq15(duff_input, fl_input, params)
-    assert duff_input.f_Per == (fl_input.f_DuffDepth - (-0.791 - (0.004*params.f_DFM) + (0.8*fl_input.f_DuffDepth) + (0.56*0)))/fl_input.f_DuffDepth*100 
+    fd.duff_eq15(duff_input, fl_input, env_var)
+    assert duff_input.f_Per == (fl_input.f_DuffDepth - (-0.791 - (0.004*env_var.duff_moisture) + (0.8*fl_input.f_DuffDepth) + (0.56*0)))/fl_input.f_DuffDepth*100 
     
     #max case, pine  
-    params.f_DFM = 197.2
+    env_var.duff_moisture = 197.2
     fl_input.f_DuffDepth = 999
     fl_input.covergroup = e_Covergroup.RedJacPin
-    fd.duff_eq15(duff_input, fl_input, params)
-    assert duff_input.f_Per == (fl_input.f_DuffDepth - (-0.791 - (0.004*params.f_DFM) + (0.8*fl_input.f_DuffDepth) + (0.56*1)))/fl_input.f_DuffDepth*100   
+    fd.duff_eq15(duff_input, fl_input, env_var)
+    assert duff_input.f_Per == (fl_input.f_DuffDepth - (-0.791 - (0.004*env_var.duff_moisture) + (0.8*fl_input.f_DuffDepth) + (0.56*1)))/fl_input.f_DuffDepth*100   
     
 #test duff equation 16
 def test_duffeq16():
-    params = SimParams()
+    env_var = PointDynamic()
     duff_input = DuffCon()
     fl_input = FuelloadInput()
     
@@ -63,8 +63,8 @@ def test_duffeq16():
         fl_input.f_Duff = test_duff
         fl_input.f_DW1 = test_dw1
         fl_input.f_DW10 = test_dw10
-        params.f_DFM = test_dfm 
-        fd.duff_eq16(duff_input, fl_input, params)
+        env_var.duff_moisture = test_dfm 
+        fd.duff_eq16(duff_input, fl_input, env_var)
         assert duff_input.f_Per == 0
     
     #blackspruce fuelbed testcase, max and min duff fuel moisture
@@ -75,8 +75,8 @@ def test_duffeq16():
         fl_input.f_Duff = test_duff
         fl_input.f_DW1 = test_dw1
         fl_input.f_DW10 = test_dw10
-        params.f_DFM = test_dfm 
-        fd.duff_eq16(duff_input, fl_input, params)
+        env_var.duff_moisture = test_dfm 
+        fd.duff_eq16(duff_input, fl_input, env_var)
         assert 100*(((test_lit + test_duff + test_dw1 + test_dw10) - (test_lit + test_dw1 + test_dw10))/(3.4958 * (0.3833*(test_lit + test_duff + test_dw1 + test_dw10)) - (0.237*test_dfm)-(5.6075/(test_lit + test_duff + test_dw1 + test_dw10)))-(test_lit + test_dw1 + test_dw10))
 
         
@@ -104,7 +104,7 @@ def test_duffeq19():
 #fifth mc_layer case, f_DFM max = 179.2, f_Depth = 20, f_Duff = 8, assert 0   
 
 def test_duffeq20():
-    params = SimParams()
+    env_var = PointDynamic()
     duff_input = DuffCon()
     fl_input = FuelloadInput()
     
@@ -112,42 +112,42 @@ def test_duffeq20():
     testcases = [(10, 0, 0), (170, 3, 8)] #(dfm, depth, duff)
     
     for test_dfm, test_depth, test_duff in testcases:
-        params.f_DFM = test_dfm
+        env_var.duff_moisture = test_dfm
         fl_input.f_Depth = test_depth
         fl_input.f_Duff = test_duff
-        fd.duff_eq20(duff_input, fl_input, params)
+        fd.duff_eq20(duff_input, fl_input, env_var)
         assert duff_input.f_Per == 0
     
     #mc case 1, 1 layer of duff
-    params.f_DFM = 9
+    env_var.duff_moisture = 9
     fl_input.f_Depth = 3
     fl_input.f_Duff = 10
-    fd.duff_eq20(duff_input, fl_input, params)
-    fl_input.f_Depth, fl_input.f_Duff, params.f_DFM
+    fd.duff_eq20(duff_input, fl_input, env_var)
+    fl_input.f_Depth, fl_input.f_Duff, env_var.duff_moisture
     assert duff_input.f_Per == 100
     
     #mc case 2, 1 layer of duff
-    params.f_DFM = 10
+    env_var.duff_moisture = 10
     fl_input.f_Depth = 3
     fl_input.f_Duff = 10
-    fd.duff_eq20(duff_input, fl_input, params)
-    fl_input.f_Depth, fl_input.f_Duff, params.f_DFM
-    assert duff_input.f_Per == ((fl_input.f_Duff/(fl_input.f_Depth*10) * 40 * (1.0 - (params.f_DFM * 0.00167)))/fl_input.f_Duff)*100
+    fd.duff_eq20(duff_input, fl_input, env_var)
+    fl_input.f_Depth, fl_input.f_Duff, env_var.duff_moisture
+    assert duff_input.f_Per == ((fl_input.f_Duff/(fl_input.f_Depth*10) * 40 * (1.0 - (env_var.duff_moisture * 0.00167)))/fl_input.f_Duff)*100
     
     #mc case 3, 1 layer of duff
-    params.f_DFM = 30
+    env_var.duff_moisture = 30
     fl_input.f_Depth = 3
     fl_input.f_Duff = 10
-    fd.duff_eq20(duff_input, fl_input, params)
-    fl_input.f_Depth, fl_input.f_Duff, params.f_DFM
+    fd.duff_eq20(duff_input, fl_input, env_var)
+    fl_input.f_Depth, fl_input.f_Duff, env_var.duff_moisture
     assert duff_input.f_Per == (1.0 /(1.0 + ( exp(-1.0 *(2.033 - (0.043 * 30) + ( 0.44 * 5))))))
     
     #mc case 4, 1 layer of duff
-    params.f_DFM = 140
+    env_var.duff_moisture = 140
     fl_input.f_Depth = 3
     fl_input.f_Duff = 10
-    fd.duff_eq20(duff_input, fl_input, params)
-    fl_input.f_Depth, fl_input.f_Duff, params.f_DFM
+    fd.duff_eq20(duff_input, fl_input, env_var)
+    fl_input.f_Depth, fl_input.f_Duff, env_var.duff_moisture
     assert duff_input.f_Per == (0.143441 - ( (140 - 140.0) * 0.0049))
     '''
  #test duff default function   
@@ -158,7 +158,7 @@ def test_duff_default():
     
 #test duff_south_east() function    
 def test_duff_se():
-    params = SimParams()
+    env_var = PointDynamic()
     duff_input = DuffCon()
     fl_input = FuelloadInput()
     
@@ -166,13 +166,13 @@ def test_duff_se():
     
     for cg, output in cg_cases:
         fl_input.covergroup = cg
-        fd.duff_south_east(duff_input, fl_input, params)
+        fd.duff_south_east(duff_input, fl_input, env_var)
         assert duff_input.i_PerEqu == output 
     
     
 #test duff_north_east() function    
 def test_duff_ne():
-    params = SimParams()
+    env_var = PointDynamic()
     duff_input = DuffCon()
     fl_input = FuelloadInput()
     
@@ -180,29 +180,23 @@ def test_duff_ne():
     
     for cg, output in cg_cases:
         fl_input.covergroup = cg
-        fd.duff_north_east(duff_input, fl_input, params)
+        fd.duff_north_east(duff_input, fl_input, env_var)
         assert duff_input.i_PerEqu == output 
         
        
     
 #test that duff manager runs  
 def test_duff_manager():
-    params = SimParams()
+    env_var = PointDynamic()
     duff_input = DuffCon()
     fl_input = FuelloadInput()
-    fd.duff_manager(duff_input, fl_input, params)
+    fd.duff_manager(duff_input, fl_input, env_var)
 
-#test the ES calc code runs
-def test_es_con_calc():
-    con = Consumption()
-    sigma = SigmaVals()
-    conout = ConOutput()
-    emi = Emission()
-    fes.es_calc(con, sigma, emi, conout, 16)
+
     
 
             
 
-test_duff_mng0 = fd.duff_manager(duff, flinput, params)                
+            
 
-print("test_duff_mng0 = " + str(test_duff_mng0)) 
+

@@ -9,8 +9,8 @@ from .datatypes import (
     e_Region,
     DuffCon,
     ConOutput,
-    SimParams,
     HSFBCon,
+    PointDynamic
 )
 
 
@@ -32,13 +32,12 @@ from .datatypes import (
 
 
 def HSF_Mngr(
-    flinput: FuelloadInput, duff: DuffCon, Con: ConOutput, params: SimParams, hsf: HSFBCon, LS, Lh
-):
+    flinput: FuelloadInput, duff: DuffCon, Con: ConOutput, hsf: HSFBCon, LS, Lh, env_var:PointDynamic):
     # DUF_Init(s_Duf)
 
     # Duff
     Con.f_DufPre = flinput.f_Duff
-    fd.duff_manager(duff, flinput, params)
+    fd.duff_manager(duff, flinput, env_var)
 
     Con.i_DufEqu = fd.calc_duff_consumed(duff, flinput)
 
@@ -56,7 +55,7 @@ def HSF_Mngr(
 
     # Shrub
     Con.f_ShrPre = flinput.f_Shrub
-    Con.i_ShrEqu = Calc_Shrub(flinput, params, hsf, LS)
+    Con.i_ShrEqu = Calc_Shrub(flinput, hsf, LS)
 
     # Foliage
     Con.f_FolPre = flinput.f_CroFol
@@ -76,7 +75,7 @@ def HSF_Mngr(
 # In: a_CI.....Consume Input struct
 # Out: af.......Amount of Shrub Reduction in tons per acre
 # Ret: shrub reduction equation used to make calculation
-def Calc_Shrub(flinput: FuelloadInput, params: SimParams, hsf: HSFBCon, LS):
+def Calc_Shrub(flinput: FuelloadInput, env_var: PointDynamic, hsf: HSFBCon, LS):
     if flinput.covergroup == e_Covergroup.SageBrush:
         if flinput.season == e_Season.Fall:
             hsf.i_ShrPerEqu = 233
@@ -96,7 +95,7 @@ def Calc_Shrub(flinput: FuelloadInput, params: SimParams, hsf: HSFBCon, LS):
             hsf.i_ShrPerEqu = 234
     else:
         hsf.i_ShrPerEqu = 23
-    shrub_consumed = Shrub_Equ(flinput, hsf, params, LS)
+    shrub_consumed = Shrub_Equ(flinput, hsf, LS, env_var)
     # If doing Batch with User specified Equation # and there is a non-missing  */
     # equations number to use, if not keep the value done above, we previously  */
     # checked for invalid eq # */
@@ -128,7 +127,7 @@ def Calc_Shrub(flinput: FuelloadInput, params: SimParams, hsf: HSFBCon, LS):
 # In: a_FUL.....Fuel Loading Struct, this has tons per acre, moiture etc.
 # i_Equ....equation to use
 # Ret: amount of shrub reduction
-def Shrub_Equ(flinput: FuelloadInput, hsf: HSFBCon, params: SimParams, LS):
+def Shrub_Equ(flinput: FuelloadInput, hsf: HSFBCon, env_var: PointDynamic, duff:DuffCon, LS):
     if hsf.i_ShrPerEqu == 23:
         return flinput.f_Shrub * 0.60
     if hsf.i_ShrPerEqu == 231:
@@ -141,15 +140,12 @@ def Shrub_Equ(flinput: FuelloadInput, hsf: HSFBCon, params: SimParams, LS):
         return flinput.f_Shrub * 0.80
 
     if hsf.i_ShrPerEqu == 234:
-        f_Percent = Equ_234_Per(flinput, params)
+        f_Percent = Equ_234_Per(flinput, env_var, duff)
         return flinput.f_Shrub * f_Percent
 
     if hsf.i_ShrPerEqu == 236:  # Pine Flatwoods
         f = PFW_Shrub_Eq236(flinput, LS)
         return f
-
-
-# In[6]:
 
 
 # Equation 234:
@@ -162,8 +158,10 @@ def Shrub_Equ(flinput: FuelloadInput, hsf: HSFBCon, params: SimParams, LS):
 # prescribed fires in the south. USDA Forest Service Res. Pap. SE-187.
 
 
-def Equ_234_Per(flinput: FuelloadInput, params: SimParams):
-    f_W = Equation_16(flinput, params)
+def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic, duff:DuffCon):
+    
+    fd.duff_eq16(duff, flinput, env_var)
+    f_W = duff.f_Per
     if f_W == 0:
         return 0
 
@@ -176,7 +174,7 @@ def Equ_234_Per(flinput: FuelloadInput, params: SimParams):
         return 0
 
     f = (
-        (3.2484 + 0.4322 * f_WPRE + 0.6765 * f_ShrReg - 0.0276 * params.f_DFM - 5.0796 / f_WPRE) - f_W
+        (3.2484 + 0.4322 * f_WPRE + 0.6765 * f_ShrReg - 0.0276 * env_var.duff_moisture - 5.0796 / f_WPRE) - f_W
     ) / f_ShrReg
 
     if f < 0:
@@ -186,27 +184,6 @@ def Equ_234_Per(flinput: FuelloadInput, params: SimParams):
     return f
 
 
-# In[7]:
-
-
-# Equation 16:
-# Used for predicting duff consumption (%DR) in the Southeast except in pocosin cover groups.
-# PreDL110=litter load+duff load+1-hr load+10-hr load, EDM=entire duff moisture, PreL110=preburn
-# litter load+1-hr+10-hr, DuLittCons=load of litter+duff consumed
-# DuLittCons = 3.4958 + (0.3833 PreDL110) – (0.0237 EDM) – (5.6075/PreDL110)
-# If DuLittCons <= PreL110 then %DR = 0
-# If DuLittCons > PreL110 then %DR = ((DuLittCons – PreL110) / (PreDL110 – PreL110)) * 100%
-# Source: Hough, W.A. 1978. Estimating available fuel weight consumed by prescribed fires in the south.
-# USDA Forest Service Res. Pap. SE-187
-
-
-def Equation_16(flinput: FuelloadInput, params: SimParams):
-    f_WPRE = flinput.f_Lit + flinput.f_Duff + flinput.f_DW10 + flinput.f_DW1
-    if f_WPRE == 0:
-        return 0
-
-    f_W = 3.4958 + (0.3833 * f_WPRE) - (0.0237 * params.f_DFM) - (5.6075 / f_WPRE)
-    return f_W
 
 
 # In[44]:
@@ -316,9 +293,6 @@ def Calc_CrownBranch(flinput: FuelloadInput, hsf: HSFBCon):
         crownbr_consumed = crownbr_post = hsf.f_BraPer = 0
 
     return hsf.f_BraPer
-
-
-# In[16]:
 
 
 # Name: Calc_CrownFoliage

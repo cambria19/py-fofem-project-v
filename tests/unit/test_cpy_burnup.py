@@ -6,7 +6,6 @@ import pytest
 import py_fofem.duff as fd
 import py_fofem.burnup as fb
 from py_fofem.datatypes import *
-import py_fofem.glob_vars as glob
 
 
 #make an FFI object
@@ -44,6 +43,7 @@ def test_heatexchange():
             
         logging.debug("u = " + str(u) + " , d = " + str(d))
         for dia, tf, ts, cond in test_cases:
+            env_var = PointDynamic()
 
             fofem_lib.BRN_SetFireDat(0, 0, 0, u, d, 0,  0, 0, 0, 0, 0)
             hfm_cdouble = ffi.new('double *')
@@ -52,8 +52,8 @@ def test_heatexchange():
 
             hfm, hbar, enu = fb.HeatExchange(u, d, dia, tf, ts, cond)
             fofem_lib.HeatExchange(dia, tf, ts, hfm_cdouble, hbar_cdouble, cond, en_cdouble)
-            fb.glob_defines.u = u
-            fb.glob_defines.d = d
+            env_var.u = u
+            env_var.d = d
             assert hfm == pytest.approx(hfm_cdouble[0])
             assert hbar == pytest.approx(hbar_cdouble[0], abs=1e-3)
             assert enu == pytest.approx(en_cdouble[0], abs=1e-3)
@@ -83,13 +83,14 @@ def test_tempf():
                   ]
     tamb_cases = [0, 15, 25, 35, 50]
     for tamb in tamb_cases:
+        env_var = PointDynamic()
         fofem_lib.BRN_SetFireDat(0, 0, 0, 0, 0, tamb,  0, 0, 0, 0, 0)
-        fb.glob_defines.tamb = tamb+273
+        env_var.tamb = tamb+273
 
         for q, r in test_cases:
-            py_out = fb.TempF(q, r)
+            py_out = fb.TempF(q, r, env_var)
             c_out = fofem_lib.TempF(q, r)
-            #logging.debug("tamb = " + str(glob_defines.tamb))
+            #logging.debug("tamb = " + str(env_var.tamb))
             assert py_out == c_out
         
 def test_ff():
@@ -99,11 +100,12 @@ def test_ff():
                   (2, 450, 900)]
     tamb_cases = [0, 15, 25, 35, 50]
     for tamb in tamb_cases:
+        env_var = PointDynamic()
         fofem_lib.BRN_SetFireDat(0, 0, 0, 0, 0, tamb,  0, 0, 0, 0, 0)
-        fb.glob_defines.tamb = tamb+273
+        env_var.tamb = tamb+273
         
         for x, tpfi, tpig in test_cases:
-            py_out = fb.ff(x, tpfi, tpig)
+            py_out = fb.ff(x, tpfi, tpig, env_var)
             c_out = fofem_lib.ff(x, tpfi, tpig)
             logging.debug("tamb is" + str(tamb))
             assert py_out == pytest.approx(c_out)
@@ -116,11 +118,13 @@ def test_tignite():
                   ]
     tamb_cases = [0, 15, 25]
     for tamb in tamb_cases:  
+        env_var = PointDynamic()
+        sim_params = GlobalStatic()
         fofem_lib.BRN_SetFireDat(0, 0, 0, 0, 0, tamb,  0, 0, 0, 0, 0)
-        fb.glob_defines.tamb = tamb+273
+        env_var.tamb = tamb+273
         for tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar in test_cases:
 
-            py_out = fb.TIgnite(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar)
+            py_out = fb.TIgnite(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar, sim_params, env_var)
             c_out = fofem_lib.TIgnite(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar)
             assert py_out == pytest.approx(c_out)
        
@@ -158,7 +162,6 @@ def test_burnintensity():
         
 
 def test_start():
-    glob_defines = glob.Global_Vars()
     test_cases = [#(dt, now),
                   (0, 0),
                   (15, 0),
@@ -172,7 +175,12 @@ def test_start():
     ad_Con_cdouble = ffi.new('double *')
     
     for dt, now in test_cases:
-        py_out = fb.start(dt, now)
+        fuel_component = FuelComponent()
+        fuel_pair = FuelPair
+        env_var = PointDynamic
+        sim_params = GlobalStatic
+        
+        py_out = fb.start(dt, now, fuel_component, fuel_pair, env_var, sim_params)
         c_out = fofem_lib.Start(dt, now, ncalls_clong, ad_Con_cdouble)
         assert py_out == c_out
     

@@ -150,16 +150,19 @@ class GlobalStatic:
     def __init__(self):
         #simulation parameters
         self.MAXNO = 20  # Max number of fuel loadings allowed
-        self.l_MAX_TIMES = 3000                                      # maximum number iterations burnup does, default 3000  
+        self.l_MAX_TIMES = 3000                                         # maximum number iterations burnup does, default 3000  
         self.f_TIMESTEP = 15                                            # time step for integration of burning rates.                 
         self.MAXKL = self.MAXNO * (self.MAXNO + 1) / 2 + self.MAXNO
         self.MXSTEP = 20                                                # max dimension of historical sequences
         self.number = 0                                                 # number of fuel componants
         self.ntimes = 0                                                 # number of iterations
         self.dt = 0.0                                                   # change in time
+        self.tpdry = 253.0                                              # temperature ( all components ) start drying ( K )
+        self.gf_CriInt = 15                                             # fire intensity that decides smoldering vs flaming
         
         self.e_small = 1e-8                                             # lower fuel load limit
-        self.e_big = 1e6   
+        self.e_big = 1e6
+        self.fimin = 0.1   
         
         
 class FuelComponent:
@@ -178,8 +181,6 @@ class FuelComponent:
         self.tpig_adj = 273                                             # adjustment factor for tpig
         self.tchar_adj = 273                                            # adjustment factor for tchar
         self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K
-        self.tpdry = 253.0                                              # temperature ( all components ) start drying ( K )
-        self.gf_CriInt = 15                                             # fire intensity that decides smoldering vs flaming
         self.ak = 0.0                                                   # dimensionless parameter that scales the planform area of a particle to its area of influence
         self.wdry =   0.0                                               # ovendry mass loading , kg / sq m
         self.ash =    0.0                                               # mineral content , fraction dry mass
