@@ -42,7 +42,7 @@ def HSF_Mngr(
     Con.i_DufEqu = fd.calc_duff_consumed(duff, flinput)
 
     # Duff Depth
-    Con.f_DufDepPre = flinput.f_DuffDepth
+    Con.f_DufDepPre = flinput.f_Depth
     # Con.f_DufDepPos, Con.f_DufDepPer = DUF_GetDepRed(a_CI, s_Duf)
     Con.f_DufDepCon = duff.f_Red
     # Con.i_DufDepEqu = duff.i_RedEqu
@@ -55,7 +55,7 @@ def HSF_Mngr(
 
     # Shrub
     Con.f_ShrPre = flinput.f_Shrub
-    Con.i_ShrEqu = Calc_Shrub(flinput, hsf, LS)
+    Con.i_ShrEqu = Calc_Shrub(flinput, duff, env_var, hsf, LS)
 
     # Foliage
     Con.f_FolPre = flinput.f_CroFol
@@ -75,7 +75,7 @@ def HSF_Mngr(
 # In: a_CI.....Consume Input struct
 # Out: af.......Amount of Shrub Reduction in tons per acre
 # Ret: shrub reduction equation used to make calculation
-def Calc_Shrub(flinput: FuelloadInput, env_var: PointDynamic, hsf: HSFBCon, LS):
+def Calc_Shrub(flinput: FuelloadInput, duff: DuffCon, env_var: PointDynamic, hsf: HSFBCon, LS):
     if flinput.covergroup == e_Covergroup.SageBrush:
         if flinput.season == e_Season.Fall:
             hsf.i_ShrPerEqu = 233
@@ -95,7 +95,7 @@ def Calc_Shrub(flinput: FuelloadInput, env_var: PointDynamic, hsf: HSFBCon, LS):
             hsf.i_ShrPerEqu = 234
     else:
         hsf.i_ShrPerEqu = 23
-    shrub_consumed = Shrub_Equ(flinput, hsf, LS, env_var)
+    shrub_consumed = Shrub_Equ(flinput, hsf, env_var, duff, LS)
     # If doing Batch with User specified Equation # and there is a non-missing  */
     # equations number to use, if not keep the value done above, we previously  */
     # checked for invalid eq # */

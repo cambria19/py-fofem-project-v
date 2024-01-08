@@ -17,9 +17,9 @@ def loc(k, l):
 """
 
 
-def set_len7(cr):
-    if len(cr) == 6:
-        cr += " "
+# def set_len7(cr):
+#     if len(cr) == 6:
+#         cr += " "
 
 
 """       
@@ -90,8 +90,8 @@ def blk_end_line(cr_Line, i_Len):
 """
 
 
-def to_int(cr_RB, iA_Col, iB_Col):
-    return int(cr_RB[iA_Col - 1 : iB_Col])
+# def to_int(cr_RB, iA_Col, iB_Col):
+#     return int(cr_RB[iA_Col - 1 : iB_Col])
 
 
 """
@@ -104,8 +104,8 @@ def to_int(cr_RB, iA_Col, iB_Col):
 """
 
 
-def to_str(cr_RB, iA_Col, iB_Col):
-    return cr_RB[iA_Col - 1 : iB_Col]
+# def to_str(cr_RB, iA_Col, iB_Col):
+#     return cr_RB[iA_Col - 1 : iB_Col]
 
 
 """
@@ -120,8 +120,8 @@ Name: ToFlo
 """
 
 
-def to_flo(cr_RB, iA_Col, iB_Col):
-    return float(cr_RB[iA_Col - 1 : iB_Col])
+# def to_flo(cr_RB, iA_Col, iB_Col):
+#     return float(cr_RB[iA_Col - 1 : iB_Col])
 
 
 """
@@ -133,36 +133,36 @@ Name: isBlank
 """
 
 
-def is_blank(cr):
-    return not cr.strip()
+# def is_blank(cr):
+#     return not cr.strip()
 
 
-"""
-Name: isBlank_Tab
- Desc: See if a line contains only blanks, is empty
- NOTE: This also checks for tab charaters in the line, tabs will also
-       make the line appear to be empty.
-   In: cr......string
-  Ret: 1....Blank Line
-       0....not Empty
-"""
+# """
+# Name: isBlank_Tab
+#  Desc: See if a line contains only blanks, is empty
+#  NOTE: This also checks for tab charaters in the line, tabs will also
+#        make the line appear to be empty.
+#    In: cr......string
+#   Ret: 1....Blank Line
+#        0....not Empty
+# """
 
 
-def is_blank_tab(cr):
-    return not cr.strip() or "\t" in cr
+# def is_blank_tab(cr):
+#     return not cr.strip() or "\t" in cr
 
 
-"""
- Name: isBlankCR
- Desc: See if a line contains only blanks and or car ret, line feed
-   In: cr......string
-  Ret: 1....Blank Line
-       0....not Empty
-"""
+# """
+#  Name: isBlankCR
+#  Desc: See if a line contains only blanks and or car ret, line feed
+#    In: cr......string
+#   Ret: 1....Blank Line
+#        0....not Empty
+# """
 
 
-def is_blank_cr(cr):
-    return not cr.strip() or "\n" in cr or "\r" in cr
+# def is_blank_cr(cr):
+#     return not cr.strip() or "\n" in cr or "\r" in cr
 
 
 """
@@ -198,8 +198,8 @@ def left_just(cr):
 """
 
 
-def str_rep_chr(cr, c_This, c_That):
-    return cr.replace(c_This, c_That)
+# def str_rep_chr(cr, c_This, c_That):
+#     return cr.replace(c_This, c_That)
 
 
 """
@@ -239,14 +239,14 @@ def remove_fn(cr):
 """
 
 
-def end_null(cr):
-    i = 0
-    for c in cr:
-        if c == " ":
-            cr = cr[:i] + "0" + cr[i + 1 :]
-            break
-        i += 1
-    return cr
+# def end_null(cr):
+#     i = 0
+#     for c in cr:
+#         if c == " ":
+#             cr = cr[:i] + "0" + cr[i + 1 :]
+#             break
+#         i += 1
+#     return cr
 
 
 """
@@ -258,12 +258,12 @@ Name: isFile
 """
 
 
-def is_file(cr_PathFN):
-    try:
-        with open(cr_PathFN, "r"):
-            return True
-    except FileNotFoundError:
-        return False
+# def is_file(cr_PathFN):
+#     try:
+#         with open(cr_PathFN, "r"):
+#             return True
+#     except FileNotFoundError:
+#         return False
 
 
 """
@@ -271,21 +271,21 @@ def is_file(cr_PathFN):
 """
 
 
-def inch_meter(f_Inch):  # inch to meter
-    f_InchinMeter = 39.37
-    return f_Inch / f_InchinMeter
+# def inch_meter(f_Inch):  # inch to meter
+#     f_InchinMeter = 39.37
+#     return f_Inch / f_InchinMeter
 
 
-def inch_to_cent(f_Inch):  # inch to centimeter
-    return f_Inch * 2.54
+# def inch_to_cent(f_Inch):  # inch to centimeter
+#     return f_Inch * 2.54
 
 
-def cent_to_inch(f_Cent):  # centimeter to inch
-    return f_Cent * 0.393701
+# def cent_to_inch(f_Cent):  # centimeter to inch
+#     return f_Cent * 0.393701
 
 
-def mm_to_inch(mm):  # mm to inch
-    return mm * 0.0393700787
+# def mm_to_inch(mm):  # mm to inch
+#     return mm * 0.0393700787
 
 
 """
@@ -343,13 +343,13 @@ Desc: Covert a number of seconds to 'Hr:Mn:Se' as a string
 """
 
 
-def hr_min_sec(seconds):
-    i_sec = seconds % 60
-    i = seconds // 60
-    i_min = i % 60
-    i = i // 60
-    i_hr = i % 60
-    return f"{i_hr:02d}:{i_min:02d}:{i_sec:02d}"
+# def hr_min_sec(seconds):
+#     i_sec = seconds % 60
+#     i = seconds // 60
+#     i_min = i % 60
+#     i = i // 60
+#     i_hr = i % 60
+#     return f"{i_hr:02d}:{i_min:02d}:{i_sec:02d}"
 
 
 """
@@ -366,12 +366,12 @@ def hr_min_sec(seconds):
 """
 
 
-def get_line(bur, row):
-    lines = bur.split("\n")
-    if row < len(lines):
-        return lines[row].strip()
-    else:
-        return None
+# def get_line(bur, row):
+#     lines = bur.split("\n")
+#     if row < len(lines):
+#         return lines[row].strip()
+#     else:
+#         return None
 
 
 """
