@@ -2,3 +2,4 @@ numpy
 pytest
 cffi
 build
+twine

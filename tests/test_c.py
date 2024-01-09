@@ -10,7 +10,7 @@ import py_fofem.glob_vars as glob
 ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-header_paths = ['tests/cpp_libs/cffi_structs.cffih', 'tests/cpp_libs/cffi_func.cffih']
+header_paths = ['cpp_libs/cffi_structs.cffih', 'cpp_libs/cffi_func.cffih']
 
 for path in header_paths:
     with open(path, 'r') as myfile:
@@ -18,7 +18,7 @@ for path in header_paths:
         ffi.cdef(source)
         
 #ffi.cdef("int myfunc(int input, int *output);")
-fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_debug_c.dylib')
+fofem_lib = ffi.dlopen('cpp_libs/libfofem_debug_c.dylib')
 
 
 def test_fic_funcs():
