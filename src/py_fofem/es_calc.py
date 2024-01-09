@@ -29,6 +29,8 @@ class FIC:
     def __init__(self, e_SURat, e_dendry, term, test, wnoduff,cr_FS ):
         self.componants = [e_SURat, e_dendry, term, test, wnoduff]
         self.cr_FS = cr_FS
+    def __str__(self):
+        return(str(self.componants)+" "+str(self.cr_FS))
         
 FICs = [
     #TODO change so that there is not a mixed type array
@@ -61,35 +63,35 @@ Desc: for the current time step save each components info
 
 
 def FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, sigma: SigmaVals):
-    for FIC in FICs:
-        if FIC.componants[0] < 0:  # neg fuel case
-            FIC.componants[2] = 0
-            FIC.componants[3] = 0
-            FIC.componants[4] = 0
-            FIC.cr_FS = ""
+    for fic in FICs:
+        if fic.componants[0] < 0:  # neg fuel case
+            fic.componants[2] = 0
+            fic.componants[3] = 0
+            fic.componants[4] = 0
+            fic.cr_FS = ""
 
     if d_SURat < (sigma_vals.e_SURat_DWk_3_6 + 1):  # 1000 h fuel case
-        for FIC in FICs:
-            if FIC.componants[0] == d_SURat and FIC.componants[1] == d_dendry:
-                FIC.componants[2] = term
-                FIC.componants[3] = test
-                FIC.componants[4] = wnoduff
-                FIC.cr_FS = cr_FS
+        for fic in FICs:
+            if fic.componants[0] == d_SURat and fic.componants[1] == d_dendry:
+                fic.componants[2] = term
+                fic.componants[3] = test
+                fic.componants[4] = wnoduff
+                fic.cr_FS = cr_FS
                 return
     else:
-        for FIC in FICs:
-            if FIC.componants[0] == d_SURat:
-                FIC.componants[2] = term
-                FIC.componants[3] = test
-                FIC.componants[4] = wnoduff
-                FIC.cr_FS = cr_FS
+        for fic in FICs:
+            if fic.componants[0] == d_SURat:
+                fic.componants[2] = term
+                fic.componants[3] = test
+                fic.componants[4] = wnoduff
+                fic.cr_FS = cr_FS
                 return
 
 
 def FIC_SmoPercent(d_SURat):
-    for FIC in FICs:
-        if FIC.componants[0] == d_SURat:
-            if FIC.cr_FS == "S":
+    for fic in FICs:
+        if fic.componants[0] == d_SURat:
+            if fic.cr_FS == "S":
                 return 1
             else:
                 return 0
@@ -105,16 +107,16 @@ def FIC_1kSmoPercent(sigma: SigmaVals):
     tot = 0
     smo = 0
     f = 0
-    for FIC in FICs:
-        if FIC.componants[0] < 0:
+    for fic in FICs:
+        if fic.componants[0] < 0:
             break
-        elif FIC.componants[0] > (sigma_vals.e_SURat_DWk_3_6 + 1):  # only want 1k fuels
+        elif fic.componants[0] > (sigma_vals.e_SURat_DWk_3_6 + 1):  # only want 1k fuels
             continue
 
-        tot = tot + FIC.componants[4]  # total 1000k load
-        if FIC.cr_FS == "F":
+        tot = tot + fic.componants[4]  # total 1000k load
+        if fic.cr_FS == "F":
             continue  # only want smoldering
-        smo = smo + FIC.componants[4]  # total smoldering load
+        smo = smo + fic.componants[4]  # total smoldering load
 
     if smo == 0:
         f = 0
@@ -132,14 +134,14 @@ Desc: Calculates the percent of consumption that occured as smoldering
 def FIC_Percent():
     Fla = 0
     Smo = 0
-    for FIC in FICs:
+    for fic in FICs:
         #TODO change range to 12 and get rid of -1 sigma value row in FIC array
-        if FIC.componants[0] < 0:
+        if fic.componants[0] < 0:
             break
-        if FIC.cr_FS == "S":
-            Smo = Smo + FIC.componants[4]
-        elif FIC.cr_FS == "F":
-            Fla = Fla + FIC.componants[4]
+        if fic.cr_FS == "S":
+            Smo = Smo + fic.componants[4]
+        elif fic.cr_FS == "F":
+            Fla = Fla + fic.componants[4]
     f = Smo + Fla
     g = Smo / f
     return g
