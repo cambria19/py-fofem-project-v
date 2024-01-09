@@ -2,7 +2,7 @@ from cffi import FFI
 import logging
 logging.basicConfig(level=logging.DEBUG)
 
-from py_fofem.datatypes import *
+from py_fofem.datatypes import SigmaVals.
 import py_fofem.es_calc as fe
 import py_fofem.glob_vars as glob
 
@@ -23,21 +23,21 @@ fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_debug_c.dylib')
 
 def test_fic_funcs():
     sigma_vals = SigmaVals()
-    glob_defines = glob.Global_Vars()
+    
     fic_cases = [#(d_SURat, d_dendry, term, test, wnoduff, cr_FS),
                  #(-1                         , 0,                           0, 0, 0, ""),
                  #(sigma_vals.e_SURat_Lit     , 0,                           0, 0, 0, ""),
                  #(sigma_vals.e_SURat_DW1     , 300,                         1, 5, 2, "F"),
                  (sigma_vals.e_SURat_DW10    , 301.5,                       -0.1, -2, 4.5, "F"),
                  (sigma_vals.e_SURat_DW100   , 455,                         0.2, 0.1, 10, "S"),
-                 #(sigma_vals.e_SURat_DWk_3_6 , glob_defines.e_Snd_dendry,   0, 0, 0,  ""),
-                 #(sigma_vals.e_SURat_DWk_6_9 , glob_defines.e_Snd_dendry,   1, 2, 3,  "F"),
-                 #(sigma_vals.e_SURat_DWk_9_20, glob_defines.e_Snd_dendry,   2, 5, 6,  "S"),
-                 #(sigma_vals.e_SURat_DWk_20  , glob_defines.e_Snd_dendry,   1, 100, 40,  "F"),
-                 #(sigma_vals.e_SURat_DWk_3_6 , glob_defines.e_Rot_dendry,   2, 0.5, 20,  "S"),
-                 #(sigma_vals.e_SURat_DWk_6_9 , glob_defines.e_Rot_dendry,   3, 0.1, 0.5,  "S"),
-                 #(sigma_vals.e_SURat_DWk_9_20, glob_defines.e_Rot_dendry,   4, -2, -1,  "S"),
-                 #(sigma_vals.e_SURat_DWk_20  , glob_defines.e_Rot_dendry,   6, 3.2, 100,  "S"),
+                 #(sigma_vals.e_SURat_DWk_3_6 , e_Snd_dendry,   0, 0, 0,  ""),
+                 #(sigma_vals.e_SURat_DWk_6_9 , e_Snd_dendry,   1, 2, 3,  "F"),
+                 #(sigma_vals.e_SURat_DWk_9_20, e_Snd_dendry,   2, 5, 6,  "S"),
+                 #(sigma_vals.e_SURat_DWk_20  , e_Snd_dendry,   1, 100, 40,  "F"),
+                 #(sigma_vals.e_SURat_DWk_3_6 , e_Rot_dendry,   2, 0.5, 20,  "S"),
+                 #(sigma_vals.e_SURat_DWk_6_9 , e_Rot_dendry,   3, 0.1, 0.5,  "S"),
+                 #(sigma_vals.e_SURat_DWk_9_20, e_Rot_dendry,   4, -2, -1,  "S"),
+                 #(sigma_vals.e_SURat_DWk_20  , e_Rot_dendry,   6, 3.2, 100,  "S"),
                  ]
 input("Press enter to continue")
 
