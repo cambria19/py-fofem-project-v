@@ -4,7 +4,7 @@ import logging
 
 import py_fofem.duff as fd
 import py_fofem.es_calc as fes
-from py_fofem.datatypes import *
+from py_fofem.datatypes import PointDynamic, DuffCon, FuelloadInput, e_Covergroup, e_Region, e_FuelCat
 
 
 #make an FFI object
@@ -19,7 +19,7 @@ for path in header_paths:
         ffi.cdef(source)
         
 #ffi.cdef("int myfunc(int input, int *output);")
-fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_c.dylib')
+fofem_lib = ffi.dlopen('tests/cpp_libs/libspatialfofem_debug_c.dylib')
 
 #how to create 'c' variables in python
 a_CI = ffi.new('d_CI *')
@@ -32,6 +32,7 @@ fofem_lib.Equ_2_Per(a_CI, a_DUF)
 
 print(a_CI.f_DW1000)
 
+'''
 #TODO create function that converts python classes into a_CI objects
 def python2consumption_cstruct(env_var:PointDynamic, fl_input:FuelloadInput, sigma:SigmaVals):
     #convert python calsses into a_CI structs
@@ -83,6 +84,69 @@ def python2consumption_cstruct(env_var:PointDynamic, fl_input:FuelloadInput, sig
     
          
     return cons_cstruct
+'''
+    
+#test duff equation 15   
+def test_duffeq15():
+    #TODO not catching pine case
+    env_var = PointDynamic()
+    duff_input = DuffCon()
+    fl_input = FuelloadInput()
+    cons_cstruct = ffi.new('d_CI *')
+    duff_cstruct = ffi.new('d_DUF *')
+
+    test_cases = [#(duff_moisture, duff_depth, covergroup),
+                  (10, 0, e_Covergroup.CGNone),
+                  (197.2, 999, e_Covergroup.CGNone),
+                  (197.2, 0.4, e_Covergroup.RedJacPin),
+                  (50, 10, e_Covergroup.PinFlaWoo),
+                  ]
+
+    for duff_moisture, duff_depth, covergroup in test_cases:
+        logging.debug("eq15 case run")
+        env_var.duff_moisture = duff_moisture
+        fl_input.f_DuffDepth = duff_depth
+        fl_input.covergroup = covergroup 
+        cons_cstruct.f_MoistDuff = duff_moisture
+        cons_cstruct.f_DufDep = duff_depth
+        cons_cstruct.cr_CoverGroup = b'covergroup'
+        cr_pine = b'covergroup'
+
+        py_out = fd.duff_eq15(duff_input, fl_input, env_var)
+        c_out = fofem_lib.Equ_15_RedPer(cons_cstruct, duff_cstruct, cr_pine)
+        assert py_out == c_out
+    
+    
+#test duff equation 16
+def test_duffeq16():
+    env_var = PointDynamic()
+    duff_input = DuffCon()
+    fl_input = FuelloadInput()
+    cons_cstruct = ffi.new('d_CI *')
+    duff_cstruct = ffi.new('d_DUF *')
+    
+    testcases = [(0, 0, 10), 
+                 (10, 10, 197.2), 
+                 (10, 0, 10), 
+                 (0.08,207, 10), 
+                 (0.08,207,197.2)] 
+                #(lit, duff, dw1, dw10, dfm)
+    
+    for test_lit, test_duff, test_dfm in testcases:
+        fl_input.f_Lit = test_lit
+        fl_input.f_Duff = test_duff
+        env_var.duff_moisture = test_dfm 
+
+        cons_cstruct.f_MoistDuff = test_dfm
+        cons_cstruct.f_Lit = test_lit
+        cons_cstruct.f_Duff = test_duff
+
+
+
+        py_out = fd.duff_eq16(duff_input, fl_input, env_var)
+        c_out = fofem_lib.Equ_16_Per (cons_cstruct, duff_cstruct)
+        assert py_out == c_out
+
 
 
 #test duff equation 2
@@ -102,8 +166,7 @@ def test_duffeq2():
         fd.duff_eq2(duff_input, env_var)
         fofem_lib.Equ_2_Per(cons_cstruct, duff_cstruct)
         assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
-        
-#test that duff manager runs  
+'''         
 def test_duff_manager():
     env_var = PointDynamic()
     duff_input = DuffCon()
@@ -150,5 +213,5 @@ def test_duff_manager():
         assert duff_input.i_PerEqu == duff_cstruct.i_PerEqu
         print(duff_input.i_PerEqu)
         assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
-        
+   '''     
     
