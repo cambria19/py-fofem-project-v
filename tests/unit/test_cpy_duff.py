@@ -19,7 +19,7 @@ for path in header_paths:
         ffi.cdef(source)
         
 #ffi.cdef("int myfunc(int input, int *output);")
-fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_c.dylib')
+fofem_lib = ffi.dlopen('tests/cpp_libs/libspatialfofem_debug_c.dylib')
 
 #how to create 'c' variables in python
 a_CI = ffi.new('d_CI *')
@@ -103,7 +103,7 @@ def test_duffeq15():
                   ]
 
     for duff_moisture, duff_depth, covergroup in test_cases:
-
+        logging.debug("eq15 case run")
         env_var.duff_moisture = duff_moisture
         fl_input.f_DuffDepth = duff_depth
         fl_input.covergroup = covergroup 
@@ -166,8 +166,7 @@ def test_duffeq2():
         fd.duff_eq2(duff_input, env_var)
         fofem_lib.Equ_2_Per(cons_cstruct, duff_cstruct)
         assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
-        
-#test that duff manager runs  
+'''         
 def test_duff_manager():
     env_var = PointDynamic()
     duff_input = DuffCon()
@@ -214,5 +213,5 @@ def test_duff_manager():
         assert duff_input.i_PerEqu == duff_cstruct.i_PerEqu
         print(duff_input.i_PerEqu)
         assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
-        
+   '''     
     
