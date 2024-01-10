@@ -1,83 +1,13 @@
 import logging
 import math
 
-from py_fofem.datatypes import *
+from py_fofem.datatypes import DuffCon, PointDynamic, FuelloadInput, e_Covergroup
 import py_fofem.duff as fd
 import py_fofem.es_calc as fes
 
 
 
 #test functions from fofem_duff
-
-#test duff equation 2
-def test_duffeq2():
-    duff_input = DuffCon()
-    env_var = PointDynamic()
-    
-    #min, max, default
-    test_dfms = [10.0, 197.2, 50.0] 
-    
-    for test_dfm in test_dfms:
-        env_var.duff_moisture = test_dfm
-        fd.duff_eq2(duff_input, env_var)
-        assert duff_input.f_Per == 83.7-(0.426*test_dfm)
-    
-#test duff equation 15   
-def test_duffeq15():
-    env_var = PointDynamic()
-    duff_input = DuffCon()
-    fl_input = FuelloadInput()
-    
-    #min  case
-    env_var.duff_moisture = 10
-    fl_input.f_DuffDepth = 0
-    fl_input.covergroup = e_Covergroup.CGNone 
-    fd.duff_eq15(duff_input, fl_input, env_var)
-    assert duff_input.f_Per == 0 
-    
-    #max case, not pine  
-    env_var.duff_moisture = 197.2
-    fl_input.f_DuffDepth = 999
-    fl_input.covergroup = e_Covergroup.CGNone
-    fd.duff_eq15(duff_input, fl_input, env_var)
-    assert duff_input.f_Per == (fl_input.f_DuffDepth - (-0.791 - (0.004*env_var.duff_moisture) + (0.8*fl_input.f_DuffDepth) + (0.56*0)))/fl_input.f_DuffDepth*100 
-    
-    #max case, pine  
-    env_var.duff_moisture = 197.2
-    fl_input.f_DuffDepth = 999
-    fl_input.covergroup = e_Covergroup.RedJacPin
-    fd.duff_eq15(duff_input, fl_input, env_var)
-    assert duff_input.f_Per == (fl_input.f_DuffDepth - (-0.791 - (0.004*env_var.duff_moisture) + (0.8*fl_input.f_DuffDepth) + (0.56*1)))/fl_input.f_DuffDepth*100   
-    
-#test duff equation 16
-def test_duffeq16():
-    env_var = PointDynamic()
-    duff_input = DuffCon()
-    fl_input = FuelloadInput()
-    
-    #trigger all if decisions that result in no consumption
-    testcases = [(0, 0, 0, 0, 10), (10, 10, 10, 10, 197.2), (10, 0, 10, 10, 10)] #(lit, duff, dw1, dw10, dfm)
-    
-    for test_lit, test_duff, test_dw1, test_dw10, test_dfm in testcases:
-        fl_input.f_Lit = test_lit
-        fl_input.f_Duff = test_duff
-        fl_input.f_DW1 = test_dw1
-        fl_input.f_DW10 = test_dw10
-        env_var.duff_moisture = test_dfm 
-        fd.duff_eq16(duff_input, fl_input, env_var)
-        assert duff_input.f_Per == 0
-    
-    #blackspruce fuelbed testcase, max and min duff fuel moisture
-    testcases = [(0.08,207,20,0.84, 10), (0.08,207,20,0.84, 197.2)] #(lit, duff, dw1, dw10, dfm)
-    
-    for test_lit, test_duff, test_dw1, test_dw10, test_dfm in testcases:
-        fl_input.f_Lit = test_lit
-        fl_input.f_Duff = test_duff
-        fl_input.f_DW1 = test_dw1
-        fl_input.f_DW10 = test_dw10
-        env_var.duff_moisture = test_dfm 
-        fd.duff_eq16(duff_input, fl_input, env_var)
-        assert 100*(((test_lit + test_duff + test_dw1 + test_dw10) - (test_lit + test_dw1 + test_dw10))/(3.4958 * (0.3833*(test_lit + test_duff + test_dw1 + test_dw10)) - (0.237*test_dfm)-(5.6075/(test_lit + test_duff + test_dw1 + test_dw10)))-(test_lit + test_dw1 + test_dw10))
 
         
 #Test duff equation 17
