@@ -19,6 +19,7 @@ class e_Covergroup(Enum):
 
 class e_Season(Enum):
     # seasons
+    No_Season = ""
     Winter = "Winter"
     Spring = "Spring"
     Summer = "Summer"
@@ -27,6 +28,7 @@ class e_Season(Enum):
 
 class e_Region(Enum):
     # regions
+    No_Region = ""
     SouthEast = "S"
     InteriorWest = "I"
     PacificWest = "P"
@@ -35,12 +37,13 @@ class e_Region(Enum):
 
 class e_FuelCat(Enum):
     # fuel catagories
+    No_Cat = ""
     Natural = "Natural"
     Piles = "Piles"
     Slash = "Slash"
 
 
-class FuelloadInput:
+class FuelloadInput: #PointStatic
     def __init__(self):
         # fuel load inputs for burnup from the FCCS fuelbed data
         self.s_ID = ""  # Fuelbed num-name
@@ -65,12 +68,10 @@ class FuelloadInput:
         self.f_Depth = 0  # Depth
 
         # these fields are populated by HSF_Mng
-        self.f_HSFCon = 0  # Herb,Shrub,Foliage,Branch consumed
-        self.f_PerDufCon = 0  # percent duff consumed
-        self.region = ""  # region
-        self.season = ""  # season
-        self.fuelcat = ""
-        self.covergroup = ""  # covergroup
+        self.region = e_Region.No_Region  # region
+        self.season = e_Season.No_Season  # season
+        self.fuelcat = e_FuelCat.No_Cat
+        self.covergroup = e_Covergroup.CGNone  # covergroup
 
     # class methods
     # check if value is valid and if so set as self.inputname, otherwise log error code
@@ -165,7 +166,7 @@ class GlobalStatic:
         self.fimin = 0.1   
         
         
-class FuelComponent:
+class FuelComponent: 
     def __init__(self, fuel_load:float=0, fmois:float=0, sigma:float=0):
         self.htval = 18600.0                                            # low heat of combustion , J / kg
         self.Snd_dendry = 513.0                                         # ovendry mass density, kg/cum Sound

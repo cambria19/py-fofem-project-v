@@ -106,8 +106,10 @@ def duff_eq15(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
 
     if flinput.covergroup == e_Covergroup.RedJacPin:
         pine = 1
+        logging.debug("pine = 1")
     else:
         pine = 0
+        logging.debug("pine = 0")
 
     residual_duff_depth = -0.791 + (0.004 * env_var.duff_moisture) + (0.8 * flinput.f_DuffDepth) + (0.56 * pine)
 
@@ -137,22 +139,17 @@ def duff_eq15(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
 
 def duff_eq16(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
 
-    f_WPRE = flinput.f_Lit + flinput.f_Duff + flinput.f_DW1 + flinput.f_DW10
-    f_L = flinput.f_Lit + flinput.f_DW1 + flinput.f_DW10
+    f_WPRE = flinput.f_Lit + flinput.f_Duff
 
     if f_WPRE > 0:
         f_W = 3.4958 + (0.3833 * f_WPRE) - (0.0237 * env_var.duff_moisture) - (5.6075 / f_WPRE)
     else:
         f_W = 0
 
-    if f_W <= f_L:
+    if f_W < 0 or f_W <= flinput.f_Lit or f_WPRE == 0:
         duff.f_Per = 0
-
-    if (f_WPRE - f_L) != 0:
-        duff.f_Per = min(max(100 * ((f_W - f_L) / (f_WPRE - f_L)), 0), 100)
-    logging.debug("f_WPRE is " + str(f_WPRE))
-    logging.debug("f_W is " + str(f_W))
-    logging.debug("f_L is " + str(f_L))
+    else:
+        duff.f_Per = min(max(100 * ((f_W - flinput.f_Lit) / (f_WPRE - flinput.f_Lit)), 0), 100)
 
 
 # Equation 17: Piles: FOFEM assumes nominal duff consumption in pile burning (Below the piles).

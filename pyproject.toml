@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "py_fofem"
-version = "0.1.0.dev0"
+version = "0.0.3"
 dependencies = [
     "cffi < 2.0",
 ]

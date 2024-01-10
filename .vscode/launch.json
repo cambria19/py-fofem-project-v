@@ -1,0 +1,22 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+
+        {
+            "name": "Pytest launch",
+            "type": "python",
+            "request": "launch",
+            "module": "pytest",
+            "stopOnEntry": true,
+            "args": ["${file}"],
+            "console": "internalConsole",
+            "envFile": "${workspaceRoot}/.local_env",
+        },
+        { 
+            "name": "lldb Attach proc",
+            "type": "lldb",
+            "request": "attach",
+            "pid": "${command:pickProcess}",
+        }
+    ]
+}
