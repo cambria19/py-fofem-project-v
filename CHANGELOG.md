@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [0.1.0.dev0] 2024 / -- / --
+### Added
+- Package dependency for numpy
+- Optional package depencies for cffi, pytest, coverage
 
 ### Changed
 - Refactoring of the package
@@ -13,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
--Fix a few bugs, it works now
+- Fix a few bugs, it works now
 
 ## [0.0.1] 2023 / 12 / 26
 
