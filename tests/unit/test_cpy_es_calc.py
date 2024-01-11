@@ -37,22 +37,20 @@ def test_fic_funcs():
                  fe.FIC(sigma_vals.e_SURat_DWk_9_20, glob_defines.e_Rot_dendry,   4, -2, -1,  "S"),
                  fe.FIC(sigma_vals.e_SURat_DWk_20  , glob_defines.e_Rot_dendry,   6, 3.2, 100,  "S"),
                 ]
-    for fic in fic_cases:
-        d_SURat, d_dendry, term, test, wnoduff = fic.componants
-        cr_FS = fic.cr_FS
+    for fic in fic_cases:    
     # for d_SURat, d_dendry, term, test, wnoduff, cr_FS in fic_cases:
-        cr_FS_cbyte = (cr_FS).encode('ascii')
-        logging.debug("sigma: " + str(d_SURat))
+        cr_FS_cbyte = (fic.cr_FS).encode('ascii')
+        logging.debug("sigma: " + str(fic.d_SURat))
         
-        fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, sigma_vals)
+        fe.FIC_Put(fic.d_SURat, fic.d_dendry, fic.term, fic.test, fic.wnoduff, fic.cr_FS, sigma_vals)
         py_out_fic1k = fe.FIC_1kSmoPercent()
-        py_out_ficsmopercent = fe.FIC_SmoPercent(d_SURat)
+        py_out_ficsmopercent = fe.FIC_SmoPercent(fic.d_SURat)
         py_out_ficpercent = fe.FIC_Percent()
         logging.debug("FIC row:" + str(fe.FICs[0]))
         
-        fofem_lib.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS_cbyte)
+        fofem_lib.FIC_Put(fic.d_SURat, fic.d_dendry, fic.term, fic.test, fic.wnoduff, cr_FS_cbyte)
         c_out_fic1k = fofem_lib.FIC_1kSmoPercent()
-        c_out_ficsmopercent = fofem_lib.FIC_SmoPercent(d_SURat)
+        c_out_ficsmopercent = fofem_lib.FIC_SmoPercent(fic.d_SURat)
         c_out_ficpercent = fofem_lib.FIC_Percent()
         
         assert py_out_ficpercent == c_out_ficpercent
