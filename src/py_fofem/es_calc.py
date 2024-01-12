@@ -35,7 +35,7 @@ class FIC:
         self.wnoduff = wnoduff
         self.cr_FS = cr_FS
     def __str__(self):
-        return(str(self.e_SURat )+" "+str(self.e_dendry)+" "+str(self.term)+" "+str(self.test)+" "+str(self.wnoduff)+" "+str(self.cr_FS))
+        return(f"{self.e_SURat} {self.e_dendry} {self.term} {self.test} {self.wnoduff} {self.cr_FS}")
         
 FICs = [
     #TODO change so that there is not a mixed type array
