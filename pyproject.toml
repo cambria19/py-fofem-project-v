@@ -4,9 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "py_fofem"
-version = "0.0.3"
+version = "0.0.4"
 dependencies = [
-    "cffi < 2.0",
+    "numpy < 2.0",
 ]
 authors = [
     {name = "Jessica Brown", email = "jessicashirley.brown@sjsu.edu"},
@@ -41,6 +41,13 @@ keywords = [
     "consumption",
     "emissions",
     "heatflux"
+]
+
+[project.optional-dependencies]
+tests = [
+    "pytest",
+    "coverage",
+    "cffi < 2.0",
 ]
 
 [project.urls]
