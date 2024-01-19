@@ -114,7 +114,7 @@ def test_calcshrub():
     #C++
     hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
     fofem_lib.Calc_Shrub(a_CI, af_Con_cfloat, af_Post_cfloat, af_Percent_cfloat)
-    assert hsf_input.f_ShrPer == pytest.approx(hsf_cstruct.i_BraEqu)
+    assert hsf_input.f_ShrPer == pytest.approx(hsf_cstruct.i_ShrEqu)
 
 print(test_calcshrub())
 

@@ -37,7 +37,7 @@ def HSF_Mngr(
 
     # Duff
     Con.f_DufPre = flinput.f_Duff
-    fd.duff_manager(duff, flinput, env_var)
+    Con.f_DufCon = fd.duff_manager(duff, flinput, env_var)
 
     Con.i_DufEqu = fd.calc_duff_consumed(duff, flinput)
 
