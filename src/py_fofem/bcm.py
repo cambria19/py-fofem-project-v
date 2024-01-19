@@ -1,13 +1,69 @@
-from .datatypes import FuelloadInput, Emission, Consumption
+from .datatypes import FuelloadInput, Emission, Consumption, ConOutput
 from .burnup import brn_run
-# Name: Fue_CalcPP
+
+# Name: Fue_CalcPP (Lit)
 # Desc: Calc the Post Load and Percent Consumed using Pre-load and Consumed
 #       this is a utility used by various Fuel catagories
 
 
-def Fue_calcPP():
+def Fue_calcPPLit(flinput: FuelloadInput, Con: ConOutput):
     # TODO: Add Fue_calcPP
+    if flinput.f_Lit !=0 :
+        Con.f_LitPos = flinput.f_Lit - Con.f_LitCon
+        Con.f_LitPer = (Con.f_LitCon/flinput.f_Lit) * 100
+    else:
+        Con.f_LitPos = Con.f_LitPer = 0
+    if Con.f_LitPos > flinput.f_Lit:
+        Con.f_LitPos = flinput.f_Lit
     return
+
+
+# Name: Fue_CalcPP (dw1)
+# Desc: Calc the Post Load and Percent Consumed using Pre-load and Consumed
+#       this is a utility used by various Fuel catagories
+
+def Fue_calcPPdw1(flinput: FuelloadInput, Con: ConOutput):
+    # TODO: Add Fue_calcPP
+    if flinput.f_DW1 !=0 :
+        Con.f_DW1Pos = Con.f_DW1Pre - Con.f_DW1Con
+        Con.f_DW1Per = (Con.f_DW1Con/flinput.f_DW1) * 100
+    else:
+        Con.f_DW1Pos = Con.f_DW1Per = 0
+    if Con.f_DW1Pos > flinput.f_DW1:
+        Con.f_DW1Pos = flinput.f_DW1
+    return
+
+# Name: Fue_CalcPP (dw10)
+# Desc: Calc the Post Load and Percent Consumed using Pre-load and Consumed
+#       this is a utility used by various Fuel catagories
+
+def Fue_calcPPdw10(flinput: FuelloadInput, Con: ConOutput):
+    # TODO: Add Fue_calcPP
+    if flinput.f_DW10 !=0 :
+        Con.f_DW10Pos = Con.f_DW10Pre - Con.f_DW10Con
+        Con.f_DW10Per = (Con.f_DW10Con/flinput.f_DW10) * 100
+    else:
+        Con.f_DW10Pos = Con.f_DW10Per = 0
+    if Con.f_DW10Pos > flinput.f_DW10:
+        Con.f_DW10Pos = flinput.f_DW10
+    return
+
+# Name: Fue_CalcPP (dw100)
+# Desc: Calc the Post Load and Percent Consumed using Pre-load and Consumed
+#       this is a utility used by various Fuel catagories
+
+def Fue_calcPPdw100(flinput: FuelloadInput, Con: ConOutput):
+    # TODO: Add Fue_calcPP
+    if flinput.f_DW100 !=0 :
+        Con.f_DW100Pos = Con.f_DW100Pre - Con.f_DW100Con
+        Con.f_DW100Per = (Con.f_DW100Con/flinput.f_DW100) * 100
+    else:
+        Con.f_DW100Pos = Con.f_DW100Per = 0
+    if Con.f_DW100Pos > flinput.f_DW100:
+        Con.f_DW100Pos = flinput.f_DW100
+    return
+
+
 
 
 # Name: BCM_Get3

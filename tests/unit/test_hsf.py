@@ -3,88 +3,84 @@ import logging
 import math
 import pytest
 
-<<<<<<< HEAD:tests/unit/test_hsf.py
+
 import py_fofem.herb_shrub_foliage as hf
-from py_fofem.datatypes import *
-=======
-
-import py_fofem.fofem_hsf as hf
-from py_fofem.fofem_datatypes import *
->>>>>>> f8a9c311168df592ebc152a3ac39530325272602:tests/unit/test_fofem_hsf.py
+import py_fofem.duff as duff
+from py_fofem.datatypes import e_Covergroup, e_Region, e_Season, FuelloadInput, PointDynamic, HSFBCon, DuffCon, ConOutput
 
 
 
-#make an FFI object
-ffi = FFI()
+# #make an FFI object
+# ffi = FFI()
 
-#FFI-style headers - these files describe functions in ffi c-like format.
-header_paths = ['tests/cpp_libs/cffi_structs.cffih', 'tests/cpp_libs/cffi_func.cffih']
+# #FFI-style headers - these files describe functions in ffi c-like format.
+# header_paths = ['tests/cpp_libs/cffi_structs.cffih', 'tests/cpp_libs/cffi_func.cffih']
 
-for path in header_paths:
-    with open(path, 'r') as myfile:
-        source = myfile.read()
-        ffi.cdef(source)
+# for path in header_paths:
+#     with open(path, 'r') as myfile:
+#         source = myfile.read()
+#         ffi.cdef(source)
         
-#ffi.cdef("int myfunc(int input, int *output);")
-fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_debug_c_arm64.dylib')
+# #ffi.cdef("int myfunc(int input, int *output);")
+# fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_debug_c_arm64.dylib')
 
 
 
-# #how to create 'c' variables in python
-a_CI = ffi.new('d_CI *')
-a_DUF = ffi.new('d_DUF *')
+# # #how to create 'c' variables in python
+# a_CI = ffi.new('d_CI *')
+# a_DUF = ffi.new('d_DUF *')
 
 
-def python2consumption_cstruct(params:SimParams, flinput:FuelloadInput, sigma:SigmaVals):
-    #convert python calsses into a_CI structs
-    cons_cstruct = ffi.new('d_CI *')
-    cons_cstruct.s_ID               =  flinput.s_ID                                     
-    cons_cstruct.f_Lit              =  flinput.f_Lit                                              
-    cons_cstruct.f_DW1              =  flinput.f_DW1                                                                                                
-    cons_cstruct.f_DW10             =  flinput.f_DW10                                                                                   
-    cons_cstruct.f_DW100            =  flinput.f_DW100                                                                                                                    
-    cons_cstruct.f_Snd_DW6          =  flinput.f_Snd_DW6                                          
-    cons_cstruct.f_Snd_DW9          =  flinput.f_Snd_DW9                                        
-    cons_cstruct.f_Snd_DW20         =  flinput.f_Snd_DW20               
-    cons_cstruct.f_Rot_DW6          =  flinput.f_Rot_DW6                                          
-    cons_cstruct.f_Rot_DW9          =  flinput.f_Rot_DW9 
-    cons_cstruct.f_Rot_DW20         =  flinput.f_Rot_DW20 
-    cons_cstruct.f_CroFol           =  flinput.f_CroFol                                                                                         
-    cons_cstruct.f_CroBra           =  flinput.f_CroBra                                                                                                 
-    cons_cstruct.f_Pc_CroBrn        =  flinput.f_Pc_CroBrn                                      
-    cons_cstruct.f_Herb             =  flinput.f_Herb                                                                                                                                                   
-    cons_cstruct.f_Shrub            =  flinput.f_Shrub                                                                 
-    cons_cstruct.f_Duff             =  flinput.f_Duff                                               
-    cons_cstruct.f_DuffDepth        =  flinput.f_DuffDepth                                
-    cons_cstruct.f_HSFCon           =  flinput.f_HSFCon                                     
-    cons_cstruct.f_PerDufCon        =  flinput.f_PerDufCon
-    cons_cstruct.cr_CoverGroup      = flinput.covergroup.value.encode('ascii')
-    cons_cstruct.cr_Region          = flinput.region.value.encode('ascii')
-    cons_cstruct.cr_FuelCategory    = flinput.fuelcat.value.encode('ascii')
-    cons_cstruct.cr_DufMoiMet       = b'Entire'  
+# def python2consumption_cstruct(env_var: PointDynamic, flinput:FuelloadInput, sigma:SigmaVals):
+#     #convert python calsses into a_CI structs
+#     cons_cstruct = ffi.new('d_CI *')
+#     cons_cstruct.s_ID               =  flinput.s_ID                                     
+#     cons_cstruct.f_Lit              =  flinput.f_Lit                                              
+#     cons_cstruct.f_DW1              =  flinput.f_DW1                                                                                                
+#     cons_cstruct.f_DW10             =  flinput.f_DW10                                                                                   
+#     cons_cstruct.f_DW100            =  flinput.f_DW100                                                                                                                    
+#     cons_cstruct.f_Snd_DW6          =  flinput.f_Snd_DW6                                          
+#     cons_cstruct.f_Snd_DW9          =  flinput.f_Snd_DW9                                        
+#     cons_cstruct.f_Snd_DW20         =  flinput.f_Snd_DW20               
+#     cons_cstruct.f_Rot_DW6          =  flinput.f_Rot_DW6                                          
+#     cons_cstruct.f_Rot_DW9          =  flinput.f_Rot_DW9 
+#     cons_cstruct.f_Rot_DW20         =  flinput.f_Rot_DW20 
+#     cons_cstruct.f_CroFol           =  flinput.f_CroFol                                                                                         
+#     cons_cstruct.f_CroBra           =  flinput.f_CroBra                                                                                                 
+#     cons_cstruct.f_Pc_CroBrn        =  flinput.f_Pc_CroBrn                                      
+#     cons_cstruct.f_Herb             =  flinput.f_Herb                                                                                                                                                   
+#     cons_cstruct.f_Shrub            =  flinput.f_Shrub                                                                 
+#     cons_cstruct.f_Duff             =  flinput.f_Duff                                               
+#     cons_cstruct.f_DuffDepth        =  flinput.f_DuffDepth                                
+#     cons_cstruct.f_HSFCon           =  flinput.f_HSFCon                                     
+#     cons_cstruct.f_PerDufCon        =  flinput.f_PerDufCon
+#     cons_cstruct.cr_CoverGroup      = flinput.covergroup.value.encode('ascii')
+#     cons_cstruct.cr_Region          = flinput.region.value.encode('ascii')
+#     cons_cstruct.cr_FuelCategory    = flinput.fuelcat.value.encode('ascii')
+#     cons_cstruct.cr_DufMoiMet       = b'Entire'  
 
-    cons_cstruct.f_SURat_Lit        = sigma.e_SURat_Lit               
-    cons_cstruct.f_SURat_DW1        = sigma.e_SURat_DW1   
-    cons_cstruct.f_SURat_DW10       = sigma.e_SURat_DW10  
-    cons_cstruct.f_SURat_DW100      = sigma.e_SURat_DW100      
-    cons_cstruct.f_SURat_DWk_3_6    = sigma.e_SURat_DWk_3_6    
-    cons_cstruct.f_SURat_DWk_6_9    = sigma.e_SURat_DWk_6_9     
-    cons_cstruct.f_SURat_DWk_9_20   = sigma.e_SURat_DWk_9_20     
-    cons_cstruct.f_SURat_DWk_20     = sigma.e_SURat_DWk_20 
+#     cons_cstruct.f_SURat_Lit        = sigma.e_SURat_Lit              
+#     cons_cstruct.f_SURat_DW1        = sigma.e_SURat_DW1   
+#     cons_cstruct.f_SURat_DW10       = sigma.e_SURat_DW10  
+#     cons_cstruct.f_SURat_DW100      = sigma.e_SURat_DW100      
+#     cons_cstruct.f_SURat_DWk_3_6    = sigma.e_SURat_DWk_3_6    
+#     cons_cstruct.f_SURat_DWk_6_9    = sigma.e_SURat_DWk_6_9     
+#     cons_cstruct.f_SURat_DWk_9_20   = sigma.e_SURat_DWk_9_20     
+#     cons_cstruct.f_SURat_DWk_20     = sigma.e_SURat_DWk_20 
          
-    cons_cstruct.l_MAX_TIMES        = params.l_MAX_TIMES                     
-    cons_cstruct.f_INTENSITY        = params.f_INTENSITY         
-    cons_cstruct.f_IG_TIME          = params.f_IG_TIME                                                                                                           
-    cons_cstruct.f_WINDSPEED        = params.f_WINDSPEED                         
-    cons_cstruct.f_DEPTH            = params.f_DEPTH                        
-    cons_cstruct.f_AMBIENT_TEMP     = params.f_AMBIENT_TEMP                                                                                                                              
-    cons_cstruct.f_R0               = params.f_R0                          
-    cons_cstruct.f_DR               = params.f_DR                             
-    cons_cstruct.f_TIMESTEP         = params.f_TIMESTEP 
-    cons_cstruct.f_MoistDuff        = params.f_DFM
+#     cons_cstruct.l_MAX_TIMES        = env_var.l_MAX_TIMES                     
+#     cons_cstruct.f_INTENSITY        = env_var.f_INTENSITY         
+#     cons_cstruct.f_IG_TIME          = env_var.f_IG_TIME                                                                                                           
+#     cons_cstruct.f_WINDSPEED        = env_var.f_WINDSPEED                         
+#     cons_cstruct.f_DEPTH            = env_var.f_DEPTH                        
+#     cons_cstruct.f_AMBIENT_TEMP     = env_var.f_AMBIENT_TEMP                                                                                                                              
+#     cons_cstruct.f_R0               = env_var.f_R0                          
+#     cons_cstruct.f_DR               = env_var.f_DR                             
+#     cons_cstruct.f_TIMESTEP         = env_var.f_TIMESTEP 
+#     cons_cstruct.f_MoistDuff        = env_var.f_DFM
     
          
-    return cons_cstruct
+#     return cons_cstruct
 
 
 
@@ -92,8 +88,9 @@ def python2consumption_cstruct(params:SimParams, flinput:FuelloadInput, sigma:Si
 #Calc_Shrub Test
 def test_calcshrub():
     flinput = FuelloadInput()
-    params = SimParams()
+    env_var = PointDynamic()
     hsf_input = HSFBCon()
+    duff = DuffCon()
     #cons_cstruct = ffi.new('d_CI *')
     #duff_cstruct = ffi.new('d_DUF *')
 
@@ -101,14 +98,14 @@ def test_calcshrub():
     flinput.covergroup =e_Covergroup.ShrubGroup
     flinput.f_Shrub = .80
     LS = 0.20
-    hf.Calc_Shrub(flinput, params, hsf_input, LS)
+    hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
     assert hsf_input.f_ShrPer == ((flinput.f_Shrub * 0.80/flinput.f_Shrub)*100)
 
     #Test case to trigger Eq 233: covergroup is SageBrush and season is Fall
     flinput.covergroup =e_Covergroup.SageBrush
     flinput.season = e_Season.Fall
     flinput.f_Shrub = .80
-    hf.Calc_Shrub(flinput, params, hsf_input, LS)
+    hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
     assert hsf_input.f_ShrPer == ((flinput.f_Shrub * 0.90/flinput.f_Shrub)*100)
 
     #Test case to trigger Eq 233: covergroup is Pocosin, seasion is Spring, region is SE
@@ -116,7 +113,7 @@ def test_calcshrub():
     flinput.region = e_Region.SouthEast
     flinput.season = e_Season.Spring
     flinput.f_Shrub = .80
-    hf.Calc_Shrub(flinput, params, hsf_input, LS)
+    hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
     assert hsf_input.f_ShrPer == ((flinput.f_Shrub * 0.90/flinput.f_Shrub)*100)
 
     #Test case to trigger Eq 235: covergroup is Pocosin and seasion is Spring, region is SE
@@ -124,7 +121,7 @@ def test_calcshrub():
     flinput.region = e_Region.SouthEast
     flinput.season = e_Season.Fall
     flinput.f_Shrub = .80
-    hf.Calc_Shrub(flinput, params, hsf_input, LS)
+    hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
     assert  hsf_input.f_ShrPer == ((flinput.f_Shrub * 0.80/flinput.f_Shrub)*100)
 
     #Test case to trigger Eq 23:  region is NE, no other conditions true
@@ -132,8 +129,9 @@ def test_calcshrub():
     flinput.region = e_Region.NorthEast
     flinput.season = e_Season.Fall
     flinput.f_Shrub = .80
-    hf.Calc_Shrub(flinput, params, hsf_input, LS)
+    result = hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
     assert hsf_input.f_ShrPer == ((flinput.f_Shrub * 0.60/flinput.f_Shrub)*100)
+    print(result)
 
     #Test case to trigger Eq 236:  covergroup is Pine Flatwood
     flinput.covergroup = e_Covergroup.PinFlaWoo
@@ -141,7 +139,7 @@ def test_calcshrub():
     flinput.season = e_Season.Spring
     LS = .20
     flinput.f_Shrub =0.80
-    result = hf.Calc_Shrub(flinput, params, hsf_input, LS)
+    result = hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
     print(result)
     
 
@@ -154,8 +152,8 @@ def test_calcshrub():
     flinput.f_Duff = 7.0
     flinput.f_DW10 = 2.0
     flinput.f_DW1 = 1.5
-    params.f_DFM = 50
-    result = hf.Calc_Shrub(flinput, params, hsf_input, LS)
+    env_var.duff_moisture = 50
+    result = hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
     print(result)
 
 
@@ -166,7 +164,7 @@ print(test_calcshrub())
 #Calc_Herb Test
 def test_calcherb():
     flinput = FuelloadInput()
-    params = SimParams()
+    env_var = PointDynamic()
     hsf_input = HSFBCon()
 
     #Test case to trigger Eq 223, covergroup is Pine Flatwoods
@@ -233,23 +231,23 @@ print(test_calccrownfoliage())
 
 #HSF Mngr Test
 def test_HSF_manager():
-    params = SimParams()
+    env_var = PointDynamic()
     duff_input = DuffCon()
     flinput = FuelloadInput()
     Con = ConOutput()
     hsf = HSFBCon()
 
     #C++
-    cons_cstruct = ffi.new('d_CI *')
-    hsf_cstruct = ffi.new('d_CO *')
+    # cons_cstruct = ffi.new('d_CI *')
+    # hsf_cstruct = ffi.new('d_CO *')
 
-    test_cases = [ #(cover_group, region, season, f_Shrub, LS, f_Herb, f_Lit, Lh, f_Duff)
-                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 1.0, 1.0, 0.20, 1.0), 
-                  (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80, 0.20, 0.80, 0.70, 0.20, 0.50), 
-                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, .80, 0.20, 0.80, 0.70, 0.20, 0.50), 
+    test_cases = [ #(cover_group, region, season, f_Shrub, LS, f_Herb, f_Lit, Lh, f_Duff, duff_moisture)
+                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 1.0, 1.0, 0.20, 1.0, 0.80), 
+                  (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80, 0.20, 0.80, 0.70, 0.20, 0.50, 0.80), 
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, .80, 0.20, 0.80, 0.70, 0.20, 0.50, 0.80), 
                   ]
     results = []
-    for cg, region, season, f_Shrub, LS, f_Herb, f_Lit, Lh, f_Duff in test_cases:
+    for cg, region, season, f_Shrub, LS, f_Herb, f_Lit, Lh, f_Duff, duff_moisture in test_cases:
         flinput.covergroup = cg
         flinput.region = region
         flinput.season = season
@@ -260,22 +258,24 @@ def test_HSF_manager():
         flinput.f_Lit = f_Lit
         #Lh = Lh
         flinput.f_Duff = f_Duff
+        env_var.duff_moisture = duff_moisture
+        
 
         #C++
-        cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
-        cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
-        cons_cstruct.cr_Season = str(season)[9:].encode('ascii')
-        cons_cstruct.f_Shrub = f_Shrub
-        cons_cstruct.f_Herb = f_Herb
-        cons_cstruct.f_Lit = f_Lit
-        cons_cstruct.f_Duff = f_Duff
+        # cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
+        # cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
+        # cons_cstruct.cr_Season = str(season)[9:].encode('ascii')
+        # cons_cstruct.f_Shrub = f_Shrub
+        # cons_cstruct.f_Herb = f_Herb
+        # cons_cstruct.f_Lit = f_Lit
+        # cons_cstruct.f_Duff = f_Duff
 
 
         
 
-        hf.HSF_Mngr(flinput, duff_input, Con, params, hsf, LS, Lh)
+        hf.HSF_Mngr(flinput, duff_input, Con, hsf, LS, Lh, env_var)
         #C++
-        fofem_lib.HSF_Mngr(cons_cstruct, hsf_cstruct)
+        # fofem_lib.HSF_Mngr(cons_cstruct, hsf_cstruct)
 
         #assert hsf.f_ShrPer == pytest.approx(hsf_cstruct.f_ShrPer)
         print(Con.i_ShrEqu)
