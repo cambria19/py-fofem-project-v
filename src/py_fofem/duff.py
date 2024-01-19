@@ -21,6 +21,7 @@ def duff_eq1(duff: DuffCon, env_var: PointDynamic):
         duff.f_per = 97.1 - (0.519 * env_var.duff_moisture)
     elif env_var.duff_moisture <= (97.1 / 0.519):
         duff.f_Per = 16.3
+        return duff.f_Per
 
 
 # Equation 2:
@@ -31,7 +32,7 @@ def duff_eq1(duff: DuffCon, env_var: PointDynamic):
 
 def duff_eq2(duff: DuffCon, env_var: PointDynamic):
     duff.f_Per = max(83.7 - (0.426 * env_var.duff_moisture), 0)
-
+    return duff.f_Per
 
 # Equation 3:
 # Used for predicting percent duff consumption (%DC) from NFDR 1000 hour moisture (NFDTH) content in the Interior West, Pacific West, and North East.
@@ -42,6 +43,7 @@ def duff_eq2(duff: DuffCon, env_var: PointDynamic):
 def duff_eq3(duff: DuffCon, env_var: PointDynamic):
     # env_var.duff_moisture = moistdw1000
     duff.f_Per = 117.7 - (4.2 * env_var.duff_moisture)
+    return duff.f_Per
 
 
 # Equation 4:
@@ -52,6 +54,7 @@ def duff_eq3(duff: DuffCon, env_var: PointDynamic):
 
 def duff_eq4(duff: DuffCon, env_var: PointDynamic):
     duff.f_Per = 89.9 - (0.55 * env_var.duff_moisture)
+    return duff.f_Per
 
 
 # Equation 5: Used for predicting duff depth consumption (DDC) from lower duff moisture (LDM) content in the Interior West and Pacific West (DPRE = pre fire duff depth).
@@ -63,7 +66,7 @@ def duff_eq4(duff: DuffCon, env_var: PointDynamic):
 def duff_eq5(duff: DuffCon, env_var: PointDynamic, flinput: FuelloadInput):
     duff.f_Red = 1.028 - (0.0089 * env_var.duff_moisture) + (0.417 * flinput.f_Depth)
     duff.f_Per = duff.f_Red / flinput.f_Depth * 100
-
+    return duff.f_Per
 
 # Equation 6:  Used for predicting duff depth consumption (DDC) from entire or average duff moisture (EDM) content in the Interior West and Pacific West
 #   (DPRE = pre fire duff depth). This equation is also the default equation that FOFEM uses when it cannot find another duff consumption algorithm.
@@ -79,6 +82,7 @@ def duff_eq6(
 ):
     duff.f_Red = 0.8811 - (0.0096 * env_var.duff_moisture) + (0.439 * flinput.f_Depth)
     duff.f_Per = duff.f_Red / flinput.f_Depth * 100
+    return duff.f_Per
 
 
 # Equation 7: Used for predicting duff depth consumption (DDC) from NFDR 1000 hour moisture (NFDTH) content in the Interior West, Pacific West, and North East (DPRE = pre fire duff depth).
@@ -91,6 +95,7 @@ def duff_eq7(duff: DuffCon, env_var: PointDynamic, flinput: FuelloadInput):
     # env_var.duff_moisture = moistdw1000
     duff.f_Red = 1.773 - (0.1051 * env_var.duff_moisture) + (0.399 * flinput.f_Depth)
     duff.f_Per = duff.f_Red / flinput.f_Depth * 100
+    return duff.f_Per
 
 
 # Equation 15:  Used for predicting residual duff depth (RD) from average duff moisture (EDM) and preburn duff depth (DPRE). (PINE=1 if cover group is jack pine or 0 if other).
@@ -124,6 +129,7 @@ def duff_eq15(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
         duff.f_Per = duff.f_Red / flinput.f_DuffDepth * 100
     else:
         duff.f_Per = 0
+    return duff.f_Per
 
 
 # Equation 16:   Used for predicting duff consumption (%DR) in the Southeast except in pocosin cover groups.
@@ -150,7 +156,7 @@ def duff_eq16(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
         duff.f_Per = 0
     else:
         duff.f_Per = min(max(100 * ((f_W - flinput.f_Lit) / (f_WPRE - flinput.f_Lit)), 0), 100)
-
+    return duff.f_Per
 
 # Equation 17: Piles: FOFEM assumes nominal duff consumption in pile burning (Below the piles).
 #%DR=% duff reduction %DR = 10%
@@ -159,7 +165,7 @@ def duff_eq16(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
 
 def duff_eq17(duff: DuffCon):
     duff.f_Per = 10
-
+    return duff.f_Per
 
 # Equation 19: Chaparral: FOFEM assumes complete duff consumption in chaparral types.
 # %DR=% duff reduction %DR = 100%
@@ -168,6 +174,7 @@ def duff_eq17(duff: DuffCon):
 
 def duff_eq19(duff: DuffCon):
     duff.f_Per = 100
+    return duff.f_Per
 
 
 # Equation 20:  Pocosin: Calculates root mat percent biomass consumption (%DR) for deep organic soils in the pocosin cover groups in the southeast US.
@@ -252,6 +259,7 @@ def duff_eq20(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
         # end loop
 
     duff.f_Per = (total_duff_consumed / flinput.f_Duff) * 100
+    return duff.f_Per
 
 
 # end numbered duff equations
@@ -332,6 +340,7 @@ def duff_manager(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
 
     if duff.f_Per < 0:
         duff.f_Per = 0
+    return duff.f_Per
 
     logging.info("Percent duff calculated based on equation number " + str(duff.i_PerEqu))
     logging.debug("duff percent consumed is: " + str(duff.f_Per))
