@@ -1272,7 +1272,7 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, con_out: ConOutput, env_var:P
     
     nruns = 0
 
-    f_HerShr = con_out.f_HerCon + con_out.f_ShrCon  # total herb shrub load
+    d_HerShr = con_out.f_HerCon + con_out.f_ShrCon  # total herb shrub load
 
     if sim_params.ntimes == 0 or sim_params.number == 0:
         print("sim_params.ntimes = 0 or sim_params.number = 0")
@@ -1296,10 +1296,11 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, con_out: ConOutput, env_var:P
     d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 60)
 
     # TODO: what is d_ConBraFol
-    d_FBfi = BRN_Intensity(d_ConBraFol, 60)
+    f_ConBraFol = con_out.f_BraCon + con_out.f_FolCon
+    d_FBfi = BRN_Intensity(f_ConBraFol, 60)
 
     d = tpa_to_kisq(d_HSt)
-    d = d + tpa_to_kisq(d_ConBraFol)
+    d = d + tpa_to_kisq(f_ConBraFol)
 
     d_1FI = fi + d_HSfi
 
