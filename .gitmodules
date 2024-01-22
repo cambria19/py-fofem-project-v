@@ -1,0 +1,6 @@
+[submodule "tests/SpatialFOFEM"]
+	path = tests/SpatialFOFEM
+	url = https://github.com/wirc-sjsu/SpatialFOFEM
+[submodule "tests/fofem"]
+	path = tests/fofem
+	url = https://github.com/wirc-sjsu/fofem
