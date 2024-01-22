@@ -7,3 +7,11 @@ debug:
 	python -m pip install --editable .
 import:
 	python -m pip install -U --index-url https://test.pypi.org/simple/ --no-deps py_fofem
+fofem:
+	pwd
+	cd tests/fofem && \
+	mkdir -p build && \
+	cd build && \
+	pwd && \
+	cmake .. && \
+	make
