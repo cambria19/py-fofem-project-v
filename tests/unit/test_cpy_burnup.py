@@ -12,7 +12,8 @@ from py_fofem.datatypes import *
 ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-header_paths = ['tests/cpp_libs/cffi_structs.cffih', 'tests/cpp_libs/cffi_func.cffih']
+headers_directory = "test/ffi_headers"
+header_paths = [f"{headers_directory}/cffi_structs.cffih", f"{headers_directory}/cffi_func.cffih"]
 
 for path in header_paths:
     with open(path, 'r') as myfile:
@@ -20,6 +21,9 @@ for path in header_paths:
         ffi.cdef(source)
         
 #ffi.cdef("int myfunc(int input, int *output);")
+#TODO: make sure that dylib filenames are always correct
+path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
+path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
 fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_c.dylib')
 
 
