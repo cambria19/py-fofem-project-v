@@ -24,7 +24,7 @@ for path in header_paths:
 #TODO: make sure that dylib filenames are always correct
 path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
 path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
-fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_c.dylib')
+c_fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_c.dylib')
 
 
 def test_heatexchange():
@@ -43,19 +43,19 @@ def test_heatexchange():
     
     for u, d in test_firedat:
         
-        fofem_lib.BRN_SetFireDat(0, 0, 0, u, d, 0, 0, 0, 0, 0, 0) 
+        c_fofem_lib.BRN_SetFireDat(0, 0, 0, u, d, 0, 0, 0, 0, 0, 0) 
             
         logging.debug("u = " + str(u) + " , d = " + str(d))
         for dia, tf, ts, cond in test_cases:
             env_var = PointDynamic()
 
-            fofem_lib.BRN_SetFireDat(0, 0, 0, u, d, 0,  0, 0, 0, 0, 0)
+            c_fofem_lib.BRN_SetFireDat(0, 0, 0, u, d, 0,  0, 0, 0, 0, 0)
             hfm_cdouble = ffi.new('double *')
             hbar_cdouble = ffi.new('double *')
             en_cdouble = ffi.new('double *')
 
             hfm, hbar, enu = fb.HeatExchange(u, d, dia, tf, ts, cond)
-            fofem_lib.HeatExchange(dia, tf, ts, hfm_cdouble, hbar_cdouble, cond, en_cdouble)
+            c_fofem_lib.HeatExchange(dia, tf, ts, hfm_cdouble, hbar_cdouble, cond, en_cdouble)
             env_var.u = u
             env_var.d = d
             assert hfm == pytest.approx(hfm_cdouble[0])
@@ -72,7 +72,7 @@ def test_dry_time():
         
     for enu, theta in test_cases:
         py_out = fb.DryTime(enu, theta)
-        c_out = fofem_lib.DryTime(enu, theta)
+        c_out = c_fofem_lib.DryTime(enu, theta)
         print(enu)
         assert py_out == c_out
     
@@ -88,12 +88,12 @@ def test_tempf():
     tamb_cases = [0, 15, 25, 35, 50]
     for tamb in tamb_cases:
         env_var = PointDynamic()
-        fofem_lib.BRN_SetFireDat(0, 0, 0, 0, 0, tamb,  0, 0, 0, 0, 0)
+        c_fofem_lib.BRN_SetFireDat(0, 0, 0, 0, 0, tamb,  0, 0, 0, 0, 0)
         env_var.tamb = tamb+273
 
         for q, r in test_cases:
             py_out = fb.TempF(q, r, env_var)
-            c_out = fofem_lib.TempF(q, r)
+            c_out = c_fofem_lib.TempF(q, r)
             #logging.debug("tamb = " + str(env_var.tamb))
             assert py_out == c_out
         
@@ -105,12 +105,12 @@ def test_ff():
     tamb_cases = [0, 15, 25, 35, 50]
     for tamb in tamb_cases:
         env_var = PointDynamic()
-        fofem_lib.BRN_SetFireDat(0, 0, 0, 0, 0, tamb,  0, 0, 0, 0, 0)
+        c_fofem_lib.BRN_SetFireDat(0, 0, 0, 0, 0, tamb,  0, 0, 0, 0, 0)
         env_var.tamb = tamb+273
         
         for x, tpfi, tpig in test_cases:
             py_out = fb.ff(x, tpfi, tpig, env_var)
-            c_out = fofem_lib.ff(x, tpfi, tpig)
+            c_out = c_fofem_lib.ff(x, tpfi, tpig)
             logging.debug("tamb is" + str(tamb))
             assert py_out == pytest.approx(c_out)
        
@@ -124,12 +124,12 @@ def test_tignite():
     for tamb in tamb_cases:  
         env_var = PointDynamic()
         sim_params = GlobalStatic()
-        fofem_lib.BRN_SetFireDat(0, 0, 0, 0, 0, tamb,  0, 0, 0, 0, 0)
+        c_fofem_lib.BRN_SetFireDat(0, 0, 0, 0, 0, tamb,  0, 0, 0, 0, 0)
         env_var.tamb = tamb+273
         for tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar in test_cases:
 
             py_out = fb.TIgnite(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar, sim_params, env_var)
-            c_out = fofem_lib.TIgnite(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar)
+            c_out = c_fofem_lib.TIgnite(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar)
             assert py_out == pytest.approx(c_out)
        
 def test_duffcpts():
@@ -148,7 +148,7 @@ def test_duffcpts():
         con.ad_Duf_ConTot = ad_Duf_ConTot
         
         py_out = fb.Duff_CPTS(con, d_Duf_CPT, d_timeSec)
-        c_out = fofem_lib.Duff_CPTS(ad_Duf_ConTot_cdouble, d_Duf_CPT, d_timeSec) 
+        c_out = c_fofem_lib.Duff_CPTS(ad_Duf_ConTot_cdouble, d_Duf_CPT, d_timeSec) 
         assert py_out == c_out
         assert con.ad_Duf_ConTot == ad_Duf_ConTot_cdouble[0]
 
@@ -161,7 +161,7 @@ def test_burnintensity():
                   (25, 15)]
     for f_Con, f_Seconds in test_cases:
         py_out = fb.BRN_Intensity(f_Con, f_Seconds)
-        c_out = fofem_lib.BRN_Intensity(f_Con, f_Seconds)
+        c_out = c_fofem_lib.BRN_Intensity(f_Con, f_Seconds)
         assert py_out == pytest.approx(c_out)
         
 
@@ -185,7 +185,7 @@ def test_start():
         sim_params = GlobalStatic
         
         py_out = fb.start(dt, now, fuel_component, fuel_pair, env_var, sim_params)
-        c_out = fofem_lib.Start(dt, now, ncalls_clong, ad_Con_cdouble)
+        c_out = c_fofem_lib.Start(dt, now, ncalls_clong, ad_Con_cdouble)
         assert py_out == c_out
     
         
