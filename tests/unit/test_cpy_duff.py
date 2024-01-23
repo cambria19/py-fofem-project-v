@@ -11,7 +11,7 @@ from py_fofem.datatypes import PointDynamic, DuffCon, FuelloadInput, e_Covergrou
 ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-header_paths = ['tests/cpp_libs/cffi_structs.cffih', 'tests/cpp_libs/cffi_func.cffih']
+header_paths = ['tests/ffi_headers/cffi_structs.cffih', 'tests/ffi_headers/cffi_func.cffih']
 
 for path in header_paths:
     with open(path, 'r') as myfile:
@@ -19,7 +19,7 @@ for path in header_paths:
         ffi.cdef(source)
         
 #ffi.cdef("int myfunc(int input, int *output);")
-fofem_lib = ffi.dlopen('tests/cpp_libs/libspatialfofem_debug_c.dylib')
+fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
 #how to create 'c' variables in python
 a_CI = ffi.new('d_CI *')
