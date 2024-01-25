@@ -97,15 +97,14 @@ def test_calcshrub():
     #Test case to trigger Eq 231: covergroup is ShrubGroup
     flinput.covergroup =e_Covergroup.ShrubGroup
     flinput.f_Shrub = .80
-    LS = 0.20
-    hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
+    hf.Calc_Shrub(flinput, duff, env_var, hsf_input)
     assert hsf_input.f_ShrPer == ((flinput.f_Shrub * 0.80/flinput.f_Shrub)*100)
 
     #Test case to trigger Eq 233: covergroup is SageBrush and season is Fall
     flinput.covergroup =e_Covergroup.SageBrush
     flinput.season = e_Season.Fall
     flinput.f_Shrub = .80
-    hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
+    hf.Calc_Shrub(flinput, duff, env_var, hsf_input)
     assert hsf_input.f_ShrPer == ((flinput.f_Shrub * 0.90/flinput.f_Shrub)*100)
 
     #Test case to trigger Eq 233: covergroup is Pocosin, seasion is Spring, region is SE
@@ -113,7 +112,7 @@ def test_calcshrub():
     flinput.region = e_Region.SouthEast
     flinput.season = e_Season.Spring
     flinput.f_Shrub = .80
-    hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
+    hf.Calc_Shrub(flinput, duff, env_var, hsf_input)
     assert hsf_input.f_ShrPer == ((flinput.f_Shrub * 0.90/flinput.f_Shrub)*100)
 
     #Test case to trigger Eq 235: covergroup is Pocosin and seasion is Spring, region is SE
@@ -121,7 +120,7 @@ def test_calcshrub():
     flinput.region = e_Region.SouthEast
     flinput.season = e_Season.Fall
     flinput.f_Shrub = .80
-    hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
+    hf.Calc_Shrub(flinput, duff, env_var, hsf_input)
     assert  hsf_input.f_ShrPer == ((flinput.f_Shrub * 0.80/flinput.f_Shrub)*100)
 
     #Test case to trigger Eq 23:  region is NE, no other conditions true
@@ -129,7 +128,7 @@ def test_calcshrub():
     flinput.region = e_Region.NorthEast
     flinput.season = e_Season.Fall
     flinput.f_Shrub = .80
-    result = hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
+    result = hf.Calc_Shrub(flinput, duff, env_var, hsf_input)
     assert hsf_input.f_ShrPer == ((flinput.f_Shrub * 0.60/flinput.f_Shrub)*100)
     print(result)
 
@@ -137,9 +136,8 @@ def test_calcshrub():
     flinput.covergroup = e_Covergroup.PinFlaWoo
     flinput.region = e_Region.NorthEast
     flinput.season = e_Season.Spring
-    LS = .20
     flinput.f_Shrub =0.80
-    result = hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
+    result = hf.Calc_Shrub(flinput, duff, env_var, hsf_input)
     print(result)
     
 
@@ -153,7 +151,7 @@ def test_calcshrub():
     flinput.f_DW10 = 2.0
     flinput.f_DW1 = 1.5
     env_var.duff_moisture = 50
-    result = hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
+    result = hf.Calc_Shrub(flinput, duff, env_var, hsf_input)
     print(result)
 
 
@@ -171,16 +169,15 @@ def test_calcherb():
     flinput.covergroup = e_Covergroup.PinFlaWoo
     flinput.f_Herb = 0.70
     flinput.f_Lit = 0.80
-    Lh = 0.60
-    hf.Calc_Herb(flinput, hsf_input, Lh)
-    assert hsf_input.f_HerPer == (((Lh * 0.9944)/flinput.f_Herb)*100)
+    hf.Calc_Herb(flinput, hsf_input)
+    assert hsf_input.f_HerPer == (((flinput.f_Herb * 0.9944)/flinput.f_Herb)*100)
     
     #Test case to trigger Eq 222, region is SE
     flinput.covergroup = e_Covergroup.ShrubGroup
     flinput.region = e_Region.SouthEast
     flinput.f_Herb = 0.70
     flinput.f_Lit = 0.80
-    hf.Calc_Herb(flinput, hsf_input, Lh)
+    hf.Calc_Herb(flinput, hsf_input)
     assert hsf_input.f_HerPer == (((-0.059 + (0.004 * flinput.f_Lit) + (0.917 * flinput.f_Herb))/flinput.f_Herb)*100)
     
     #Test case to trigger Eq 221, covergroup is Grass Group and season is Spring
@@ -189,7 +186,7 @@ def test_calcherb():
     flinput.region = e_Region.NorthEast
     flinput.f_Herb = 0.70
     flinput.f_Lit = 0.80
-    hf.Calc_Herb(flinput, hsf_input, Lh)
+    hf.Calc_Herb(flinput, hsf_input)
     assert hsf_input.f_HerPer == ((flinput.f_Herb * 0.90)/flinput.f_Herb)*100
 
     #Test case to trigger Eq 22, no other conditions met
@@ -198,7 +195,7 @@ def test_calcherb():
     flinput.region = e_Region.NorthEast
     flinput.f_Herb = 0.70
     flinput.f_Lit = 0.80
-    hf.Calc_Herb(flinput, hsf_input, Lh)
+    hf.Calc_Herb(flinput, hsf_input)
     assert hsf_input.f_HerPer == (flinput.f_Herb/flinput.f_Herb)*100
 
 print(test_calcherb())
@@ -241,22 +238,19 @@ def test_HSF_manager():
     # cons_cstruct = ffi.new('d_CI *')
     # hsf_cstruct = ffi.new('d_CO *')
 
-    test_cases = [ #(cover_group, region, season, f_Shrub, LS, f_Herb, f_Lit, Lh, f_Duff, duff_moisture)
-                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 1.0, 1.0, 0.20, 1.0, 0.80), 
-                  (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80, 0.20, 0.80, 0.70, 0.20, 0.50, 0.80), 
-                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, .80, 0.20, 0.80, 0.70, 0.20, 0.50, 0.80), 
+    test_cases = [ #(cover_group, region, season, f_Shrub, f_Herb, f_Lit, Lh, f_Duff, duff_moisture)
+                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 1.0, 1.0, 0.80), 
+                  (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80,  0.80, 0.70, 0.50, 0.80), 
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, .80,  0.80, 0.70, 0.50, 0.80), 
                   ]
     results = []
-    for cg, region, season, f_Shrub, LS, f_Herb, f_Lit, Lh, f_Duff, duff_moisture in test_cases:
+    for cg, region, season, f_Shrub, f_Herb, f_Lit, f_Duff, duff_moisture in test_cases:
         flinput.covergroup = cg
         flinput.region = region
         flinput.season = season
         flinput.f_Shrub = f_Shrub
-        #LS = LS
-        #Lh = Lh
         flinput.f_Herb = f_Herb
         flinput.f_Lit = f_Lit
-        #Lh = Lh
         flinput.f_Duff = f_Duff
         env_var.duff_moisture = duff_moisture
         
@@ -273,22 +267,16 @@ def test_HSF_manager():
 
         
 
-        hf.HSF_Mngr(flinput, duff_input, Con, hsf, LS, Lh, env_var)
+        hf.HSF_Mngr(flinput, duff_input, Con, hsf, env_var)
         #C++
         # fofem_lib.HSF_Mngr(cons_cstruct, hsf_cstruct)
 
         #assert hsf.f_ShrPer == pytest.approx(hsf_cstruct.f_ShrPer)
-        print(Con.i_ShrEqu)
-        results.append(Con.i_ShrEqu)
+        #print(Con.i_ShrEqu)
+        #results.append(Con.i_ShrEqu)
     return results
 
 
 print(test_HSF_manager())
 
 
-Ls = hf.Ton_To_Mega(1.0)
-load = math.log(Ls)
-Cs = math.exp(-0.1889 + (0.9049 * load) + (0.0676 * 1))
-
-f = hf.Mega_To_Ton(Cs) 
-print(f)
