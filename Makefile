@@ -15,7 +15,7 @@ fofem:
 	pwd && \
 	cmake .. && \
 	make
-spatialfofem:
+SpatialFOFEM:
 	pwd
 	cd tests/SpatialFOFEM && \
 	mkdir -p build && \
