@@ -64,8 +64,8 @@ def duff_eq4(duff: DuffCon, env_var: PointDynamic):
 
 
 def duff_eq5(duff: DuffCon, env_var: PointDynamic, flinput: FuelloadInput):
-    duff.f_Red = 1.028 - (0.0089 * env_var.duff_moisture) + (0.417 * flinput.f_Depth)
-    duff.f_Per = duff.f_Red / flinput.f_Depth * 100
+    duff.f_Red = 1.028 - (0.0089 * env_var.duff_moisture) + (0.417 * flinput.f_DuffDepth)
+    duff.f_Per = duff.f_Red / flinput.f_DuffDepth * 100
     return duff.f_Per
 
 # Equation 6:  Used for predicting duff depth consumption (DDC) from entire or average duff moisture (EDM) content in the Interior West and Pacific West
@@ -80,8 +80,8 @@ def duff_eq6(
     env_var: PointDynamic,
     flinput: FuelloadInput,
 ):
-    duff.f_Red = 0.8811 - (0.0096 * env_var.duff_moisture) + (0.439 * flinput.f_Depth)
-    duff.f_Per = duff.f_Red / flinput.f_Depth * 100
+    duff.f_Red = 0.8811 - (0.0096 * env_var.duff_moisture) + (0.439 * flinput.f_DuffDepth)
+    duff.f_Per = duff.f_Red / flinput.f_DuffDepth * 100
     return duff.f_Per
 
 
@@ -93,8 +93,8 @@ def duff_eq6(
 
 def duff_eq7(duff: DuffCon, env_var: PointDynamic, flinput: FuelloadInput):
     # env_var.duff_moisture = moistdw1000
-    duff.f_Red = 1.773 - (0.1051 * env_var.duff_moisture) + (0.399 * flinput.f_Depth)
-    duff.f_Per = duff.f_Red / flinput.f_Depth * 100
+    duff.f_Red = 1.773 - (0.1051 * env_var.duff_moisture) + (0.399 * flinput.f_DuffDepth)
+    duff.f_Per = duff.f_Red / flinput.f_DuffDepth * 100
     return duff.f_Per
 
 

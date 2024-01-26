@@ -42,7 +42,7 @@ def HSF_Mngr(
     Con.i_DufEqu = fd.calc_duff_consumed(duff, flinput)
 
     # Duff Depth
-    Con.f_DufDepPre = flinput.f_Depth
+    Con.f_DufDepPre = flinput.f_DuffDepth
     # Con.f_DufDepPos, Con.f_DufDepPer = DUF_GetDepRed(a_CI, s_Duf)
     Con.f_DufDepCon = duff.f_Red
     # Con.i_DufDepEqu = duff.i_RedEqu

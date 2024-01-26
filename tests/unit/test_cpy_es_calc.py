@@ -10,7 +10,7 @@ import py_fofem.glob_vars as glob
 ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-header_paths = ['tests/cpp_libs/cffi_structs.cffih', 'tests/cpp_libs/cffi_func.cffih']
+header_paths = ['tests/ffi_headers/spatial_cffi_structs.cffih', 'tests/ffi_headers/spatial_cffi_funcs.cffih']
 
 for path in header_paths:
     with open(path, 'r') as myfile:
