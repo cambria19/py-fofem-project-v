@@ -297,3 +297,27 @@ int xstrcmpi(const char a[], const char b[]);
 int xstrcmpiC(char a[], const char b[]);
 void  xstrupr (char cr[]);
 
+
+
+
+
+int do_BRN_RUN();
+void    do_BRN_SetFireDat(long NumIter, double Fi, double Ti, double U, double D, double Tamb, double R0, double Dr, double Dt, double Wdf, double Dfm);
+void    do_Arrays (void);
+long    do_loc (long k, long l);
+double  do_func (double h, double theta);
+double  do_ff (double x, double tpfi, double tpig);
+int     do_Start(double tis, long now, long *ncalls, double *ad_Con);
+void    do_OverLaps(void);
+double  do_FireIntensity(double *ad_pcSmoCon);
+double  do_DryTime(double enu, double theta);
+void    do_Sorter(void);
+double  do_TIgnite(double tpdr, double tpig, double tpfi, double cond, double chtd, double fmof, double dend, double hbar);
+double  do_TempF(double q, double r);
+void    do_HeatExchange (double dia, double tf, double ts, double *hfm, double *hbar, double cond, double *en);
+void    do_Step (double dt, double tin, double fid, long *ncalls, double *ad_Con);
+int     do_Summary (double d_Time, char *OutFile,char cr_ErrMes[]);
+long    do_Nint(double input);
+void    do_CalculateEmissions(int i_Fst);
+double  do_Duff_CPTS (double *ad_Duf_Tot, double d_Duf_Sec, double d_NumSec);
+float   do_BRN_Intensity (float f_Con, float f_Seconds );

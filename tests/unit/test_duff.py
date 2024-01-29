@@ -22,63 +22,8 @@ def test_duffeq19():
     fd.duff_eq19(duff_input)
     assert duff_input.f_Per == 100 #f_Per always = 100
     
-'''
-#TESTING NOT COMPLETE, having a hard time setting the correct asserts
-#assert  (total_duff_consumed + (flinput.f_Duff/(flinput.f_Depth*10) * 40 * f_Per)/flinput.f_Duff)*100
-#0 case, f_DFM min = 10, f_Depth min = 0, f_Duff = 0, assert 0
-#1 layer, f_DFM min = 9, f_Depth min = 3, f_Duff = 10, assert 100
-#first mc_layer case, f_DFM min = 10, f_Depth = 3, f_Duff = 16, assert ((((16/(3*10))*40 )) * (1-(1*0.00167)))/16)*100
-#second mc_layer case, f_DFM = 29, f_Depth = 8, f_Duff = 100, assert
-#third mc_layer case, f_DFM = 100, f_Depth = 40, f_Duff = 8, assert
-#fourth mc_layer case, f_DFM = 150, f_Depth = 12.8, f_Duff = 8, assert
-#fifth mc_layer case, f_DFM max = 179.2, f_Depth = 20, f_Duff = 8, assert 0   
 
-def test_duffeq20():
-    env_var = PointDynamic()
-    duff_input = DuffCon()
-    fl_input = FuelloadInput()
-    
-    #test cases with no consumption
-    testcases = [(10, 0, 0), (170, 3, 8)] #(dfm, depth, duff)
-    
-    for test_dfm, test_depth, test_duff in testcases:
-        env_var.duff_moisture = test_dfm
-        fl_input.f_Depth = test_depth
-        fl_input.f_Duff = test_duff
-        fd.duff_eq20(duff_input, fl_input, env_var)
-        assert duff_input.f_Per == 0
-    
-    #mc case 1, 1 layer of duff
-    env_var.duff_moisture = 9
-    fl_input.f_Depth = 3
-    fl_input.f_Duff = 10
-    fd.duff_eq20(duff_input, fl_input, env_var)
-    fl_input.f_Depth, fl_input.f_Duff, env_var.duff_moisture
-    assert duff_input.f_Per == 100
-    
-    #mc case 2, 1 layer of duff
-    env_var.duff_moisture = 10
-    fl_input.f_Depth = 3
-    fl_input.f_Duff = 10
-    fd.duff_eq20(duff_input, fl_input, env_var)
-    fl_input.f_Depth, fl_input.f_Duff, env_var.duff_moisture
-    assert duff_input.f_Per == ((fl_input.f_Duff/(fl_input.f_Depth*10) * 40 * (1.0 - (env_var.duff_moisture * 0.00167)))/fl_input.f_Duff)*100
-    
-    #mc case 3, 1 layer of duff
-    env_var.duff_moisture = 30
-    fl_input.f_Depth = 3
-    fl_input.f_Duff = 10
-    fd.duff_eq20(duff_input, fl_input, env_var)
-    fl_input.f_Depth, fl_input.f_Duff, env_var.duff_moisture
-    assert duff_input.f_Per == (1.0 /(1.0 + ( exp(-1.0 *(2.033 - (0.043 * 30) + ( 0.44 * 5))))))
-    
-    #mc case 4, 1 layer of duff
-    env_var.duff_moisture = 140
-    fl_input.f_Depth = 3
-    fl_input.f_Duff = 10
-    fd.duff_eq20(duff_input, fl_input, env_var)
-    fl_input.f_Depth, fl_input.f_Duff, env_var.duff_moisture
-    assert duff_input.f_Per == (0.143441 - ( (140 - 140.0) * 0.0049))
+
     '''
  #test duff default function   
 def test_duff_default():

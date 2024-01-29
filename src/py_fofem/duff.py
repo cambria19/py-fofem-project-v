@@ -192,10 +192,9 @@ def duff_eq19(duff: DuffCon):
 
 def duff_eq20(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
     logging.debug("starting duff eq 20")
-    logging.debug("depth is " + str(flinput.f_DuffDepth) + "type" + str(type(flinput.f_DuffDepth)))
+    logging.debug("depth is " + str(flinput.f_DuffDepth) + ", type" + str(type(flinput.f_DuffDepth)))
 
     mineral_content = 5.0
-
     if flinput.f_DuffDepth > 0:
         duff_load10th = flinput.f_Duff / (flinput.f_DuffDepth * 10)  # amount of duff per 10th of inch
     else:

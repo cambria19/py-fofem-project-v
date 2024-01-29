@@ -52,3 +52,5 @@ tests = [
 
 [project.urls]
 Homepage = "https://github.com/wirc-sjsu/fofem_python"
+
+dynamic_context = "test_function"

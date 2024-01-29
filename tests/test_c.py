@@ -20,53 +20,51 @@ for path in header_paths:
 #ffi.cdef("int myfunc(int input, int *output);")
 fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
-test_cases = [("cover_group, region, season, LS, f_Lit, Lh, f_Duff, duff_moisture"),
-              (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 0.20, 1.0, 0.80), 
-              (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, 0.20, 0.70, 0.20, 0.50, 0.80), 
-              (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, 0.20, 0.70, 0.20, 0.50, 0.80),
+test_cases = [("f_Con, f_Seconds"), 
+                  (0, 0.1),
+                  (0, 60),
+                  (12, 0.1),
+                  (25, 15)
                   ]
-input("Press enter to continue")
+input('press enter to continue')
 
-#for cover_group, region, season, ls, f_Lit, lh, f_Duff, duff_moisture in test_cases:
-for cover_group in test_cases:
+def test_burnintensity(f_Con, f_Seconds):
+    for f_Con, f_Seconds in test_cases:
+        fofem_lib.BRN_Intensity(f_Con, f_Seconds)
+        
+        
+        
+        
 
-    cons_input_cstruct = ffi.new('d_CI *')
-    cons_output_cstruct = ffi.new('d_CO *')
-    errmes_cchar = ffi.new('char *')
-      
-    cons_input_cstruct.cr_CoverGroup = str(cover_group)[13:].encode('ascii')
-    cons_input_cstruct.cr_Region = str(region)[9:].encode('ascii')
-    cons_input_cstruct.cr_Season = str(season)[10:].encode('ascii')
-    cons_input_cstruct.f_Shrub = ls
-    cons_input_cstruct.f_Herb = lh
-    cons_input_cstruct.f_Lit = f_Lit
-    cons_input_cstruct.f_Duff = f_Duff
-    cons_input_cstruct.f_MoistDuff = duff_moisture
-    cons_input_cstruct.cr_DufMoiMet = b'Entire'
-    
-    errmes_c = errmes_cchar[0]
-    
-    fofem_lib.HSF_Mngr(cons_input_cstruct, cons_output_cstruct, errmes_c)
-
-
-
-    
-#test_cases =  [#(10, 0, e_Covergroup.CGNone),
-#              #(197.2, 999, e_Covergroup.CGNone),
-#              (197.2, 0.4, e_Covergroup.RedJacPin),
-#              #(50, 10, e_Covergroup.PinFlaWoo),
-#              ]
-#input("Press enter to continue")
-#
-#for duff_moisture, duff_depth, covergroup in test_cases:
-#    env_var = PointDynamic()
-#    duff_input = DuffCon()
-#    fl_input = FuelloadInput()
-#    cons_cstruct = ffi.new('d_CI *')
-#    duff_cstruct = ffi.new('d_DUF *')
-#    cr_pine = ffi.new('const char *')
-#    #cr_pine = b'JACK'
-#    cons_cstruct.f_MoistDuff = duff_moisture
-#    cons_cstruct.f_DufDep = duff_depth
-#    cons_cstruct.cr_CoverGroup = str(covergroup)[13:].encode('ascii')
-#    fofem_lib.Equ_15_RedPer(cons_cstruct, duff_cstruct, cr_pine)
+# test_cases = [("cover_group, region, season, LS, f_Lit, Lh, f_Duff, duff_moisture"),
+#               (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 0.20, 1.0, 0.80), 
+#               (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, 0.20, 0.70, 0.20, 0.50, 0.80), 
+#               (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, 0.20, 0.70, 0.20, 0.50, 0.80),
+#                   ]
+# input("Press enter to continue")
+# 
+# #for cover_group, region, season, ls, f_Lit, lh, f_Duff, duff_moisture in test_cases:
+# for cover_group in test_cases:
+# 
+#     cons_input_cstruct = ffi.new('d_CI *')
+#     cons_output_cstruct = ffi.new('d_CO *')
+#     errmes_cchar = ffi.new('char *')
+#       
+#     cons_input_cstruct.cr_CoverGroup = str(cover_group)[13:].encode('ascii')
+#     cons_input_cstruct.cr_Region = str(region)[9:].encode('ascii')
+#     cons_input_cstruct.cr_Season = str(season)[10:].encode('ascii')
+#     cons_input_cstruct.f_Shrub = ls
+#     cons_input_cstruct.f_Herb = lh
+#     cons_input_cstruct.f_Lit = f_Lit
+#     cons_input_cstruct.f_Duff = f_Duff
+#     cons_input_cstruct.f_MoistDuff = duff_moisture
+#     cons_input_cstruct.cr_DufMoiMet = b'Entire'
+#     
+#     errmes_c = errmes_cchar[0]
+#     
+#     fofem_lib.HSF_Mngr(cons_input_cstruct, cons_output_cstruct, errmes_c)
+# 
+# 
+# 
+# 
+# 

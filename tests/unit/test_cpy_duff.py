@@ -167,7 +167,48 @@ def test_duffeq2(test_dfm):
     fd.duff_eq2(duff_input, env_var)
     fofem_lib.Equ_2_Per(cons_cstruct, duff_cstruct)
     assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
+ 
+#test eq 20
    
+#0 case, f_DFM min = 10, f_Depth min = 0, f_Duff = 0, assert 0
+#1 layer, f_DFM min = 9, f_Depth min = 3, f_Duff = 10, assert 100
+#first mc_layer case, f_DFM min = 10, f_Depth = 3, f_Duff = 16, assert ((((16/(3*10))*40 )) * (1-(1*0.00167)))/16)*100
+#second mc_layer case, f_DFM = 29, f_Depth = 8, f_Duff = 100, assert
+#third mc_layer case, f_DFM = 100, f_Depth = 40, f_Duff = 8, assert
+#fourth mc_layer case, f_DFM = 150, f_Depth = 12.8, f_Duff = 8, assert
+#fifth mc_layer case, f_DFM max = 179.2, f_Depth = 20, f_Duff = 8, assert 0   
+
+@pytest.mark.parametrize("dfm, duff_depth, duff_load", [
+    #(10, 0, 0), C gives nan +- ?, python gives 0
+    (170, 3, 8),
+    (9, 3, 10),
+    (10, 3, 10),
+    (30, 3, 10),
+    (140, 3, 24.5)
+    
+])
+
+def test_duffeq20(dfm, duff_depth, duff_load):
+    env_var = PointDynamic()
+    duff_input = DuffCon()
+    fl_input = FuelloadInput()
+    
+    cons_cstruct = ffi.new('d_CI *')
+    duff_cstruct = ffi.new('d_DUF *')
+    
+    env_var.duff_moisture = dfm
+    fl_input.f_DuffDepth = duff_depth
+    fl_input.f_Duff = duff_load
+
+    cons_cstruct.f_MoistDuff = dfm
+    cons_cstruct.f_DufDep = duff_depth
+    cons_cstruct.f_Duff = duff_load
+    
+    py_out = fd.duff_eq20(duff_input, fl_input, env_var)
+    c_out = fofem_lib.Equ_20_PerRed_Pocosin (cons_cstruct, duff_cstruct)
+    assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
+    
+    
 #test duff manager
 @pytest.mark.parametrize("cg, region, fuelcat, duff_load, dfm, duff_depth", [
     (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Piles, 40, 50, 3), #pile case

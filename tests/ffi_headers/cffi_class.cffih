@@ -1,0 +1,480 @@
+#define MAXNO   20
+#define MAXKL  (MAXNO * ( MAXNO + 1 ) / 2 + MAXNO )
+
+class d_BU {
+  
+public: 
+
+
+/* See variables were previously passed into burnup in the */
+/*   BRN_Run() call */
+char cr_LoadFN[1000]; 
+char cr_EmisFN[1000]; 
+
+
+float f_DufConPerCent;                 
+float f_ConHerb; 
+float f_ConShrb;
+float f_ConBraFol; 
+
+char cr_ErrMes[2000];
+
+char  cr_DuffType [100]; 
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+double     elam [MAXNO][MAXNO];
+double     alone[MAXNO];
+double     area [MAXNO];
+double     fint [MAXNO];
+double     xmat [MAXKL];
+double     tdry [MAXKL];
+double     tign [MAXKL];
+double     tout [MAXKL];
+
+// 'wo' was the original name of the array, but debugger wouldn't display
+// it with a 'watch' for whatever reason, so I changed the name here and 
+// throughout the code and then the debugger let me 'watch' it 
+// double     wo   [MAXKL];
+double     WOO  [MAXKL];   /* test */
+double     wodot[MAXKL];
+double     diam [MAXKL];
+double     ddot [MAXKL];
+double     qcum [MAXKL];
+double     tcum [MAXKL];
+double     acum [MAXKL];  /* trouble */
+
+double     qdot [MAXKL][MXSTEP];
+
+double gd_Fudge1;
+double gd_Fudge2;
+
+// test...........................
+float gfN_FlaCon; 
+float gfN_SmoCon; 
+// .............................
+
+/* Save these outputs, burnup calcs */
+float  gf_DufFirInt;    /* Duff Fire Intensity - Kw/m2  */   
+float  gf_DufBurTim;    /* how long duff burns - seconds */
+
+/*...................................................*/
+double  dr_Done[MAXNO]; 
+double  dr_DD[MAXNO]; 
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+long    ntimes, number;
+double  fi, ti, u, d, tamb, ak, r0, dr, dt, wdf, dfm;
+// double  wd0, wg0;
+double  wdry [MAXNO], ash   [MAXNO], htval[MAXNO];
+double  fmois[MAXNO], dendry[MAXNO], sigma[MAXNO];
+double  cheat[MAXNO], condry[MAXNO], alfa[MAXNO];
+double  tpig [MAXNO], tchar [MAXNO];
+double  flit [MAXNO], fout  [MAXNO], work[MAXNO];
+long    key[MAXNO];
+
+/* Used to signal that the Emission Output file (when done) should output */
+/*  Flamming and Smoldering values */
+char gcr_EFFS[30];
+
+
+/* Emission Factors - Flame and Smoldering */ 
+float gf_fCO, gf_fCO2, gf_fCH4, gf_fPM25, gf_fPM10, gf_fNOX, gf_fSO2; /* Flame */
+float gf_sCO, gf_sCO2, gf_sCH4, gf_sPM25, gf_sPM10, gf_sNOX, gf_sSO2; /* Smolder Coarse Wood */
+float gf_dCO, gf_dCO2, gf_dCH4, gf_dPM25, gf_dPM10, gf_dNOX, gf_dSO2; /* Duff */ 
+
+/* Critical Fire Intensity point which dictates if Flame or Smold */
+/*  factor will get used */
+float gf_CriInt;
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/* Min and Max won't port so I but defined and put the functions in here     */
+double  Min (double a, double b);
+double  Max (double a, double b);
+
+int _ChkLimM (double d, double low, double hi);
+
+/* Grand Fuel Consumed Total accumulated only when doing Expanded Emission */ 
+/* see  ES_Calc_NEW()  */
+double gdN_FlameCon;  
+double gdN_SmolderCon; 
+double gdN_DuffCon;   
+
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+#define e_BurEqu 999                    /* Burnpup Equation number           */
+
+
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/* These are the actual Fuel Load Limits the Burnup calc uses            */
+
+/* e_small 1.e-06 was the original, but it got changed very early */
+/*  on at the beginning of FOFEM5 ( 2000-2001 ) */
+
+/* Note-Small */
+/* This will get used when doing the Fire Intensity by Fuel Component */
+/*  output file, to prevent getting irrelivant fire int values,    */
+/*  the compare that uses e_small in BU::FireIntensity() would lead */
+/*  to a really large fire intensity which didn't affect the rest of */
+/*   burnup calculations but it did affect the value need for doing */
+/*   the output file. */
+
+double  d_small ;  /* Used in the FireIntensity() compare */
+                                     
+
+ 
+/* test how many Flame and Smolder decisions are made */
+/*  look where these get used in burnup */ 
+int i_TestFla, i_TestSmo; 
+
+
+
+
+
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+
+int   BRN_Run_UIF (char cr_InFN[], char cr_Err[], float f_DufConPerCent,
+                    char cr_LoadFN[], char cr_HeatFN[], float f_BrnCon);
+int   BRN_Run ();
+
+void  BRN_Init(void);
+int   BRN_ReadInFil (char cr_FN[], char cr_Err[]);
+int   BRN_CheckData (char cr_ErrMes[]);
+void  BRN_SetFireDat (long NumIter, double Fi, double Ti, double U, double D, double Tamb,
+                  double R0, double Dr, double Dt, double Wdf, double Dfm);
+int   BRN_ChkSwi  (char cr[]);
+float BRN_Intensity (float f_Con, float f_Seconds );
+int   BRN_SetFuel (int *aiX, const char cr_SR[], float f_Load, float f_Moist, float f_Sigma);
+
+int     BurnupNone (char cr_HeatFN[], float f_Con );
+void    Heat_Heading (FILE  *fh);
+void    Heat_HeadingFS (FILE  *fh);
+void    Arrays (void);
+long    loc (long k, long l);
+double  func (double h, double theta);
+double  ff (double x, double tpfi, double tpig);
+int     Start(double tis, long now, long *ncalls, double *ad_Con);
+void    OverLaps(void);
+double  FireIntensity(double *ad_pcSmoCon);
+double  DryTime(double enu, double theta);
+int     Stash(char *HistFile,  double tis, long now);
+void    Sorter(void);
+double  TIgnite(double tpdr, double tpig, double tpfi, double cond, double chtd, double fmof, double dend, double hbar);
+double  TempF(double q, double r);
+void    HeatExchange (double dia, double tf, double ts, double *hfm, double *hbar, double cond, double *en);
+
+void    Step (double dt, double tin, double fid, long *ncalls, double *ad_Con);
+int     Summary (double d_Time, char *OutFile,char cr_ErrMes[]);
+long    Nint(double input);
+void    CalculateEmissions(int i_Fst);
+double  pow2(double input);
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/*                           Emission Sturcture                              */
+typedef  struct {
+   double d_FlaCon;                    /* Store consumed for time step      */
+   double d_SmoCon;
+
+   double dN_FlaCon;                   /* Store consumed totals             */
+   double dN_SmoCon;
+
+   double d_PM25;                      /* single time step amounts           */
+   double d_PM10;
+   double d_CH4;
+   double d_CO2;
+   double d_CO;
+   double d_NOX;
+   double d_SO2;
+
+/* The burnup ES_Calc() default emission calc function will use this */
+   double d_pcSmo;    /* percent of fuel consumed in smoldering  */  
+
+/*..........................................................................*/
+/* Running Totals */
+   double dN_PM25F;                    /* Flame Totals                       */
+   double dN_CH4F ;
+   double dN_COF  ;
+   double dN_CO2F ;
+   double dN_PM10F;
+   double dN_NOXF;
+   double dN_SO2F;
+
+   double dN_PM25S;                    /* Smoldering Totals                  */
+   double dN_CH4S ;
+   double dN_COS  ;
+   double dN_CO2S ;
+   double dN_PM10S;
+   double dN_NOXS;
+   double dN_SO2S;
+
+   double dN_PM25S_Duff;               /* Smoldering Duff - Only               */
+   double dN_CH4S_Duff ;               /* NOTE see Smoldering above*/
+   double dN_COS_Duff  ;
+   double dN_CO2S_Duff ;
+   double dN_PM10S_Duff;
+   double dN_NOXS_Duff;
+   double dN_SO2S_Duff;
+
+   double  dN_Cnt;     /* # values put into the Running Totals */
+
+/*..........................................................................*/
+/* amounts at each time step */
+   double d_PM25F;                    /* Flame Totals                       */
+   double d_CH4F ;
+   double d_COF  ;
+   double d_CO2F ;
+   double d_PM10F;
+   double d_NOXF;
+   double d_SO2F;
+
+   double d_PM25S;                    /* Smoldering Totals                  */
+   double d_CH4S ;                    /* NOTE THIS INCLUDES DUFF */
+   double d_COS  ;
+   double d_CO2S ;
+   double d_PM10S;
+   double d_NOXS;
+   double d_SO2S;
+
+   double d_PM25S_Duff;               /* Smoldering Duff - Only               */
+   double d_CH4S_Duff ;               /* NOTE see Smoldering above*/
+   double d_COS_Duff  ;
+   double d_CO2S_Duff ;
+   double d_PM10S_Duff;
+   double d_NOXS_Duff;
+   double d_SO2S_Duff;
+
+   double d_FlaDur;                     /* Duration, last time step that     */
+   double d_SmoDur;                     /* consumed something                */
+   double d_DuffCon;
+   double d_HSFBCon; 
+
+/* Consumer Fuel Amounts per time step, these correspond to the Emission Factor Groups */
+ //  double d_FlameCon;                               
+//   double d_SmolderCon;
+//   double d_HSFBCon; 
+
+   /* Final Totals */
+   double dN_FlameCon;                               
+   double dN_SmolderCon;
+   double dN_DuffCon;
+   double dN_HSFBCon; 
+
+/* Remaining Fuel Load - at this time step */
+   double d_rm_Lit;
+   double d_rm_1Hr;
+   double d_rm_10Hr;
+   double d_rm_100Hr;
+   double d_rm_1kHr;
+
+/* Consumed Fuel Load - a this time step */
+   double d_cn_Lit;
+   double d_cn_1Hr;
+   double d_cn_10Hr;
+   double d_cn_100Hr;
+   double d_cn_1kHr;         /* Flame + Smolder consumed */
+
+/* percent of the above Consumed Fuel for this time step that was smodering */
+/* Lit, 1Hr, 10Hr, 100Hr  will always be 100 percent smolder or 0 for flame */
+/* 1kHr can be 0 -> 100 because 1kHr has sub compoents 3,6,9,20 - Snd * Rot */
+/*   so some may go up in flame and other in smolder  */
+   double d_cn_LitSmoPerCent;
+   double d_cn_1HrSmoPerCent;
+   double d_cn_10HrSmoPerCent;
+   double d_cn_100HrSmoPerCent;   
+   double d_cn_1kSmoPerCent;    /* percent of 1k that was smoldeing */ 
+   double d_cn_SmoConPC;        /* all lit wood consumend in smolder */
+
+   double d_cn_1kHrFla;     
+   double d_cn_1kHrSmo; 
+
+/* Emission Factors */ 
+double  d_pm10f, d_pm10s; 
+double  d_pm25f, d_pm25s;
+double  d_ch4f, d_ch4s;
+double  d_cof, d_cos;
+double  d_co2f,  d_co2s;
+double  d_noxf,  d_noxs; 
+double  d_so2f, d_so2s;
+
+ } d_ES;
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+int  ES_Calc (d_ES *a_ES, double d_WooLit,  double d_Duff, double d_HSFB,
+               double d_pcSmo, double d_time);
+
+void  ES_Init (d_ES *a_ES);
+float ES_FlaDur (void);
+float ES_SmoDur (void);
+float ES_PM25F(void);
+float ES_PM10F(void);
+float ES_CH4F (void);
+float ES_COF  (void);
+float ES_CO2F (void);
+float ES_NOXF (void);
+float ES_SO2F (void);
+
+float ES_PM25S(void);
+float ES_PM10S(void);
+float ES_CH4S (void);
+float ES_COS  (void);
+float ES_CO2S (void);
+float ES_NOXS (void);
+float ES_SO2S (void);
+
+float ES_PM25S_Duff(void);
+float ES_PM10S_Duff(void);
+float ES_CH4S_Duff (void);
+float ES_COS_Duff  (void);
+float ES_CO2S_Duff (void);
+float ES_NOXS_Duff (void);
+float ES_SO2S_Duff (void);
+
+void ES_GetEmi (const char cr[], double *flame, double *smolder); 
+
+float ES_FlaCon (void);
+float ES_SmoCon (void);
+
+void   Save_SGV (d_ES *a_ES, double d_time, double d_FirInt);
+double Get_Cons (double d_old, double d_new);
+double Duff_CPTS (double *ad_Duf_Tot, double d_Duf_Sec, double d_NumSec);
+int    Bur_ChkArgs (char cr_Line[]);
+void   Bur_Error   (char cr_Err[], char cr1[], char cr_Line[]);
+int    EFM_Write  (d_ES  *a_ES, double d_Time, double d_FirInt);
+int    EFM_Open   (char cr_FN[]);
+void   EFM_Close  (void);
+void   Bur_RemoveTmp (void);
+void   Bur_SumDivErr (void);
+void  bstrupr (char cr[]);
+
+void BRN_SetEmis (float f_CriInt,
+   float f_fCO, float f_fCO2, float f_fCH4, float f_fPM25, float f_fPM10, float f_fNOX, float f_fSO2,
+   float f_sCO, float f_sCO2, float f_sCH4, float f_sPM25, float f_sPM10, float f_sNOX, float f_sSO2,
+   float f_dCO, float f_dCO2, float f_dCH4, float f_dPM25, float f_dPM10, float f_dNOX, float f_dSO2);
+
+
+d_ES   s_ES;    
+
+int     ES_Calc_NEW (d_ES *a_ES, double d_WooLit,  double d_Duff, double d_HSFB, double d_time, float f_FirInt);
+double  ES_SetComponents (int iS_Init, float *af_TPA, double d_Time, d_ES *a_ES);
+int     ES_SetComp (int i, double d_Rem, double d_Con, d_ES *a_ES );
+int     ES_FlaSmo (d_ES *a, float *af_Smo, float *af_Fla, float *af_1kSmo, float *af_1kFla);
+
+
+/*{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}
+* Name: fof_bcm.h    Burnup Consumed Manager
+* Desc: Defines
+*
+{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}{*}*/
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.- */
+
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.- */
+int    BCM_Mngr (d_CI *a_CI,  d_CO *a_CO, char cr_ErrMes[]);
+int   BCM_Get (const char cr_BOV_Cat[], float f_Load, float *af_Con);
+float BCM_Get3 (const char cr_BOV_Cat[], int i_3InId, float f_Load);
+float BCM_DW10M_Adj (const char cr_DWHr[], float f_Moist);
+float  BCM_DW1k_MoiRot (float f_Moist);
+
+int  BCM_Check (d_CI *a_CI, char cr_ErrMes[]);
+int _Limit (float f_Load, char cr_ErrMes[], const char cr[]);
+int _Pc_DufCon (float f_Pc, char cr_ErrMes[]);
+int _ChkDuff (d_CI *a_CI, char cr_ErrMes[]);
+
+void  BCM_SetInputs (d_CI *a_CI, d_CO *a_CO);
+
+double FIC_Percent ();
+void FIC_Init ();
+double FIC_SmoPercent (double d_SURat);
+double FIC_1kSmoPercent ();
+bool _isEqual (double a, double b);
+void FIC_Put (double d_SURat, double d_dendry, double term, double test, double amount, char cr_FS[]);
+
+void Fue_CalcPP (float f_Pre, float f_Con, float *af_Pos, float *af_Per, char cr_ErrMes[]);
+float _PerCon (float f_Pre, float f_Con);
+void  _SetNoIgn (d_CO *a_CO);
+
+c_SGV SGV; 
+
+d_FIC s_FIC[15];
+
+
+/*--------------------------------------------------------------------*/
+int   FITSF_SaveFI (float f_fi, char cr_FS[], float f_sigma); 
+void  FITSF (float test, float cmpark, float term, char FS[], float wnoduff, double sigma);
+void  FITSF_SHPut(float f_SHLoad, float f_SHInt, float f_ShrPer, double f_DufCon, double f_DuffFi);
+void  FITSF_Close (); 
+int   FITSF_Open(char cr_ErrMes[]); 
+float FITSF_GetFiCon(float f_sigma, float *af_Con );
+void  FITSF_PutFiCon (float f_SURat,  float *af_Totfi);
+void  FITSF_GetPutColTot (float f_sigma);
+void  FITSF_ColHead (const char cr[]);
+
+char cr_FirIntFil[1000];
+char cr_FirIntTPA[100];
+
+/* *** NOTE see #define e_IF_FI_TPA in Bat_Bif.h it must match this */
+#define e_FirIntTPA  "T/Ac" 
+
+
+
+/* dr_Dif holds the consumed amounts for each fuel for current */
+/* */
+double  dr_Lst[MAXNO];
+double  dr_Cur[MAXNO];
+double  dr_Dif[MAXNO];  
+double  gf_TotConTPA;
+
+double  dr_FirInt[MAXNO]; 
+double  dr_MaxFirInt[MAXNO];
+double  dr_TotFueCon[MAXNO]; 
+
+
+float  f_DufTot;
+float  f_DufFIMax; 
+
+float  f_ShrTot;   
+float  f_HerbTot;  
+float  f_ShrFIMax; 
+float  f_HerbFIMax;
+
+
+float XXX_Test;
+
+FILE *fh_EFM;
+
+c_BOV BOV; 
+
+c_SFI SFI; 
+
+
+float fN_FiRowTot;
+float  f_FiRowTotMax;   
+
+/*::::::::::::::::::::::::::::::::::::::::::::::::::::::*/
+/* For FITSH, output file functions */
+
+typedef struct {
+    float FlaLit,   SmoLit,   fiLit,   MLit,   ALit ;  
+    float FlaHr1,   SmoHr1,   fiHr1,   MHr1,   AHr1;
+    float FlaHr10,  SmoHr10,  fiHr10,  MHr10,  AHr10; 
+    float FlaHr100, SmoHr100, fiHr100, MHr100, AHr100; 
+
+
+    float Fla3In,   Smo3In,   fi3In,  M3In,  A3In; 
+    float Fla6In,   Smo6In,   fi6In,  M6In,  A6In; 
+    float Fla9In,   Smo9In,   fi9In,  M9In,  A9In; 
+    float Fla20In,  Smo20In, fi20In,  M20In, A20In;    
+  } d_CD;
+
+d_CD s_CD; 
+
+d_CD s_CDTot;
+
+int i_CDTime;  
+
+FILE *fhCD; 
+
+
+
+}; 
