@@ -2,7 +2,7 @@ from cffi import FFI
 import logging
 logging.basicConfig(level=logging.DEBUG)
 
-from py_fofem.datatypes import SigmaVals.
+from py_fofem.datatypes import SigmaVals, e_Covergroup, e_Region, e_Season, e_FuelCat
 import py_fofem.es_calc as fe
 import py_fofem.glob_vars as glob
 
@@ -10,7 +10,8 @@ import py_fofem.glob_vars as glob
 ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-header_paths = ['cpp_libs/cffi_structs.cffih', 'cpp_libs/cffi_func.cffih']
+headers_directory = "tests/ffi_headers"
+header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
 
 for path in header_paths:
     with open(path, 'r') as myfile:
@@ -18,36 +19,36 @@ for path in header_paths:
         ffi.cdef(source)
         
 #ffi.cdef("int myfunc(int input, int *output);")
-fofem_lib = ffi.dlopen('cpp_libs/libfofem_debug_c.dylib')
+c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
 
-def test_fic_funcs():
-    sigma_vals = SigmaVals()
-    
-    fic_cases = [#(d_SURat, d_dendry, term, test, wnoduff, cr_FS),
-                 #(-1                         , 0,                           0, 0, 0, ""),
-                 #(sigma_vals.e_SURat_Lit     , 0,                           0, 0, 0, ""),
-                 #(sigma_vals.e_SURat_DW1     , 300,                         1, 5, 2, "F"),
-                 (sigma_vals.e_SURat_DW10    , 301.5,                       -0.1, -2, 4.5, "F"),
-                 (sigma_vals.e_SURat_DW100   , 455,                         0.2, 0.1, 10, "S"),
-                 #(sigma_vals.e_SURat_DWk_3_6 , e_Snd_dendry,   0, 0, 0,  ""),
-                 #(sigma_vals.e_SURat_DWk_6_9 , e_Snd_dendry,   1, 2, 3,  "F"),
-                 #(sigma_vals.e_SURat_DWk_9_20, e_Snd_dendry,   2, 5, 6,  "S"),
-                 #(sigma_vals.e_SURat_DWk_20  , e_Snd_dendry,   1, 100, 40,  "F"),
-                 #(sigma_vals.e_SURat_DWk_3_6 , e_Rot_dendry,   2, 0.5, 20,  "S"),
-                 #(sigma_vals.e_SURat_DWk_6_9 , e_Rot_dendry,   3, 0.1, 0.5,  "S"),
-                 #(sigma_vals.e_SURat_DWk_9_20, e_Rot_dendry,   4, -2, -1,  "S"),
-                 #(sigma_vals.e_SURat_DWk_20  , e_Rot_dendry,   6, 3.2, 100,  "S"),
-                 ]
+'''
+sigma_vals = SigmaVals()
+
+fic_cases = [#(d_SURat, d_dendry, term, test, wnoduff, cr_FS),
+             #(-1                         , 0,                           0, 0, 0, ""),
+             #(sigma_vals.e_SURat_Lit     , 0,                           0, 0, 0, ""),
+             #(sigma_vals.e_SURat_DW1     , 300,                         1, 5, 2, "F"),
+             (sigma_vals.e_SURat_DW10    , 301.5,                       -0.1, -2, 4.5, "F"),
+             (sigma_vals.e_SURat_DW100   , 455,                         0.2, 0.1, 10, "S"),
+             #(sigma_vals.e_SURat_DWk_3_6 , e_Snd_dendry,   0, 0, 0,  ""),
+             #(sigma_vals.e_SURat_DWk_6_9 , e_Snd_dendry,   1, 2, 3,  "F"),
+             #(sigma_vals.e_SURat_DWk_9_20, e_Snd_dendry,   2, 5, 6,  "S"),
+             #(sigma_vals.e_SURat_DWk_20  , e_Snd_dendry,   1, 100, 40,  "F"),
+             #(sigma_vals.e_SURat_DWk_3_6 , e_Rot_dendry,   2, 0.5, 20,  "S"),
+             #(sigma_vals.e_SURat_DWk_6_9 , e_Rot_dendry,   3, 0.1, 0.5,  "S"),
+             #(sigma_vals.e_SURat_DWk_9_20, e_Rot_dendry,   4, -2, -1,  "S"),
+             #(sigma_vals.e_SURat_DWk_20  , e_Rot_dendry,   6, 3.2, 100,  "S"),
+             ]
 input("Press enter to continue")
 
 for d_SURat, d_dendry, term, test, wnoduff, cr_FS in fic_cases:
         cr_FS_cbyte = (cr_FS).encode('ascii')
         
-        fofem_lib.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS_cbyte)
-        fofem_lib.FIC_1kSmoPercent()
-        fofem_lib.FIC_SmoPercent(d_SURat)
-        fofem_lib.FIC_Percent()
+        c_fofem_lib.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS_cbyte)
+        c_fofem_lib.FIC_1kSmoPercent()
+        c_fofem_lib.FIC_SmoPercent(d_SURat)
+        c_fofem_lib.FIC_Percent()
         
 
 
@@ -69,4 +70,31 @@ for u, d in test_du:
         hbar_cdouble = ffi.new('double *')
         en_cdouble = ffi.new('double *')
 
-        fofem_lib.HeatExchange(dia, tf, ts, hfm_cdouble, hbar_cdouble, cond, en_cdouble)
+        c_fofem_lib.HeatExchange(dia, tf, ts, hfm_cdouble, hbar_cdouble, cond, en_cdouble)
+        
+ '''       
+#test hsf manager with c
+test_cases = [#(cover_group, region, season, f_Shrub, f_Herb, f_Lit, f_Duff, duff_moisture), 
+               (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 1.0, 1.0, 0.80), 
+               (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80, 0.80, 0.70, 0.50, 0.80), 
+               (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, .80, 0.80, 0.70, 0.50, 0.80) 
+               ]
+input("Press enter to continue")
+
+
+cons_input_cstruct = ffi.new('d_CI *')
+cons_output_cstruct = ffi.new('d_CO *')
+errmes_cchar = ffi.new('char *')
+
+for cover_group, region, season, f_Shrub, f_Herb, f_Lit, f_Duff, duff_moisture in test_cases:
+    cons_input_cstruct.cr_CoverGroup = str(cover_group)[13:].encode('ascii')
+    cons_input_cstruct.cr_Region = str(region)[9:].encode('ascii')
+    cons_input_cstruct.cr_Season = str(season)[10:].encode('ascii')
+    cons_input_cstruct.f_Shrub = f_Shrub
+    cons_input_cstruct.f_Herb = f_Herb
+    cons_input_cstruct.f_Lit = f_Lit
+    cons_input_cstruct.f_Duff = f_Duff
+    cons_input_cstruct.f_MoistDuff = duff_moisture
+    cons_input_cstruct.cr_DufMoiMet = b'Entire'
+    errmes_c = errmes_cchar[0]
+    c_fofem_lib.HSF_Mngr (cons_input_cstruct, cons_output_cstruct, errmes_c)

@@ -65,7 +65,7 @@ class FuelloadInput: #PointStatic
         self.f_Herb = 0  # Herb Load
         self.f_Shrub = 0  # Shrub Load
         self.f_Duff = 0  # Duff Load
-        self.f_Depth = 0  # Depth
+        self.f_DuffDepth = 0  # Depth
 
         # these fields are populated by HSF_Mng
         self.region = e_Region.No_Region  # region
