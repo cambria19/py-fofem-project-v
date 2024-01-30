@@ -24,7 +24,7 @@ def test_duffeq19():
     
 
 
-    '''
+
  #test duff default function   
 def test_duff_default():
     duff_input = DuffCon()

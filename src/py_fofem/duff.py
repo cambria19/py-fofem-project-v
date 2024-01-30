@@ -16,12 +16,12 @@ from .datatypes import DuffCon, FuelloadInput, e_Covergroup, e_FuelCat, e_Region
 # Service Res. Pap. INT-337.
 
 
-def duff_eq1(duff: DuffCon, env_var: PointDynamic):
-    if env_var.duff_moisture <= 160:
-        duff.f_per = 97.1 - (0.519 * env_var.duff_moisture)
-    elif env_var.duff_moisture <= (97.1 / 0.519):
-        duff.f_Per = 16.3
-        return duff.f_Per
+#def duff_eq1(duff: DuffCon, env_var: PointDynamic):
+#    if env_var.duff_moisture <= 160:
+#        duff.f_per = 97.1 - (0.519 * env_var.duff_moisture)
+#    elif env_var.duff_moisture <= (97.1 / 0.519):
+#        duff.f_Per = 16.3
+#        return duff.f_Per
 
 
 # Equation 2:
@@ -40,10 +40,10 @@ def duff_eq2(duff: DuffCon, env_var: PointDynamic):
 # Source: Brown, J.K., Marsden, M.M., Ryan, K.C., Reinhardt, E.D. 1985. Predicting duff and woody fuel consumed by prescribed fire in the northern Rocky Mountains. USDA Forest Service Res. Pap. INT-337
 
 
-def duff_eq3(duff: DuffCon, env_var: PointDynamic):
-    # env_var.duff_moisture = moistdw1000
-    duff.f_Per = 117.7 - (4.2 * env_var.duff_moisture)
-    return duff.f_Per
+#def duff_eq3(duff: DuffCon, env_var: PointDynamic):
+#    # env_var.duff_moisture = moistdw1000
+#    duff.f_Per = 117.7 - (4.2 * env_var.duff_moisture)
+#    return duff.f_Per
 
 
 # Equation 4:
@@ -52,10 +52,10 @@ def duff_eq3(duff: DuffCon, env_var: PointDynamic):
 # Source: Harrington, M.G. 1987. Predicting reduction of natural fuels by prescribed burning under ponderosa pine in southeastern Arizona. USDA Forest Service Res. Note  RM-472.
 
 
-def duff_eq4(duff: DuffCon, env_var: PointDynamic):
-    duff.f_Per = 89.9 - (0.55 * env_var.duff_moisture)
-    return duff.f_Per
-
+#def duff_eq4(duff: DuffCon, env_var: PointDynamic):
+#    duff.f_Per = 89.9 - (0.55 * env_var.duff_moisture)
+#    return duff.f_Per
+#
 
 # Equation 5: Used for predicting duff depth consumption (DDC) from lower duff moisture (LDM) content in the Interior West and Pacific West (DPRE = pre fire duff depth).
 # DDC = 1.028 - 0.0089 LDM + 0.417 DPRE
@@ -63,10 +63,10 @@ def duff_eq4(duff: DuffCon, env_var: PointDynamic):
 # Source: Brown, J.K., Marsden, M.M., Ryan, K.C., Reinhardt, E.D. 1985. Predicting duff and woody fuel consumed by prescribed fire in the northern Rocky Mountains. USDA Forest Service Res. Pap. INT-337.
 
 
-def duff_eq5(duff: DuffCon, env_var: PointDynamic, flinput: FuelloadInput):
-    duff.f_Red = 1.028 - (0.0089 * env_var.duff_moisture) + (0.417 * flinput.f_DuffDepth)
-    duff.f_Per = duff.f_Red / flinput.f_DuffDepth * 100
-    return duff.f_Per
+#def duff_eq5(duff: DuffCon, env_var: PointDynamic, flinput: FuelloadInput):
+#    duff.f_Red = 1.028 - (0.0089 * env_var.duff_moisture) + (0.417 * flinput.f_DuffDepth)
+#    duff.f_Per = duff.f_Red / flinput.f_DuffDepth * 100
+#    return duff.f_Per
 
 # Equation 6:  Used for predicting duff depth consumption (DDC) from entire or average duff moisture (EDM) content in the Interior West and Pacific West
 #   (DPRE = pre fire duff depth). This equation is also the default equation that FOFEM uses when it cannot find another duff consumption algorithm.
@@ -75,14 +75,14 @@ def duff_eq5(duff: DuffCon, env_var: PointDynamic, flinput: FuelloadInput):
 # Source: Brown, J.K., Marsden, M.M., Ryan, K.C., Reinhardt, E.D. 1985. Predicting duff and woody fuel consumed by prescribed fire in the northern Rocky Mountains. USDA Forest Service Res. Pap. INT-337.
 
 
-def duff_eq6(
-    duff: DuffCon,
-    env_var: PointDynamic,
-    flinput: FuelloadInput,
-):
-    duff.f_Red = 0.8811 - (0.0096 * env_var.duff_moisture) + (0.439 * flinput.f_DuffDepth)
-    duff.f_Per = duff.f_Red / flinput.f_DuffDepth * 100
-    return duff.f_Per
+#def duff_eq6(
+#    duff: DuffCon,
+#    env_var: PointDynamic,
+#    flinput: FuelloadInput,
+#):
+#    duff.f_Red = 0.8811 - (0.0096 * env_var.duff_moisture) + (0.439 * flinput.f_DuffDepth)
+#    duff.f_Per = duff.f_Red / flinput.f_DuffDepth * 100
+#    return duff.f_Per
 
 
 # Equation 7: Used for predicting duff depth consumption (DDC) from NFDR 1000 hour moisture (NFDTH) content in the Interior West, Pacific West, and North East (DPRE = pre fire duff depth).
@@ -91,11 +91,11 @@ def duff_eq6(
 # Source: Brown, J.K., Marsden, M.M., Ryan, K.C., Reinhardt, E.D. 1985. Predicting duff and woody fuel consumed by prescribed fire in the northern Rocky Mountains. USDA Forest Service Res. Pap. INT-337.
 
 
-def duff_eq7(duff: DuffCon, env_var: PointDynamic, flinput: FuelloadInput):
-    # env_var.duff_moisture = moistdw1000
-    duff.f_Red = 1.773 - (0.1051 * env_var.duff_moisture) + (0.399 * flinput.f_DuffDepth)
-    duff.f_Per = duff.f_Red / flinput.f_DuffDepth * 100
-    return duff.f_Per
+#def duff_eq7(duff: DuffCon, env_var: PointDynamic, flinput: FuelloadInput):
+#    # env_var.duff_moisture = moistdw1000
+#    duff.f_Red = 1.773 - (0.1051 * env_var.duff_moisture) + (0.399 * flinput.f_DuffDepth)
+#    duff.f_Per = duff.f_Red / flinput.f_DuffDepth * 100
+#    return duff.f_Per
 
 
 # Equation 15:  Used for predicting residual duff depth (RD) from average duff moisture (EDM) and preburn duff depth (DPRE). (PINE=1 if cover group is jack pine or 0 if other).

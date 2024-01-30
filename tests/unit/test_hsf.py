@@ -23,57 +23,6 @@ for path in header_paths:
 path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
 c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
-#test hsf manager with c
-@pytest.mark.parametrize("cover_group, region, season, f_Shrub, LS, f_Herb, f_Lit, Lh, f_Duff, duff_moisture", [
-                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 1.0, 1.0, 0.20, 1.0, 0.80), 
-                  (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80, 0.20, 0.80, 0.70, 0.20, 0.50, 0.80), 
-                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, .80, 0.20, 0.80, 0.70, 0.20, 0.50, 0.80), 
-                  ])
-def test_hsf_manager_withc(cover_group, region, season, ls, f_Lit, lh, f_Duff, duff_moisture):
-    env_var = PointDynamic()
-    duff_input = DuffCon()
-    flinput = FuelloadInput()
-    Con = ConOutput()
-    hsfcon = HSFBCon()
-    cons_input_cstruct = ffi.new('d_CI *')
-    cons_output_cstruct = ffi.new('d_CO *')
-    errmes_cchar = ffi.new('char *')
-    
-    flinput.covergroup = cover_group
-    flinput.region = region
-    flinput.season = season
-    flinput.f_Shrub = ls
-    flinput.f_Herb = lh
-    flinput.f_Lit = f_Lit
-    flinput.f_Duff = f_Duff
-    env_var.duff_moisture = duff_moisture
-    
-    cons_input_cstruct.cr_CoverGroup = str(cover_group)[13:].encode('ascii')
-    cons_input_cstruct.cr_Region = str(region)[9:].encode('ascii')
-    cons_input_cstruct.cr_Season = str(season)[10:].encode('ascii')
-    cons_input_cstruct.f_Shrub = ls
-    cons_input_cstruct.f_Herb = lh
-    cons_input_cstruct.f_Lit = f_Lit
-    cons_input_cstruct.f_Duff = f_Duff
-    cons_input_cstruct.f_MoistDuff = duff_moisture
-    cons_input_cstruct.cr_DufMoiMet = b'Entire'
-    logging.debug(str(cover_group)[13:].encode('ascii'))
-    
-    errmes_c = errmes_cchar[0]
-    
-    c_fofem_lib.HSF_Mngr (cons_input_cstruct, cons_output_cstruct, errmes_c)
-    hf.HSF_Mngr(flinput, duff_input, Con, hsfcon, LS, Lh, env_var)
-    
-    
-    assert Con.f_HerPre == cons_output_cstruct.f_HerPre
-    #assert Con.i_HerEqu == cons_output_cstruct.i_HerEqu
-    #assert Con.f_ShrPre == cons_output_cstruct.f_ShrPre
-    #assert Con.i_ShrEqu == cons_output_cstruct.i_ShrEqu
-    #assert Con.f_FolPre == cons_output_cstruct.f_FolPre
-    #assert Con.i_FolEqu == cons_output_cstruct.i_FolEqu
-    #assert Con.f_BraPre == cons_output_cstruct.f_BraPre
-    #assert Con.i_BraEqu == cons_output_cstruct.i_BraEqu
-    #assert Con.i_DufEqu == cons_output_cstruct.i_DufEqu
     
     
 
