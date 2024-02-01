@@ -83,8 +83,6 @@ def Calc_Shrub(flinput: FuelloadInput, duff: DuffCon, env_var: PointDynamic, hsf
             hsf.i_ShrPerEqu = 232
     elif flinput.covergroup == e_Covergroup.PinFlaWoo:
         hsf.i_ShrPerEqu = 236
-    elif flinput.covergroup == e_Covergroup.ShrubGroup:
-        hsf.i_ShrPerEqu = 231
     elif flinput.region == e_Region.SouthEast:
         if flinput.covergroup == e_Covergroup.Pocosin:
             if flinput.season == e_Season.Spring or flinput.season == e_Season.Winter:
@@ -93,6 +91,8 @@ def Calc_Shrub(flinput: FuelloadInput, duff: DuffCon, env_var: PointDynamic, hsf
                 hsf.i_ShrPerEqu = 235
         else:
             hsf.i_ShrPerEqu = 234
+    elif flinput.covergroup == e_Covergroup.ShrubGroup or flinput.covergroup == e_Covergroup.ShrubGroupChaparral:
+        hsf.i_ShrPerEqu = 231
     else:
         hsf.i_ShrPerEqu = 23
     shrub_consumed = Shrub_Equ(flinput, hsf, env_var, duff)
@@ -113,11 +113,11 @@ def Calc_Shrub(flinput: FuelloadInput, duff: DuffCon, env_var: PointDynamic, hsf
     if flinput.f_Shrub != 0:
         shrub_post = flinput.f_Shrub - shrub_consumed  # Post Amount
         hsf.f_ShrPer = (shrub_consumed / flinput.f_Shrub) * 100  # Percentage
-        return hsf.f_ShrPer
+        return hsf.i_ShrPerEqu
     else:
         shrub_consumed = shrub_post = hsf.f_ShrPer = 0
 
-    return hsf.f_ShrPer  # Equation used
+    return hsf.i_ShrPerEqu  # Equation used
 
 
 # In[5]:
@@ -220,7 +220,7 @@ def Calc_Herb(flinput: FuelloadInput, hsf: HSFBCon):
     else:
         herb_consumed = herb_post = hsf.f_HerPer = 0
 
-    return hsf.f_HerPer
+    return hsf.i_HerPerEqu
 
 
 def Herb_Equ(flinput: FuelloadInput, hsf: HSFBCon):
@@ -267,7 +267,7 @@ def Herb_Eq22(flinput: FuelloadInput):
 # It's Burnup's job to do litter so this function will get called
 # to short circut Burnup.
 def LitterSouthEast(flinput: FuelloadInput):
-    return flinput.f_Litter * 0.8
+    return flinput.f_Lit * 0.8
 
 
 # In[15]:
@@ -292,7 +292,7 @@ def Calc_CrownBranch(flinput: FuelloadInput, hsf: HSFBCon):
     else:
         crownbr_consumed = crownbr_post = hsf.f_BraPer = 0
 
-    return hsf.f_BraPer
+    return 38
 
 
 # Name: Calc_CrownFoliage
@@ -310,7 +310,7 @@ def Calc_CrownFoliage(flinput: FuelloadInput, hsf: HSFBCon):
         crownfo_post = flinput.f_CroFol - crownfo_consumed  # Post Amount
         hsf.f_FolPer = flinput.f_Pc_CroBrn  # percent
 
-    return hsf.f_FolPer  # Equ 37 for all
+    return 37  # Equ 37 for all
 
 
 # In[17]:
