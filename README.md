@@ -64,5 +64,17 @@ make SpatialFOFEM
 
 It will create the directory `tests/SpatialFOFEM/build` where the executable will be created.
 
+## Run the test
+
+To run unit test from the root directory:
+```bash
+pytest tests/unit
+```
+
+To run `test_c.py` from the root directory:
+```bash
+pytest tests/test_c.py
+```
+
 ## Other ressource
 see this [Overleaf](https://www.overleaf.com/read/fwfvfgqrjmsd#b7be9a)

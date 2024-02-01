@@ -74,10 +74,10 @@ for u, d in test_du:
         
  '''       
 #test hsf manager with c
-test_cases = [#(cover_group, region, season, f_Shrub, f_Herb, f_Lit, f_Duff, duff_moisture), 
-               (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 1.0, 1.0, 0.80), 
-               (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80, 0.80, 0.70, 0.50, 0.80), 
-               (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, .80, 0.80, 0.70, 0.50, 0.80) 
+test_cases = [#(cover_group, region, season, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture), 
+               (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 1.0, 1.0, 1.0, 1.0, 4, 10), 
+               (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, e_FuelCat.Slash, .80, 0.80, 0.70, 0.50, 0.5, 172), 
+               (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, .80, 0.80, 0.70, 0.50, 10, 50), 
                ]
 input("Press enter to continue")
 
@@ -86,15 +86,17 @@ cons_input_cstruct = ffi.new('d_CI *')
 cons_output_cstruct = ffi.new('d_CO *')
 errmes_cchar = ffi.new('char *')
 
-for cover_group, region, season, f_Shrub, f_Herb, f_Lit, f_Duff, duff_moisture in test_cases:
+for cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture in test_cases:
     cons_input_cstruct.cr_CoverGroup = str(cover_group)[13:].encode('ascii')
     cons_input_cstruct.cr_Region = str(region)[9:].encode('ascii')
-    cons_input_cstruct.cr_Season = str(season)[10:].encode('ascii')
+    cons_input_cstruct.cr_Season = str(season)[9:].encode('ascii')
+    cons_input_cstruct.cr_FuelCategory = str(fuelcat)[10:].encode('ascii')
     cons_input_cstruct.f_Shrub = f_Shrub
     cons_input_cstruct.f_Herb = f_Herb
     cons_input_cstruct.f_Lit = f_Lit
     cons_input_cstruct.f_Duff = f_Duff
+    cons_input_cstruct.f_DufDep = f_DuffDepth 
     cons_input_cstruct.f_MoistDuff = duff_moisture
     cons_input_cstruct.cr_DufMoiMet = b'Entire'
     errmes_c = errmes_cchar[0]
-    c_fofem_lib.HSF_Mngr (cons_input_cstruct, cons_output_cstruct, errmes_c)
+    c_fofem_lib.HSF_Mngr(cons_input_cstruct, cons_output_cstruct, errmes_c)

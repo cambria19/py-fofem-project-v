@@ -1,5 +1,4 @@
-import logging
-import math
+import pytest
 
 from py_fofem.datatypes import DuffCon, PointDynamic, FuelloadInput, e_Covergroup
 import py_fofem.duff as fd
@@ -31,32 +30,33 @@ def test_duff_default():
     fd.duff_default(duff_input)
     assert duff_input.i_PerEqu == 2
     
-#test duff_south_east() function    
-def test_duff_se():
+#test duff_south_east() function 
+
+@pytest.mark.parametrize('covergroup, output', [
+    (e_Covergroup.Pocosin, 20),
+    (e_Covergroup.CGNone, 16)
+    ])   
+def test_duff_se(covergroup, output):
     env_var = PointDynamic()
     duff_input = DuffCon()
     fl_input = FuelloadInput()
-    
-    cg_cases = [(e_Covergroup.Pocosin, 20), (e_Covergroup.CGNone, 16)]
-    
-    for cg, output in cg_cases:
-        fl_input.covergroup = cg
-        fd.duff_south_east(duff_input, fl_input, env_var)
-        assert duff_input.i_PerEqu == output 
+
+    fl_input.covergroup = covergroup
+    fd.duff_south_east(duff_input, fl_input, env_var)
+    assert duff_input.i_PerEqu == output 
     
     
-#test duff_north_east() function    
-def test_duff_ne():
+#test duff_north_east() function 
+@pytest.mark.parametrize("covergroup, output", [(e_Covergroup.WhiPinHem, 2), (e_Covergroup.RedJacPin,15), (e_Covergroup.BalBRWSpr, 15)])
+   
+def test_duff_ne(covergroup, output):
     env_var = PointDynamic()
     duff_input = DuffCon()
     fl_input = FuelloadInput()
-    
-    cg_cases = [(e_Covergroup.WhiPinHem, 2), (e_Covergroup.RedJacPin,15), (e_Covergroup.BalBRWSpr, 15)]
-    
-    for cg, output in cg_cases:
-        fl_input.covergroup = cg
-        fd.duff_north_east(duff_input, fl_input, env_var)
-        assert duff_input.i_PerEqu == output 
+
+    fl_input.covergroup = covergroup
+    fd.duff_north_east(duff_input, fl_input, env_var)
+    assert duff_input.i_PerEqu == output 
         
        
     
