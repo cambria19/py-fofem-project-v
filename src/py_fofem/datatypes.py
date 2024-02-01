@@ -41,6 +41,13 @@ class e_FuelCat(Enum):
     Natural = "Natural"
     Piles = "Piles"
     Slash = "Slash"
+    
+class e_DuffType(Enum):
+    #duff types
+    PeatLow = "PeatLow"
+    PeatHigh = "PeatHigh"
+    DuffLow = "DuffLow"
+    DuffHigh = "DuffHigh"
 
 
 class FuelloadInput: #PointStatic

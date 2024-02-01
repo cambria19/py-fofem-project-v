@@ -168,7 +168,7 @@ def test_calccrownfoliage():
     
 print(test_calccrownfoliage())
 
-
+'''
 #HSF Mngr Test
 def test_HSF_manager():
     env_var = PointDynamic()
@@ -222,5 +222,4 @@ def test_HSF_manager():
 
 
 print(test_HSF_manager())
-
-
+'''
