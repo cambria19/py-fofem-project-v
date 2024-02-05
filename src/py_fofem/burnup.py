@@ -1141,6 +1141,7 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, con_out: ConOutput, env_var:P
 
     all_fuel = list()
     sim_params = GlobalStatic()
+    
     for i in range(sim_params.MAXNO):
         fuelcomponent = FuelComponent()
         all_fuel.append(fuelcomponent)

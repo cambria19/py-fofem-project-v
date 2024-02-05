@@ -158,6 +158,44 @@ def test_burnintensity(f_Con, f_Seconds):
     py_out = fb.BRN_Intensity(f_Con, f_Seconds)
     c_out = c_fofem_lib.do_BRN_Intensity(f_Con, f_Seconds)
     assert py_out == pytest.approx(c_out)
+'''  
+#test Sorter
+sigma = []
+moisture = []
+dry_density = []
+@pytest.mark.parametrize('sigma, moisture, dry_density' [
+    ()
+    ()
+    ()
+])
+def test_sorter(aiX, sound_rot, f_moist, f_sigma):
+    all_fuel = list()
+    sim_params = GlobalStatic
+    for i in range(sim_params.MAXNO):
+        fuelcomponent = FuelComponent()
+        all_fuel.append(fuelcomponent)
+        
+    sigma_cdouble= ffi.new('double *')
+    moisture_cdouble= ffi.new('double *')
+    sound_rot_cchar= ffi.new('const char *')
+    aiX_cint = ffi.new('int *')
+    
+    aiX_cint[0] = aiX
+    sound_rot_cchar[0] = sound_rot
+    moisture_cdouble = f_moist
+    sigma_cdouble[0] = f_sigma
+    
+    #fuelcomponent[0].dendry = 
+    fuelcomponent[0].fmois = f_moist
+    fuelcomponent[0].sigma = f_sigma
+    
+    
+    c_fofem_lib.do_BRN_SetFuel(aiX_cint, sound_rot, 0, moisture_cdouble, sigma_cdouble) #(int *aiX, const char cr_SR[], float f_Load, float f_Moist, float f_Sigma)
+   ''' 
+     
+    
+    
+
 '''       
 #test start
 @pytest.mark.parametrize("dt, now", [
@@ -178,10 +216,10 @@ def test_start(dt, now):
     env_var = PointDynamic()
     sim_params = GlobalStatic()
     
-    py_out = fb.start(dt, now, fuel_component, fuel_pair, env_var, sim_params)
-    c_out = c_fofem_lib.Start(dt, now, ncalls_clong, ad_Con_cdouble)
-    assert py_out == c_out
-'''    
+    fb.start(dt, now, fuel_component, fuel_pair, env_var, sim_params)
+    c_fofem_lib.do_Start(dt, now, ncalls_clong, ad_Con_cdouble)
+    assert fuel_component.flit ==  c_fofem_lib.get_flit()[0]
+'''  
         
             
 

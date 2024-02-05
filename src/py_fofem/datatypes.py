@@ -403,11 +403,18 @@ class HSFBCon:
     def __init__(self):
         self.f_HerPer = 0  # Percent Amount Herb Consumed
         self.i_HerPerEqu = 0
+        self.f_HerPost = 0
+        self.f_HerCon = 0
         self.f_ShrPer = 0  # Percent Amount Shrub Consumed
         self.i_ShrPerEqu = 0
+        self.f_ShrPost = 0
+        self.f_ShrCon = 0
         self.f_BraPer = 0  # Percent Amount Branch Consumed
+        self.f_BraPost = 0
+        self.f_BraCon = 0
         self.f_FolPer = 0  # Percent Amount Foliage Consumed
-
+        self.f_FolPost = 0
+        self.f_FolCon = 0
 
 # data structure for Emissions that gets updated every timestep
 # Emission are in g/sq m, Gram per Square meter
