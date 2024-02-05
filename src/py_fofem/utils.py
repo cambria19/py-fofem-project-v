@@ -3,6 +3,14 @@ import os
 
 # UTIL functions
 
+def Ton_To_Mega(T):
+  mega =  T /  0.446; 
+  return mega 
+
+def Mega_To_Ton(M):
+  ton = M * 0.446; 
+  return ton; 
+
 
 def loc(k, l):
     return ((k * (k + 1)) / 2 )+ l - 1
@@ -396,8 +404,8 @@ Name: MTPH_To_TPA
 """
 
 
-# def mtph_to_tpa(mtph):
-#     return mtph / 2.242
+def mtph_to_tpa(mtph):
+     return mtph / 2.242
 
 
 """

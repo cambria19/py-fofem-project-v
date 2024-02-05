@@ -2,7 +2,7 @@ from cffi import FFI
 import logging
 logging.basicConfig(level=logging.DEBUG)
 
-from py_fofem.datatypes import SigmaVals, e_Covergroup, e_Region, e_Season, e_FuelCat
+from py_fofem.datatypes import SigmaVals, e_Covergroup, e_Region, e_Season, e_FuelCat, FuelloadInput 
 import py_fofem.es_calc as fe
 import py_fofem.glob_vars as glob
 
@@ -24,7 +24,6 @@ c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib
 
 '''
 sigma_vals = SigmaVals()
-
 fic_cases = [#(d_SURat, d_dendry, term, test, wnoduff, cr_FS),
              #(-1                         , 0,                           0, 0, 0, ""),
              #(sigma_vals.e_SURat_Lit     , 0,                           0, 0, 0, ""),
@@ -72,7 +71,25 @@ for u, d in test_du:
 
         c_fofem_lib.HeatExchange(dia, tf, ts, hfm_cdouble, hbar_cdouble, cond, en_cdouble)
         
- '''       
+ 
+test_cases = [(e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0), 
+              (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80), 
+              (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, 0.8), 
+              ]
+input("Press enter to continue")
+
+cons_cstruct = ffi.new('d_CI *')
+af_Con_cfloat = ffi.new('float *')
+af_Post_cfloat = ffi.new('float *')
+af_Percent_cfloat = ffi.new('float *')
+
+for cg, region, season, f_Shrub in test_cases:
+    cons_cstruct.cr_Season = ('e_' + str(season)[9:]).encode('ascii')
+    cons_cstruct.f_Shrub = f_Shrub
+    cons_cstruct.cr_CoverGroup = ('e_' + str(cg)[13:]).encode('ascii')
+    cons_cstruct.cr_Region = ('e_' + str(region)[9:]).encode('ascii')
+    c_fofem_lib.Calc_Shrub(cons_cstruct, af_Con_cfloat, af_Post_cfloat, af_Percent_cfloat)
+'''       
 #test hsf manager with c
 test_cases = [#(cover_group, region, season, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture), 
                (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 1.0, 1.0, 1.0, 1.0, 4, 10), 
