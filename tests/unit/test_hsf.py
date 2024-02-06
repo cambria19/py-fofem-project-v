@@ -6,7 +6,7 @@ import pytest
 
 import py_fofem.herb_shrub_foliage as hf
 import py_fofem.duff as duff
-from py_fofem.datatypes import e_Covergroup, e_Region, e_Season, FuelloadInput, PointDynamic, HSFBCon, DuffCon, ConOutput
+from py_fofem.datatypes import e_Covergroup, e_Region, e_Season, FuelloadInput, PointDynamic, HSFBDCon, ConOutput
 
 
 
@@ -32,7 +32,7 @@ c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib
 ##def test_calcshrub():
 ##    flinput = FuelloadInput()
 ##    env_var = PointDynamic()
-##    hsf_input = HSFBCon()
+##    hsf_input = HSFBDCon()
 ##    duff = DuffCon()
 ##    #cons_cstruct = ffi.new('d_CI *')
 ##    #duff_cstruct = ffi.new('d_DUF *')
@@ -106,7 +106,7 @@ c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib
 def test_calcherb():
     flinput = FuelloadInput()
     env_var = PointDynamic()
-    hsf_input = HSFBCon()
+    hsf_input = HSFBDCon()
 
     #Test case to trigger Eq 223, covergroup is Pine Flatwoods
     flinput.covergroup = e_Covergroup.PinFlaWoo
@@ -146,7 +146,7 @@ print(test_calcherb())
 #Calc_CrownBranch Test
 def test_calccrownbranch():
     flinput= FuelloadInput()
-    hsf_input = HSFBCon()
+    hsf_input = HSFBDCon()
 
     flinput.f_Pc_CroBrn = 20
     flinput.f_CroBra = 70
@@ -158,7 +158,7 @@ print(test_calccrownbranch())
 #Calc_CrownFoliage Test
 def test_calccrownfoliage():
     flinput= FuelloadInput()
-    hsf_input = HSFBCon()
+    hsf_input = HSFBDCon()
 
     flinput.f_Pc_CroBrn = 20
     flinput.f_CroFol = 70

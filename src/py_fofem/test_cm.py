@@ -3,7 +3,7 @@ import pkg_resources
 import py_fofem.herb_shrub_foliage as hf
 import logging
 import py_fofem.duff as fd
-from py_fofem.datatypes import FuelloadInput, EmissionFactor, DuffCon, GlobalStatic, ConOutput, HSFBCon, PointDynamic, e_Region, e_Season
+from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, HSFBDCon, PointDynamic, e_Region, e_Season
 ##Consume Manager
 
 # FuelloadInput.f_Herb = 0.3
@@ -14,18 +14,19 @@ from py_fofem.datatypes import FuelloadInput, EmissionFactor, DuffCon, GlobalSta
 # FuelloadInput.f_CroBra = 0
 # FuelloadInput.f_Pc_CroBrn = 75
 
-def CM_Mngr(flinput: FuelloadInput, duff: DuffCon, Con: ConOutput, hsf: HSFBCon, LS, Lh , env_var: PointDynamic):
-   hf.HSF_Mngr(flinput, duff, Con, hsf, LS, Lh, env_var)
-   return Con.i_HerEqu
+def CM_Mngr(flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon, env_var: PointDynamic):
+    env_var.dfm = 10
+    hf.HSF_Mngr(flinput, Con, hsfbdcon, env_var)
+    print(hsfbdcon.f_HerCon, hsfbdcon.f_ShrCon, hsfbdcon.f_BraCon, hsfbdcon.f_FolCon, Con.f_DufCon)
+    return 
       
     
 
 def test_CM_manager():
     env_var = PointDynamic()
-    duff_input = DuffCon()
     flinput = FuelloadInput()
     Con = ConOutput()
-    hsf = HSFBCon()
+    hsfbdcon = HSFBDCon()
 
     #flinput.covergroup = cg
     flinput.region = e_Region.InteriorWest
@@ -44,7 +45,7 @@ def test_CM_manager():
     LS = 20
     Lh = 30
 
-    result = CM_Mngr(flinput, duff_input, Con, hsf, LS, Lh, env_var)
+    result = CM_Mngr(flinput, Con, hsfbdcon, LS, Lh, env_var)
     print(result)
     return result
 

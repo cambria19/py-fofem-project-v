@@ -68,7 +68,7 @@ class FuelloadInput: #PointStatic
         # fuel load inputs for non burnup calc
         self.f_CroFol = 0  # Crown Foliage Load
         self.f_CroBra = 0  # Crown Branch Load
-        self.f_Pc_CroBrn = 0  # Percent of Crown that burns 0 -> 100 whole num
+        self.f_Pc_CroBrn = 75  # Percent of Crown that burns 0 -> 100 whole num
         self.f_Herb = 0  # Herb Load
         self.f_Shrub = 0  # Shrub Load
         self.f_Duff = 0  # Duff Load
@@ -390,16 +390,7 @@ class Consumption:
         self.f_pcSmo = 0  # percent smoldering
         self.ad_Duf_ConTot = 0  # running total of duff availible for consumption
 
-
-# Duff consumption data structure
-class DuffCon:
-    def __init__(self):
-        self.f_Per = 0  # Percent Amount Consumed
-        self.i_PerEqu = 0
-        self.f_Red = 0  # How many inches of duff get removed
-
-
-class HSFBCon:
+class HSFBDCon:
     def __init__(self):
         self.f_HerPer = 0  # Percent Amount Herb Consumed
         self.i_HerPerEqu = 0
@@ -415,6 +406,11 @@ class HSFBCon:
         self.f_FolPer = 0  # Percent Amount Foliage Consumed
         self.f_FolPost = 0
         self.f_FolCon = 0
+        self.f_DufPer = 0  # Percent Amount Consumed
+        self.i_DufPerEqu = 0
+        self.f_DufRed = 0  # How many inches of duff get removed
+        self.f_DufPost = 0
+        self.f_DufCon = 0
 
 # data structure for Emissions that gets updated every timestep
 # Emission are in g/sq m, Gram per Square meter
@@ -522,7 +518,7 @@ class ConOutput:
         self.f_DufPre = 0
         self.f_DufCon = 0
         self.f_DufPos = 0
-        self.f_D = 0
+        self.f_DufPer = 0
         self.i_DufDepEqu = 0  # Duff Depth Reduction
         self.f_DufDepPre = 0  # Prefire depth in inches
         self.f_DufDepCon = 0  # inches of depth consumed

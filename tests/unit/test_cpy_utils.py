@@ -3,9 +3,8 @@ import pytest
 import logging
 
 import py_fofem.utils as ut
-import py_fofem.duff as fd
-import py_fofem.es_calc as fes
-from py_fofem.datatypes import PointDynamic, DuffCon, FuelloadInput, e_Covergroup, e_Region, e_FuelCat
+
+
 
 
 #make an FFI object

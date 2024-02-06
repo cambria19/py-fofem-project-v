@@ -5,7 +5,7 @@ import pytest
 
 
 import py_fofem.herb_shrub_foliage as hf
-from py_fofem.datatypes import e_Covergroup, e_Region, e_Season, e_FuelCat, FuelloadInput, PointDynamic, SigmaVals, HSFBCon, DuffCon, ConOutput
+from py_fofem.datatypes import e_Covergroup, e_Region, e_Season, e_FuelCat, FuelloadInput, PointDynamic, SigmaVals, HSFBDCon, ConOutput
 
 
 
@@ -60,10 +60,9 @@ def test_shrub_eq236(season, f_Shrub):
 def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture):
     #add cases that test lines 118, 125, 184, 216, 349
     env_var = PointDynamic()
-    duff_input = DuffCon()
     flinput = FuelloadInput()
     Con = ConOutput()
-    hsfcon = HSFBCon()
+    hsfbdcon = HSFBDCon()
     cons_input_cstruct = ffi.new('d_CI *')
     cons_output_cstruct = ffi.new('d_CO *')
     errmes_cchar = ffi.new('char *')
@@ -96,20 +95,23 @@ def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb
     errmes_c = errmes_cchar[0]
     
     c_fofem_lib.HSF_Mngr (cons_input_cstruct, cons_output_cstruct, errmes_c)
-    hf.HSF_Mngr(flinput, duff_input, Con, hsfcon, env_var)
+    hf.HSF_Mngr(flinput, Con, hsfbdcon, env_var)
        
-    assert hsfcon.f_HerPer    ==  pytest.approx(cons_output_cstruct.f_HerPer)
-    assert hsfcon.f_HerPost   ==  pytest.approx(cons_output_cstruct.f_HerPos, abs=1e-4)
-    assert hsfcon.f_HerCon    ==  pytest.approx(cons_output_cstruct.f_HerCon)
-    assert hsfcon.f_ShrPer    ==  pytest.approx(cons_output_cstruct.f_ShrPer)
-    assert hsfcon.f_ShrPost   ==  pytest.approx(cons_output_cstruct.f_ShrPos)
-    assert hsfcon.f_ShrCon    ==  pytest.approx(cons_output_cstruct.f_ShrCon)
-    assert hsfcon.f_BraPer    ==  cons_output_cstruct.f_BraPer
-    assert hsfcon.f_BraPost   ==  cons_output_cstruct.f_BraPos
-    assert hsfcon.f_BraCon    ==  cons_output_cstruct.f_BraCon
-    assert hsfcon.f_FolPer    ==  cons_output_cstruct.f_FolPer
-    assert hsfcon.f_FolPost   ==  cons_output_cstruct.f_FolPos
-    assert hsfcon.f_FolCon    ==  cons_output_cstruct.f_FolCon 
+    assert Con.f_HerPer    ==  pytest.approx(cons_output_cstruct.f_HerPer)
+    assert Con.f_HerPos    ==  pytest.approx(cons_output_cstruct.f_HerPos, abs=1e-4)
+    assert Con.f_HerCon    ==  pytest.approx(cons_output_cstruct.f_HerCon)
+    assert Con.f_ShrPer    ==  pytest.approx(cons_output_cstruct.f_ShrPer)
+    assert Con.f_ShrPos    ==  pytest.approx(cons_output_cstruct.f_ShrPos)
+    assert Con.f_ShrCon    ==  pytest.approx(cons_output_cstruct.f_ShrCon)
+    assert Con.f_BraPer    ==  cons_output_cstruct.f_BraPer
+    assert Con.f_BraPos    ==  cons_output_cstruct.f_BraPos
+    assert Con.f_BraCon    ==  cons_output_cstruct.f_BraCon
+    assert Con.f_FolPer    ==  cons_output_cstruct.f_FolPer
+    assert Con.f_FolPos    ==  cons_output_cstruct.f_FolPos
+    assert Con.f_FolCon    ==  cons_output_cstruct.f_FolCon
+    assert Con.f_DufPer    ==  cons_output_cstruct.f_DufPer
+    assert Con.f_DufPos    ==  pytest.approx(cons_output_cstruct.f_DufPos)
+    assert Con.f_DufCon    ==  pytest.approx(cons_output_cstruct.f_DufCon)
 
 
 #Calc_Shrub and herb Test
@@ -128,8 +130,7 @@ def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb
 def test_calcshrub_herb(cg, region, season, f_Shrub):
     flinput = FuelloadInput()
     env_var = PointDynamic()
-    hsf_input = HSFBCon()
-    duff = DuffCon()
+    hsfbdcon = HSFBDCon()
     
     cons_cstruct = ffi.new('d_CI *')
     af_Con_cfloat = ffi.new('float *')
@@ -146,12 +147,12 @@ def test_calcshrub_herb(cg, region, season, f_Shrub):
     cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
     cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
 
-    hf.Calc_Shrub(flinput, duff, env_var, hsf_input)
-    hf.Calc_Herb(flinput, hsf_input)
+    hf.Calc_Shrub(flinput, env_var, hsfbdcon)
+    hf.Calc_Herb(flinput, hsfbdcon)
     c_out_shrub = c_fofem_lib.Calc_Shrub(cons_cstruct, af_Con_cfloat, af_Post_cfloat, af_Percent_cfloat)
     c_out_herb = c_fofem_lib.Calc_Herb(cons_cstruct, af_Con_cfloat, af_Post_cfloat, af_Percent_cfloat)
-    assert hsf_input.i_ShrPerEqu == c_out_shrub
-    assert hsf_input.i_HerPerEqu == c_out_herb
+    assert hsfbdcon.i_ShrPerEqu == c_out_shrub
+    assert hsfbdcon.i_HerPerEqu == c_out_herb
 
 
 

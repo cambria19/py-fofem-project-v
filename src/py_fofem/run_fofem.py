@@ -1,10 +1,15 @@
 import csv
 import pkg_resources
-#from fofem_hsf import*
+
 import logging
-from . import duff as fd
-from .datatypes import FuelloadInput, EmissionFactor, DuffCon, GlobalStatic
-from .heatflux import heatflux_mngr
+#from .datatypes import FuelloadInput, EmissionFactor, HSFBDCon, ConOutput, HSFBCon, PointDynamic
+#from .heatflux import heatflux_mngr
+#from .herb_shrub_foliage import HSF_Mngr
+
+import py_fofem.herb_shrub_foliage as hf
+import logging
+import py_fofem.duff as fd
+from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, HSFBDCon, PointDynamic, e_Region, e_Season
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -59,10 +64,38 @@ with open(fccs_data_path, newline="") as fccs_csv:
         fccs_data.append(row_to_emifactor(row))
 
 
-flinput = fccs_data[139]
+flinput = fccs_data[5]
 logging.debug("FCCS fuelbed is " + str(flinput))
-duff = DuffCon()
-        
+hsfbdcon = HSFBDCon()
+
+
+def CM_Mngr(flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon, env_var: PointDynamic):
+    #env_var.dfm = 172
+    env_var.duff_moisture = 10
+    hf.HSF_Mngr(flinput, Con, hsfbdcon, env_var)
+    return 
+
+
+Con = ConOutput
+env_var = PointDynamic
+CM_Mngr(flinput, Con, hsfbdcon, env_var)  
+print(    
+    "herb pre " + str(flinput.f_Herb ),  
+    "herb post " + str(hsfbdcon.f_HerPost),   
+    "herb con " + str(hsfbdcon.f_HerCon ),  
+    "shrub pre " + str(flinput.f_Shrub ),  
+    "shrub post " + str(hsfbdcon.f_ShrPost),  
+    "shrub con " + str(hsfbdcon.f_ShrCon ),  
+    "branch pre " + str(flinput.f_CroBra ), 
+    "branch post " + str(hsfbdcon.f_BraPost), 
+    "branch con " + str(hsfbdcon.f_BraCon ), 
+    "foliage pre " + str(flinput.f_CroFol ), 
+    "foliage post " + str(hsfbdcon.f_FolPost), 
+    "foliage con " + str(hsfbdcon.f_FolCon ), 
+    "duff pre " + str(Con.f_DufPre),
+    "duf post " + str(Con.f_DufPos),
+    "duf con " + str(Con.f_DufCon))
+     
 #test_duff_mng0 = fd.duff_manager(duff, flinput, params)                
 
 #print("test_duff_mng0 = " + str(test_duff_mng0)) 
@@ -77,7 +110,7 @@ def main():
     load_fuel_data()
     # TODO: Add CM_Mngr
     # CM_Mngr
-    heatflux_mngr()
+    #heatflux_mngr()
 
     return
 
