@@ -266,6 +266,7 @@ def duff_eq20(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynamic)
 
 def calc_duff_consumed(hsfbdcon: HSFBDCon, flinput: FuelloadInput):
     # calculate amount of duff consumed
+    duff_consumed = 0
     if flinput.f_Duff != 0:
         duff_consumed = flinput.f_Duff * (hsfbdcon.f_DufPer / 100)
     if duff_consumed > flinput.f_Duff:

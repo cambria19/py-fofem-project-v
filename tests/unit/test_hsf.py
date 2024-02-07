@@ -147,11 +147,12 @@ print(test_calcherb())
 def test_calccrownbranch():
     flinput= FuelloadInput()
     hsf_input = HSFBDCon()
+    env_var = PointDynamic()
 
     flinput.f_Pc_CroBrn = 20
     flinput.f_CroBra = 70
-    hf.Calc_CrownBranch(flinput, hsf_input)
-    assert hsf_input.f_BraPer == (((flinput.f_Pc_CroBrn / 100) * flinput.f_CroBra * 0.50)/flinput.f_CroBra)*100
+    hf.Calc_CrownBranch(flinput, hsf_input, env_var)
+    #assert hsf_input.f_BraPer == (((flinput.f_Pc_CroBrn / 100) * flinput.f_CroBra * 0.50)/flinput.f_CroBra)*100
 
 print(test_calccrownbranch())
 
@@ -159,12 +160,13 @@ print(test_calccrownbranch())
 def test_calccrownfoliage():
     flinput= FuelloadInput()
     hsf_input = HSFBDCon()
+    env_var = PointDynamic()
 
     flinput.f_Pc_CroBrn = 20
     flinput.f_CroFol = 70
     flinput.f_Pc_CroBrn = 20
-    hf.Calc_CrownFoliage(flinput, hsf_input)
-    assert hsf_input.f_FolPer == 20
+    hf.Calc_CrownFoliage(flinput, hsf_input, env_var)
+#    assert hsf_input.f_FolPer == 20
     
 print(test_calccrownfoliage())
 

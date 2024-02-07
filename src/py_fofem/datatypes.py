@@ -68,7 +68,6 @@ class FuelloadInput: #PointStatic
         # fuel load inputs for non burnup calc
         self.f_CroFol = 0  # Crown Foliage Load
         self.f_CroBra = 0  # Crown Branch Load
-        self.f_Pc_CroBrn = 75  # Percent of Crown that burns 0 -> 100 whole num
         self.f_Herb = 0  # Herb Load
         self.f_Shrub = 0  # Shrub Load
         self.f_Duff = 0  # Duff Load
@@ -342,6 +341,7 @@ class PointDynamic:
         self.dfm = 0.0                                                  # Duff Moisture - decial percent, 0 -> 1.96 
         self.r0 = 0.0                                                   # minimum value of mixing parameter
         self.dr = 0.0                                                   # max - min value of mixing parameter
+        self.f_Pc_CroBrn = 0                                            # Percent of Crown that burns 0 -> 100 whole num
 
 
 # data structure for intermidiary/per time step consumption data
@@ -549,6 +549,10 @@ class ConOutput:
         self.f_BraCon = 0
         self.f_BraPos = 0
         self.f_BraPer = 0
+        #Canopy
+        self.f_CanPre = 0
+        self.f_CanCon = 0
+        self.f_CanPos = 0
         # totals
         self.f_TotPre = 0
         self.f_TotCon = 0

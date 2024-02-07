@@ -1,7 +1,7 @@
 import csv
 import pkg_resources
 import py_fofem.herb_shrub_foliage as hf
-import py_fofem.test_cm as CM
+#import py_fofem.test_cm as CM
 import logging
 import py_fofem.duff as fd
 from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, HSFBDCon, PointDynamic, e_Region, e_Season
@@ -42,7 +42,7 @@ def Consumed():
     LS = 20
     Lh = 30
 
-    CM.CM_Mngr(flinput, Con, hsfbdcon, LS, Lh, env_var)
+    #CM.CM_Mngr(flinput, Con, hsfbdcon, LS, Lh, env_var)
     Disp_DHSF(hsfbdcon)
     #print(result)
     #return result

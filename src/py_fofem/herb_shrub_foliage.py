@@ -1,7 +1,7 @@
 # In[1]:
 import math
 import logging
-from .duff import duff_eq16, duff_manager, calc_duff_consumed
+from .duff import duff_eq16, duff_manager
 from .utils import Ton_To_Mega, Mega_To_Ton
 from .datatypes import (
     FuelloadInput,
@@ -67,17 +67,22 @@ def HSF_Mngr(
 
     # Foliage
     Con.f_FolPre = flinput.f_CroFol
-    Con.i_FolEqu = Calc_CrownFoliage(flinput, hsfbdcon)
+    Con.i_FolEqu = Calc_CrownFoliage(flinput, hsfbdcon, env_var)
     Con.f_FolCon = hsfbdcon.f_FolCon
     Con.f_FolPos = hsfbdcon.f_FolPost
     Con.f_FolPer = hsfbdcon.f_FolPer
 
     # Branch
     Con.f_BraPre = flinput.f_CroBra
-    Con.i_BraEqu = Calc_CrownBranch(flinput, hsfbdcon)
+    Con.i_BraEqu = Calc_CrownBranch(flinput, hsfbdcon, env_var)
     Con.f_BraCon = hsfbdcon.f_BraCon
     Con.f_BraPos = hsfbdcon.f_BraPost
     Con.f_BraPer = hsfbdcon.f_BraPer
+    
+    #Canopy
+    Con.f_CanCon = Con.f_BraCon + Con.f_FolCon    
+    Con.f_CanPos = Con.f_BraPos + Con.f_FolPos
+    Con.f_CanPre = Con.f_BraPre + Con.f_FolPer    
 
 
 # In[4]:
@@ -193,7 +198,7 @@ def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic, hsfbdcon: HSFBDCon
     f_ShrReg = max(flinput.f_Shrub, 0)
 
     if f_WPRE != 0:
-        f = min(max((((3.2484 + 0.4322 * f_WPRE + 0.6765 * f_ShrReg - 0.0276 * env_var.hsfbdcon_moisture - 5.0796 / f_WPRE) - f_W) / f_ShrReg), 0),100)
+        f = min(max((((3.2484 + 0.4322 * f_WPRE + 0.6765 * f_ShrReg - 0.0276 * env_var.duff_moisture - 5.0796 / f_WPRE) - f_W) / f_ShrReg), 0),100)
     else:
         f = 0
     return f
@@ -250,7 +255,6 @@ def Herb_Equ(flinput: FuelloadInput, hsfbdcon: HSFBDCon):
     else: 
         for herb_equ in herb_equation_dict:
             if hsfbdcon.i_HerPerEqu == herb_equ:
-                logging.debug(herb_equation_dict[herb_equ])
                 return flinput.f_Herb * herb_equation_dict[herb_equ]
         
 
@@ -299,8 +303,8 @@ def Herb_Eq222(flinput: FuelloadInput):
 # and apply that to calculation.
 # For example if user enters 10 in % Crown Burn Wnd then we
 # take 10 percent of 50 percent and do reset of calculation.
-def Calc_CrownBranch(flinput: FuelloadInput, hsfbdcon: HSFBDCon):
-    f = flinput.f_Pc_CroBrn / 100  # % Crown Burn from Wnd
+def Calc_CrownBranch(flinput: FuelloadInput, hsfbdcon: HSFBDCon, env_var: PointDynamic):
+    f = env_var.f_Pc_CroBrn / 100  # % Crown Burn from Wnd
 
     crownbr_consumed = flinput.f_CroBra * 0.50 * f  # Note-1
 
@@ -317,16 +321,16 @@ def Calc_CrownBranch(flinput: FuelloadInput, hsfbdcon: HSFBDCon):
 # Name: Calc_CrownFoliage
 # Desc: Calculate Amount of Crown Foliage Consumed, Consumed amount is
 # simply calculated from percent send in
-def Calc_CrownFoliage(flinput: FuelloadInput, hsfbdcon: HSFBDCon):
+def Calc_CrownFoliage(flinput: FuelloadInput, hsfbdcon: HSFBDCon, env_var: PointDynamic):
     if flinput.f_CroFol == 0:  # No Crn Folag to start with
         hsfbdcon.f_FolCon = 0  # so none consumed
         hsfbdcon.f_FolPer = 0
         
     else:
-        f = flinput.f_Pc_CroBrn / 100  # % Crown Burn that will burn
+        f = env_var.f_Pc_CroBrn / 100  # % Crown Burn that will burn
         hsfbdcon.f_FolCon = flinput.f_CroFol * f  # amount consumed
         hsfbdcon.f_FolPost = flinput.f_CroFol - hsfbdcon.f_FolCon  # Post Amount
-        hsfbdcon.f_FolPer = flinput.f_Pc_CroBrn  # percent
+        hsfbdcon.f_FolPer = env_var.f_Pc_CroBrn  # percent
         
     return 37  # Equ 37 for all
 

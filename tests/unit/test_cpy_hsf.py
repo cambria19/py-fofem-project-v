@@ -96,6 +96,9 @@ def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb
     
     c_fofem_lib.HSF_Mngr (cons_input_cstruct, cons_output_cstruct, errmes_c)
     hf.HSF_Mngr(flinput, Con, hsfbdcon, env_var)
+    
+    print(Con.f_DufPos)
+    print(Con.f_DufCon)
        
     assert Con.f_HerPer    ==  pytest.approx(cons_output_cstruct.f_HerPer)
     assert Con.f_HerPos    ==  pytest.approx(cons_output_cstruct.f_HerPos, abs=1e-4)
