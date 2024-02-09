@@ -417,6 +417,12 @@ class HSFBDCon:
         self.f_DufRed = 0  # How many inches of duff get removed
         self.f_DufPost = 0
         self.f_DufCon = 0
+        self.i_RedEqu = 0 
+        self.i_LitEqu = 0
+        self.f_PerLit = 0 #Percent Litter Consumed
+        self.f_MSEPer = 0
+        self.i_MSEEqu = 0
+
 
 # data structure for Emissions that gets updated every timestep
 # Emission are in g/sq m, Gram per Square meter

@@ -226,7 +226,7 @@ def test_duffeq20(dfm, duff_depth, duff_load):
 
 def test_Equ_CP_Red(duff_depth, lit):
     fl_input = FuelloadInput()
-    duff_input = DuffCon()
+    hsfbdcon = HSFBDCon()
     
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
@@ -237,9 +237,9 @@ def test_Equ_CP_Red(duff_depth, lit):
     cons_cstruct.f_DufDep = duff_depth
     cons_cstruct.f_Lit = lit
 
-    py_out = fd.Equ_CP_Red(fl_input, duff_input)
+    py_out = fd.Equ_CP_Red(fl_input, hsfbdcon)
     c_out = fofem_lib.Equ_CP_Red (cons_cstruct, duff_cstruct)
-    assert duff_input.f_Red == pytest.approx(duff_cstruct.f_Red)
+    assert hsfbdcon.f_DufRed == pytest.approx(duff_cstruct.f_Red)
 
 #test coastal plain (CP) percent reduction
 @pytest.mark.parametrize("duff_depth, lit, litmoi", [
@@ -249,7 +249,7 @@ def test_Equ_CP_Red(duff_depth, lit):
 
 def test_Equ_CP_Per(duff_depth, lit, litmoi):
     fl_input = FuelloadInput()
-    duff_input = DuffCon()
+    hsfbdcon = HSFBDCon()
     
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
@@ -261,9 +261,9 @@ def test_Equ_CP_Per(duff_depth, lit, litmoi):
     cons_cstruct.f_DufDep = duff_depth
     cons_cstruct.f_Lit = lit
 
-    py_out = fd.Equ_CP_Red(fl_input, duff_input)
+    py_out = fd.Equ_CP_Red(fl_input, hsfbdcon)
     c_out = fofem_lib.Equ_CP_Per (cons_cstruct, duff_cstruct)
-    assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
+    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
 
 #test duff manager
 @pytest.mark.parametrize("cg, region, fuelcat, duff_load, dfm, duff_depth", [
