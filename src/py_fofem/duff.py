@@ -1,6 +1,7 @@
 import logging
 import math
 
+from . import utils as ut
 from .datatypes import DuffCon, FuelloadInput, e_Covergroup, e_FuelCat, e_Region, PointDynamic
 
 # Functions for doing duff calculations (from FOF_DUF.cpp)
@@ -260,6 +261,121 @@ def duff_eq20(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
     duff.f_Per = (total_duff_consumed / flinput.f_Duff) * 100
     return duff.f_Per
 
+#Name: Equ_CP_Red       Coastal Plain
+# Desc: Calc amount of Duff+Lit layer reduction
+# Calc amount of Duff layer reduction
+# This equations was developed by Geoff Wang, Clemson Univ. South
+# Carolina,
+# This equation works different that all other duff reduction eqs
+#        in that it works on duff + litter depth,
+# Note-1: Wang said to assume that there is 2 centimeters (20 millimeters)
+#         of litter in the forest floor depth, so I check, and as long as
+#         there is some litter (load) present then I add the 2 cm
+#     In: a_CI->f_DufDep
+#    Out: a_Duf->i_RedEqu..Equation number
+#         a_Duf->f_Red.....Amuont of duff reduction
+
+def Equ_CP_Red(flinput: FuelloadInput, duff: DuffCon):
+    e_LitLay = 20.0   #20 millimeter litter layer
+
+    duff.i_RedEqu = 31
+
+    if flinput.f_DuffDepth <= 0:
+        return
+    Td = ut.InchToMilMeter(flinput.f_DuffDepth)  #Tot depth in millimeters
+
+    if flinput.f_Lit > 0:
+        Td += e_LitLay
+    
+    Y = -9.939+(0.896 * Td)-(29.582 / Td)
+
+    if Y > Td:    #Shouldn't Happen, check  Consumd
+        Y = Td    #doesn't exceed, total depth
+
+    if Y < 0:
+        Y = 0
+
+    Dr = Y - e_LitLay  #take away the lit thickness
+    if Dr < 0:    #would mean lit wasn't all consmed
+        Dr = 0
+
+    duff.f_Red = ut.MilMeterToInch(Dr)  #Amount of reductin in inches
+
+    return duff.f_Red
+
+# Name:  Equ_CP_Per      Coastal Plain
+#  Desc:  Duff AND Litter percent of reduction
+#         This equations was developed by Geoff Wang, Clemson Univ. South
+#          Carolina,
+#         Unlike all other duff reduction equations this one also does
+#          litter and uses litter moisture (not duff moisture)
+#  How it Works:
+#         The eq gives the total amount consumed, from that we determine
+#          how much litter was consumed and how much duff gets consumed.
+#         We assume that any & all litter gets consumed before any duff.
+#         So if:
+#             prefire Lit = 5 and Duf = 5
+#             Total Consumed = 2.5
+#             Then, 50 percent of the litter is consumed, but no Duff
+#         If:
+#             Total Consumed = 7.5
+#             Then, 100 percent of litter and 50 percent of duff is consumed
+#  Note-1: I ask and they said this was in 0 -> 100
+# 
+#    In:  a_CI.....see below
+#   Out:  a_DUF....see below this return Litter and Duff percents
+    
+def Equ_CP_Per(flinput: FuelloadInput, duff: DuffCon):
+
+    duff.i_PerEqu = 30  #the equations number 
+    duff.i_LitEqu = 30  #the equations number 
+
+    if flinput.f_Lit + flinput.f_Duff <= 0:
+        return
+    Ll = ut.tpa_to_mtph(flinput.f_Lit)   #Get to Metric Tons
+    Dl = ut.tpa_to_mtph(flinput.f_Duff)  #Lit Load and Duff Load
+
+    X1_Load = Ll + Dl
+    X2_LitMoi = flinput.f_LitMoi
+
+#Total amount consumed, includes litter and duff                         
+    Tc = -3.893 + ( (0.944*X1_Load) - (0.078*X2_LitMoi))
+
+    if Tc > X1_Load:
+        Tc = X1_Load
+    if Tc < 0:
+        Tc = 0
+    
+    Dc = Tc - Ll    #Tot consmd minus pre-fir Lit load 
+    if Dc <= 0:     #get amount of duff consumed
+        Dc = 0
+    
+    Lc = Tc - Dc    #Lit consmd is total - Duf consmd
+# Now determine the results as percents,  0 -> 100                          
+# Duff and Litter percents consumed are each kept separate 
+    if Dl <= 0:
+        duff.f_Per = 0
+    else:
+        duff.f_Per = 100.0 * (Dc / Dl)
+
+    if Ll <= 0:
+        duff.f_PerLit = 0
+    else:
+        duff.f_PerLit = 100.0 * (Lc / Ll)
+
+#checks prevent any small over runs like - 100.00123  
+    if duff.f_PerLit > 100.0:
+        duff.f_PerLit = 100.0
+    
+    if duff.f_Per > 100.0:
+        duff.f_Per = 100.0
+    return duff.f_Per, duff.f_PerLit
+
+# Name: Equ_CP_MSE
+# Desc: Coastal Plain - Calculate Percent or Mineral Soil Exposure
+def Equ_CP_MSE(duff: DuffCon):
+    duff.f_MSEPer = 5.0
+    duff.i_MSEEqu = 32
 
 # end numbered duff equations
 
@@ -284,6 +400,8 @@ def duff_default(duff: DuffCon):
 def duff_south_east(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
     if flinput.covergroup == e_Covergroup.Pocosin:
         duff.i_PerEqu = 20
+    elif flinput.covergroup == e_Covergroup.CoastalPlain:
+        duff.i_PerEqu = 30
     else:
         duff.i_PerEqu = 16
 
@@ -308,6 +426,8 @@ def call_duff_eq(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
         duff_eq19(duff)
     elif duff.i_PerEqu == 20:
         duff_eq20(duff, flinput, env_var)
+    elif duff.i_PerEqu == 30:
+        Equ_CP_Per(flinput, duff)
     elif duff.i_PerEqu == 0:
         duff.f_Per = 100
 
@@ -339,7 +459,7 @@ def duff_manager(duff: DuffCon, flinput: FuelloadInput, env_var: PointDynamic):
 
     if duff.f_Per < 0:
         duff.f_Per = 0
-    return duff.f_Per
+    return duff.f_Per, duff.f_PerLit
 
     logging.info("Percent duff calculated based on equation number " + str(duff.i_PerEqu))
     logging.debug("duff percent consumed is: " + str(duff.f_Per))

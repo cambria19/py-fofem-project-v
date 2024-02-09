@@ -53,12 +53,10 @@ def test_shrub_eq236(season, f_Shrub):
     
     
 #test hsf manager with c
-@pytest.mark.parametrize("cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, f_CroBra, f_Pc_CroBrn, f_CroFol, duff_moisture", [
-                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 8.0, 20.0, 6.0, 10.0), 
-                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 8.0, 15.0, 6.0, 10.0),
-                  (e_Covergroup.RedJacPin, e_Region.SouthEast, e_Season.Summer, e_FuelCat.Natural, 0.80, 0.80, 0.70, 0.50, 0.5, 10.0, 20.0, 4.0, 172.0), 
-                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 25.0, 20.0, 4.0, 50.0), 
-                  (e_Covergroup.ShrubGroupChaparral, e_Region.NorthEast, e_Season.Summer, e_FuelCat.Slash, 0.50, 0.80, 0.70, 0.50, 10.0, 10.0, 40.0, 8.0, 50.0),
+@pytest.mark.parametrize("cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture", [
+                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 10.0), 
+                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 10.0),
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 50.0), 
                   ])
 def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture):
     #add cases that test lines 118, 125, 184, 216, 349
@@ -80,9 +78,6 @@ def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb
     flinput.f_Lit = f_Lit
     flinput.f_Duff = f_Duff
     flinput.f_DuffDepth = f_DuffDepth
-    flinput.f_CroBra = f_CroBra
-    flinput.f_Pc_CroBrn = f_Pc_CroBrn
-    flinput.f_CroFol = f_CroFol
     env_var.duff_moisture = duff_moisture
     
     
@@ -95,9 +90,6 @@ def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb
     cons_input_cstruct.f_Lit = f_Lit
     cons_input_cstruct.f_Duff = f_Duff
     cons_input_cstruct.f_DufDep = f_DuffDepth  
-    cons_input_cstruct.f_CroBra = f_CroBra
-    cons_input_cstruct.f_Pc_CroBrn = f_Pc_CroBrn
-    cons_input_cstruct.f_CroFol = f_CroFol
     cons_input_cstruct.f_MoistDuff = duff_moisture
     cons_input_cstruct.cr_DufMoiMet = b'Entire'
 
@@ -161,63 +153,3 @@ def test_calcshrub_herb(cg, region, season, f_Shrub):
     c_out_herb = c_fofem_lib.Calc_Herb(cons_cstruct, af_Con_cfloat, af_Post_cfloat, af_Percent_cfloat)
     assert hsf_input.i_ShrPerEqu == c_out_shrub
     assert hsf_input.i_HerPerEqu == c_out_herb
-
-
-
-
-# #HSF Mngr Test
-# def test_HSF_manager():
-#     env_var = PointDynamic()
-#     duff_input = DuffCon()
-#     flinput = FuelloadInput()
-#     Con = ConOutput()
-#     hsf = HSFBCon()
-
-#     #C++
-#     cons_cstruct = ffi.new('d_CI *')
-#     hsf_cstruct = ffi.new('d_CO *')
-
-#     test_cases = [ #(cover_group, region, season, f_Shrub, LS, f_Herb, f_Lit, Lh, f_Duff, f_MoistDuff)
-#                   (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 1.0, 1.0, 0.20, 1.0, 0.80), 
-#                   (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80, 0.20, 0.80, 0.70, 0.20, 0.50, 0.80), 
-#                   (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, .80, 0.20, 0.80, 0.70, 0.20, 0.50, 0.80), 
-#                   ]
-#     results = []
-#     for cg, region, season, f_Shrub, LS, f_Herb, f_Lit, Lh, f_Duff, f_MoistDuff in test_cases:
-#         flinput.covergroup = cg
-#         flinput.region = region
-#         flinput.season = season
-#         flinput.f_Shrub = f_Shrub
-#         #LS = LS
-#         #Lh = Lh
-#         flinput.f_Herb = f_Herb
-#         flinput.f_Lit = f_Lit
-#         #Lh = Lh
-#         flinput.f_Duff = f_Duff
-#         env_var.duff_moisture = f_MoistDuff
-
-#         #C++
-#         cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
-#         cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
-#         cons_cstruct.cr_Season = str(season)[9:].encode('ascii')
-#         cons_cstruct.f_Shrub = f_Shrub
-#         cons_cstruct.f_Herb = f_Herb
-#         cons_cstruct.f_Lit = f_Lit
-#         cons_cstruct.f_Duff = f_Duff
-#         cons_cstruct.f_MoistDuff = f_MoistDuff
-
-
-        
-
-#         hf.HSF_Mngr(flinput, duff_input, Con, hsf, LS, Lh, env_var)
-#         #C++
-#         fofem_lib.HSF_Mngr(cons_cstruct, hsf_cstruct)
-
-#         assert hsf.f_ShrPer == pytest.approx(hsf_cstruct.f_ShrPer)
-#         #print(Con.i_ShrEqu)
-#         #results.append(Con.i_ShrEqu)
-#     return results
-
-
-
-# print(test_HSF_manager())

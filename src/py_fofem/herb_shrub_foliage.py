@@ -34,7 +34,6 @@ from .datatypes import (
 
 
 def HSF_Mngr(
-    #TODO add coastal plains litter
     flinput: FuelloadInput, duff: DuffCon, Con: ConOutput, hsfcon: HSFBCon, env_var:PointDynamic):
     # DUF_Init(s_Duf)
 
@@ -68,7 +67,21 @@ def HSF_Mngr(
     Con.f_BraPre = flinput.f_CroBra
     Con.i_BraEqu = Calc_CrownBranch(flinput, hsfcon)
 
+    # Coastal Plain Litter
+   #We only need to deal with litter here if the Coastal Plain Duff eq did    */
+   #the litter, else litter is done in burnup 
+    if duff.i_LitEqu == 30:
+        _CalcCP_Lit(flinput, Con, duff)
 
+
+def _CalcCP_Lit(flinput: FuelloadInput, Con: ConOutput, duff: DuffCon):
+    if duff.i_LitEqu != 30:
+        return
+    Con.i_LitEqu = duff.i_LitEqu
+    Con.f_LitPre = flinput.f_Lit
+    Con.f_LitCon = (duff.f_PerLit * flinput.f_Lit) / 100
+    Con.f_LitPos = Con.f_LitPre - Con.f_LitCon
+    Con.f_LitPer = duff.f_PerLit
 # In[4]:
 
 
