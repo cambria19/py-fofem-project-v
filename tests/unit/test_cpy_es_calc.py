@@ -4,7 +4,6 @@ import math
 
 from py_fofem.datatypes import *
 import py_fofem.es_calc as fe
-import py_fofem.glob_vars as glob
 
 #make an FFI object
 ffi = FFI()

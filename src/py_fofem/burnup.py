@@ -2,7 +2,7 @@ import logging
 import math
 
 
-from .datatypes import DuffCon, FuelloadInput, GlobalStatic, ConOutput, FuelComponent, FuelPair, PointDynamic, SigmaVals, e_DuffType
+from .datatypes import HSFBDCon, FuelloadInput, GlobalStatic, ConOutput, FuelComponent, FuelPair, PointDynamic, SigmaVals, e_DuffType
 from .duff import duff_manager
 from .es_calc import es_calc
 from .utils import loc, tpa_to_kisq
@@ -128,7 +128,6 @@ def FireIntensity(fuel_component:FuelComponent, fuel_pair:FuelPair):
 
         # dump file for testing
         x = 15 / ark - 15
-        compdump(test, x, term, phase, wnoduff, fuel_component[k-1].sigma)
         sum = sum + term
         noduffsum = noduffsum + noduffterm
         wnoduffsum = wnoduffsum + wnoduff
@@ -1137,7 +1136,7 @@ def Arrays(fuel_component:FuelComponent, fuel_pair:FuelPair, sim_params:GlobalSt
 #       0 - Error, the message is in the object
 
 
-def brn_run(duff: DuffCon, flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic, fuel_component:FuelComponent, sim_params:GlobalStatic):
+def brn_run(hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic, fuel_component:FuelComponent, sim_params:GlobalStatic):
 
     all_fuel = list()
     sim_params = GlobalStatic()
@@ -1158,7 +1157,7 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, con_out: ConOutput, env_var:P
     d_Time = env_var.ti
 
     # Consume duff
-    f_DufConPerCent = duff_manager(duff, flinput, sim_params)  # percent duff consumed
+    f_DufConPerCent = duff_manager(hsfbdcon, flinput, sim_params)  # percent duff consumed
 
     d_tdf, ad_Duf_CPTS = DuffBurn(env_var.wdf, env_var.dfm, f_DufConPerCent)
     d_Duf_Tot = ad_Duf_CPTS * d_tdf
@@ -1208,7 +1207,7 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, con_out: ConOutput, env_var:P
         d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 15)  # duff that burns this time step
 
         # calculate consumption
-        es_calc(con, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi)
+        es_calc(Con, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi)
 
         # save outputs
 
@@ -1216,6 +1215,5 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, con_out: ConOutput, env_var:P
             if d_Duf_Tot != 0:
                 break
 
-    compdump()
     return
 

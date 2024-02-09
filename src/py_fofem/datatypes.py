@@ -71,7 +71,6 @@ class FuelloadInput: #PointStatic
         # fuel load inputs for non burnup calc
         self.f_CroFol = 0  # Crown Foliage Load
         self.f_CroBra = 0  # Crown Branch Load
-        self.f_Pc_CroBrn = 0  # Percent of Crown that burns 0 -> 100 whole num
         self.f_Herb = 0  # Herb Load
         self.f_Shrub = 0  # Shrub Load
         self.f_Duff = 0  # Duff Load
@@ -348,6 +347,7 @@ class PointDynamic:
         self.dfm = 0.0                                                  # Duff Moisture - decial percent, 0 -> 1.96 
         self.r0 = 0.0                                                   # minimum value of mixing parameter
         self.dr = 0.0                                                   # max - min value of mixing parameter
+        self.f_Pc_CroBrn = 0                                            # Percent of Crown that burns 0 -> 100 whole num
 
 
 # data structure for intermidiary/per time step consumption data
@@ -396,24 +396,7 @@ class Consumption:
         self.f_pcSmo = 0  # percent smoldering
         self.ad_Duf_ConTot = 0  # running total of duff availible for consumption
 
-
-# Duff consumption data structure
-class DuffCon:
-    def __init__(self):
-        self.f_Per = 0  # Percent Amount Consumed
-        self.i_PerEqu = 0
-        self.f_Red = 0  # How many inches of duff get removed
-        self.i_RedEqu = 0
-
-        # only used for Coastal Plain cover types SAF 70,83,.. Duff Equation because it also calcs the consumed litter 
-        self.i_LitEqu = 0 
-        self.f_PerLit = 0
-
-        #Mineral Soil
-        self.f_MSEPer = 0  # Mineral Soil Exposer Percent
-        self.i_MSEEqu = 0  #Equation
-
-class HSFBCon:
+class HSFBDCon:
     def __init__(self):
         self.f_HerPer = 0  # Percent Amount Herb Consumed
         self.i_HerPerEqu = 0
@@ -429,6 +412,11 @@ class HSFBCon:
         self.f_FolPer = 0  # Percent Amount Foliage Consumed
         self.f_FolPost = 0
         self.f_FolCon = 0
+        self.f_DufPer = 0  # Percent Amount Consumed
+        self.i_DufPerEqu = 0
+        self.f_DufRed = 0  # How many inches of duff get removed
+        self.f_DufPost = 0
+        self.f_DufCon = 0
 
 # data structure for Emissions that gets updated every timestep
 # Emission are in g/sq m, Gram per Square meter
@@ -536,7 +524,7 @@ class ConOutput:
         self.f_DufPre = 0
         self.f_DufCon = 0
         self.f_DufPos = 0
-        self.f_D = 0
+        self.f_DufPer = 0
         self.i_DufDepEqu = 0  # Duff Depth Reduction
         self.f_DufDepPre = 0  # Prefire depth in inches
         self.f_DufDepCon = 0  # inches of depth consumed
@@ -567,6 +555,10 @@ class ConOutput:
         self.f_BraCon = 0
         self.f_BraPos = 0
         self.f_BraPer = 0
+        #Canopy
+        self.f_CanPre = 0
+        self.f_CanCon = 0
+        self.f_CanPos = 0
         # totals
         self.f_TotPre = 0
         self.f_TotCon = 0
