@@ -158,7 +158,7 @@ def test_burnintensity(f_Con, f_Seconds):
     py_out = fb.BRN_Intensity(f_Con, f_Seconds)
     c_out = c_fofem_lib.do_BRN_Intensity(f_Con, f_Seconds)
     assert py_out == pytest.approx(c_out)
-'''  
+''' 
 #test Sorter
 sigma = []
 moisture = []
@@ -191,7 +191,8 @@ def test_sorter(aiX, sound_rot, f_moist, f_sigma):
     
     
     c_fofem_lib.do_BRN_SetFuel(aiX_cint, sound_rot, 0, moisture_cdouble, sigma_cdouble) #(int *aiX, const char cr_SR[], float f_Load, float f_Moist, float f_Sigma)
-   ''' 
+    '''
+   
      
     
     
