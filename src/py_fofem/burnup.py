@@ -2,7 +2,7 @@ import logging
 import math
 
 
-from .datatypes import DuffCon, FuelloadInput, GlobalStatic, ConOutput, FuelComponent, FuelPair, PointDynamic, SigmaVals
+from .datatypes import HSFBDCon, FuelloadInput, GlobalStatic, ConOutput, FuelComponent, FuelPair, PointDynamic, SigmaVals, e_DuffType
 from .duff import duff_manager
 from .es_calc import es_calc
 from .utils import loc, tpa_to_kisq
@@ -128,7 +128,6 @@ def FireIntensity(fuel_component:FuelComponent, fuel_pair:FuelPair):
 
         # dump file for testing
         x = 15 / ark - 15
-        compdump(test, x, term, phase, wnoduff, fuel_component[k-1].sigma)
         sum = sum + term
         noduffsum = noduffsum + noduffterm
         wnoduffsum = wnoduffsum + wnoduff
@@ -343,7 +342,7 @@ def start(dt, now, fuel_component:FuelComponent, fuel_pair:FuelPair, env_var:Poi
     #make first estimate of drying times for all componants
     #these times are usually brief and make litte or no difference
     r = env_var.r0 + 0.25 * env_var.dr #calc mixing parameter r where r = min r + (max r - min r) = max r
-    tf = TempF(env_var.fi, r) #calc temp of fire environment, inputs are fire intensity and mixing parameter
+    tf = TempF(env_var.fi, r, env_var) #calc temp of fire environment, inputs are fire intensity and mixing parameter
     ts = env_var.tamb #surface temperature is ambient temperature
 
     if tf <= (sim_params.tpdry + 10.0): #check if the fire environment temperature is hotter (by 10 K) than the temp where all fuel componants start drying
@@ -593,7 +592,7 @@ def Step(dt, tin, fid, ncalls, ad_Con, fuel_component:FuelComponent, fuel_pair:F
                     r = env_var.r0 + 0.5 * (1.0 + fuel_component[k-1].flit) * env_var.dr
                     gi = env_var.fi + fuel_component[k-1].fint + fuel_component[l-1].flit * fuel_component[l-1].fint
 
-                tf = TempF(gi, r)
+                tf = TempF(gi, r, env_var)
                 dia = fuel_pair.diam[kl]
                 hf, hb, en = HeatExchange(env_var.u, env_var.d, dia, tf, ts, c)
                 qqq = hb * max(tf - ts, 0.0)
@@ -675,7 +674,7 @@ def Step(dt, tin, fid, ncalls, ad_Con, fuel_component:FuelComponent, fuel_pair:F
                     r = env_var.r0 + 0.5 * fuel_component[l-1].flit * env_var.dr
                     gi = env_var.fi + fuel_component[l-1].flit * fuel_component[l-1].fint
 
-                tf = TempF(gi, r)
+                tf = TempF(gi, r, env_var)
                 ts = env_var.tamb
                 dia = fuel_pair.diam[kl]
 
@@ -728,7 +727,7 @@ def Step(dt, tin, fid, ncalls, ad_Con, fuel_component:FuelComponent, fuel_pair:F
                 r = env_var.r0 + 0.5 * fuel_component[l-1].flit * env_var.dr
                 gi = env_var.fi + fuel_component[l-1].flit * fuel_component[l-1].fint
 
-            tf = TempF(gi, r)
+            tf = TempF(gi, r, env_var)
 
             if tf <= (sim_params.tpdry + 10.0):
                 continue
@@ -828,8 +827,12 @@ def DuffBurn(wdf, dfm, f_DufConPerCent):
     if wdf <= 0 or dfm >= 1.96:  # no consumption will occur
         f_DufConPerCent = 0
 
-    dfi = 11.25 - 4.05 * dfm
-    ff = f_DufConPerCent / 100
+    dfi = FireInt_DuffType(dfm, e_DuffType)
+    
+    if f_DufConPerCent >= 0 and f_DufConPerCent <= 100:
+        ff = f_DufConPerCent/100
+    else:
+        ff=0.837-0.426*dfm #this is the older version, now default
     tdf = 10000 * ff * wdf / (7.5 - 2.7 * dfm)
 
     if tdf == 0:  # prevent division by 0
@@ -838,6 +841,21 @@ def DuffBurn(wdf, dfm, f_DufConPerCent):
         ad_Duf_CPTS = (ff * wdf) / tdf
 
     return ad_Duf_CPTS, tdf, dfi  # duff consumed per timestep
+
+def FireInt_DuffType(Rm, DuffType):
+    if DuffType == e_DuffType.PeatLow:
+        f = 11.25 - (4.05 * Rm)   
+    elif DuffType == e_DuffType.PeatHigh:
+        f = 15.00 - (5.40 * Rm)
+    elif DuffType == e_DuffType.DuffLow:
+        f = 18.75 - (6.75 * Rm)
+    elif DuffType == e_DuffType.DuffHigh:
+        f = 22.50 - ( 8.10 * Rm )
+    else:    
+        f = 11.25 - (4.05 * Rm) #default
+    return f
+    
+    
 
 
 # NAME: OvLaps
@@ -938,16 +956,18 @@ def OverLaps(fuel_component:FuelComponent, fuel_pair:FuelPair, sim_params:Global
 def Sorter(fuel_component:FuelComponent, sim_params:GlobalStatic):
     
         
-    key = [i for i in range(sim_params.MAXNO)]  # do j = 1, maxno
-
-    for j in range(1, sim_params.number):  # do j = 2, sim_params.number
+    for j in range(sim_params.MAXNO): #do j = 1, maxno
+       fuel_component[j].key = j
+       
+#replacement sort: order on increasing size, moisture, density
+    for j in range(2, sim_params.number):  # do j = 2, number
         s = 1.0 / fuel_component[j-1].sigma
         fm = fuel_component[j-1].fmois
         de = fuel_component[j-1].dendry
-        keep = key[j - 1]
+        keep = fuel_component[j - 1].key
 
-        i = j - 2
-        while i >= 0:  # do i = ( j - 1 ) , 1 , -1
+        for i in range(0, (j - 2), (i-1)):  # do i = ( j - 1 ) , 1 , -1
+            earlyout=True
             usi = 1.0 / fuel_component[i].sigma
 
             if usi < s:
@@ -989,13 +1009,15 @@ def Sorter(fuel_component:FuelComponent, sim_params:GlobalStatic):
             fuel_component[i + 1].sigma  = fuel_component[i].sigma
             fuel_component[i + 1].fmois  = fuel_component[i].fmois
             fuel_component[i + 1].dendry = fuel_component[i].dendry
-            key[i + 1] = key[i]
-            i -= 1
-
-        fuel_component[i + 1].sigma  = 1.0 / s
-        fuel_component[i + 1].fmois  = fm
-        fuel_component[i + 1].dendry = de
-        key[i + 1] = keep
+            fuel_component[i + 1].key = fuel_component[i].key
+            earlyout= False
+          
+        if earlyout == False:
+            i = 0
+            fuel_component[i + 1].sigma  = 1.0 / s
+            fuel_component[i + 1].fmois  = fm
+            fuel_component[i + 1].dendry = de
+            fuel_component[i + 1].key = keep
 
 
 # Name: Arrays
@@ -1090,154 +1112,6 @@ def Arrays(fuel_component:FuelComponent, fuel_pair:FuelPair, sim_params:GlobalSt
             fuel_pair.xmat[kj - 1] = elam[k - 1][j - 1]
             fuel_pair.WOO[kj - 1] = wtk * fuel_pair.xmat[kj - 1]
 
-
-# define dataframe to hold compdump output
-cd_headers = [
-    "timestep",
-    "F20In",
-    "S20In",
-    "T20In",
-    "M20In",
-    "A20In",
-    "F9In",
-    "S9In",
-    "T9In",
-    "M9In",
-    "A9In",
-    "F6In",
-    "S6In",
-    "T6In",
-    "M6In",
-    "A6In",
-    "F3In",
-    "S3In",
-    "T3In",
-    "M3In",
-    "A3In",
-    "F10h",
-    "S10h",
-    "T10h",
-    "M10h",
-    "A10h",
-    "F100h",
-    "S100h",
-    "T100h",
-    "M100h",
-    "A100h",
-    "F1h",
-    "S1h",
-    "T1h",
-    "M1h",
-    "A1h",
-    "Flit",
-    "Slit",
-    "Tlit",
-    "Mlit",
-    "Alit",
-]
-cd_output = {}
-for key in cd_headers:
-    cd_output[key] = None
-
-
-# Name: _CompDump
-# Desc: Test Code, to dump out FireIntensity() variables into burned up dataframe
-
-
-def compdump(test, cmpark, term, phase, wnoduff, sigma_vals:SigmaVals, fuel_component:FuelComponent):
-    if timestep == 0:
-        timestep = 60
-    else:
-        timestep = timestep + 15
-    cd_output["timestep"] = timestep
-
-    # store data for each fuel componant
-    # adding 0.001 helps comparison
-
-    d_SURat_Lit = sigma_vals.e_SURat_Lit + 0.001
-    d_SURat_DW1 = sigma_vals.e_SURat_DW1 + 0.001
-    d_SURat_DW10 = sigma_vals.e_SURat_DW10 + 0.001
-    d_SURat_DW100 = sigma_vals.e_SURat_DW100 + 0.001
-    d_SURat_DWk_3_6 = sigma_vals.e_SURat_DWk_3_6 + 0.001
-    d_SURat_DWk_6_9 = sigma_vals.e_SURat_DWk_6_9 + 0.001
-    d_SURat_DWk_9_20 = sigma_vals.e_SURat_DWk_9_20 + 0.001
-    d_SURat_DWk_20 = sigma_vals.e_SURat_DWk_20 + 0.001
-
-    if fuel_component.sigma <= d_SURat_DWk_20:
-        if phase == "F":
-            cd_output["F20In"] = wnoduff
-        else:
-            cd_output["S20In"] = wnoduff
-        cd_output["T20In"] = test
-        cd_output["M20In"] = term
-        cd_output["A20In"] = cmpark
-
-    elif fuel_component.sigma <= d_SURat_DWk_9_20:
-        if phase == "F":
-            cd_output["F9In"] = wnoduff
-        else:
-            cd_output["S9In"] = wnoduff
-        cd_output["T9In"] = test
-        cd_output["M9In"] = term
-        cd_output["A9In"] = cmpark
-
-    elif fuel_component.sigma <= d_SURat_DWk_6_9:
-        if phase == "F":
-            cd_output["F6In"] = wnoduff
-        else:
-            cd_output["S6In"] = wnoduff
-        cd_output["T6In"] = test
-        cd_output["M6In"] = term
-        cd_output["A6In"] = cmpark
-
-    elif fuel_component.sigma <= d_SURat_DWk_3_6:
-        if phase == "F":
-            cd_output["F3In"] = wnoduff
-        else:
-            cd_output["S3In"] = wnoduff
-        cd_output["T3In"] = test
-        cd_output["M3In"] = term
-        cd_output["A3In"] = cmpark
-
-    # 10 h
-    elif fuel_component.sigma <= d_SURat_DW10:
-        if phase == "F":
-            cd_output["F10h"] = wnoduff
-        else:
-            cd_output["S10h"] = wnoduff
-        cd_output["T10h"] = test
-        cd_output["M10h"] = term
-        cd_output["A10h"] = cmpark
-        # 100h
-        if phase == "F":
-            cd_output["F100h"] = wnoduff
-        else:
-            cd_output["S100h"] = wnoduff
-        cd_output["T100h"] = test
-        cd_output["M100h"] = term
-        cd_output["A100h"] = cmpark
-    # 1h
-    elif fuel_component.sigma <= d_SURat_DW1:
-        if phase == "F":
-            cd_output["F1h"] = wnoduff
-        else:
-            cd_output["S1h"] = wnoduff
-        cd_output["T1h"] = test
-        cd_output["M1h"] = term
-        cd_output["A1h"] = cmpark
-    # litter
-    elif fuel_component.sigma <= d_SURat_Lit:
-        if phase == "F":
-            cd_output["Flit"] = wnoduff
-        else:
-            cd_output["Slit"] = wnoduff
-        cd_output["Tlit"] = test
-        cd_output["Mlit"] = term
-        cd_output["Alit"] = cmpark
-
-    return
-
-
 # Name: BRN_Run
 # Desc: Run burnup.
 # Note-1: a negative value in gf_CriInt set by the caller indicates that
@@ -1262,10 +1136,11 @@ def compdump(test, cmpark, term, phase, wnoduff, sigma_vals:SigmaVals, fuel_comp
 #       0 - Error, the message is in the object
 
 
-def brn_run(duff: DuffCon, flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic, fuel_component:FuelComponent, sim_params:GlobalStatic):
+def brn_run(hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic, fuel_component:FuelComponent, sim_params:GlobalStatic):
 
     all_fuel = list()
     sim_params = GlobalStatic()
+    
     for i in range(sim_params.MAXNO):
         fuelcomponent = FuelComponent()
         all_fuel.append(fuelcomponent)
@@ -1282,7 +1157,7 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, con_out: ConOutput, env_var:P
     d_Time = env_var.ti
 
     # Consume duff
-    f_DufConPerCent = duff_manager(duff, flinput, sim_params)  # percent duff consumed
+    f_DufConPerCent = duff_manager(hsfbdcon, flinput, sim_params)  # percent duff consumed
 
     d_tdf, ad_Duf_CPTS = DuffBurn(env_var.wdf, env_var.dfm, f_DufConPerCent)
     d_Duf_Tot = ad_Duf_CPTS * d_tdf
@@ -1332,7 +1207,7 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, con_out: ConOutput, env_var:P
         d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 15)  # duff that burns this time step
 
         # calculate consumption
-        es_calc(con, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi)
+        es_calc(Con, d_ConWooLit, d_DuffCon, d_HerShr, d_Time, fi)
 
         # save outputs
 
@@ -1340,6 +1215,5 @@ def brn_run(duff: DuffCon, flinput: FuelloadInput, con_out: ConOutput, env_var:P
             if d_Duf_Tot != 0:
                 break
 
-    compdump()
     return
 

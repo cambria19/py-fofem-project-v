@@ -14,6 +14,7 @@ class e_Covergroup(Enum):
     BalBRWSpr = "BBS"
     PinFlaWoo = "PFL"
     GrassGroup = "GG"
+    CoastalPlain = "CP"
     CGNone = ""
 
 
@@ -41,6 +42,13 @@ class e_FuelCat(Enum):
     Natural = "Natural"
     Piles = "Piles"
     Slash = "Slash"
+    
+class e_DuffType(Enum):
+    #duff types
+    PeatLow = "PeatLow"
+    PeatHigh = "PeatHigh"
+    DuffLow = "DuffLow"
+    DuffHigh = "DuffHigh"
 
 
 class FuelloadInput: #PointStatic
@@ -52,6 +60,8 @@ class FuelloadInput: #PointStatic
         self.f_DW10 = 0  # 10 Hr, 1/4 -> 1 inch
         self.f_DW100 = 0  # 100 Hr, 1 -> 3 inch
 
+        self.f_LitMoi = 0  # Lit Moist, only use for Cov Typ Grp CoastPln
+
         self.f_Snd_DW6 = 0  # Large Wood Sound 1000 Hr ,6,9 & 20+ size classes
         self.f_Snd_DW9 = 0
         self.f_Snd_DW20 = 0
@@ -61,11 +71,10 @@ class FuelloadInput: #PointStatic
         # fuel load inputs for non burnup calc
         self.f_CroFol = 0  # Crown Foliage Load
         self.f_CroBra = 0  # Crown Branch Load
-        self.f_Pc_CroBrn = 0  # Percent of Crown that burns 0 -> 100 whole num
         self.f_Herb = 0  # Herb Load
         self.f_Shrub = 0  # Shrub Load
         self.f_Duff = 0  # Duff Load
-        self.f_Depth = 0  # Depth
+        self.f_DuffDepth = 0  # Depth
 
         # these fields are populated by HSF_Mng
         self.region = e_Region.No_Region  # region
@@ -90,6 +99,9 @@ class FuelloadInput: #PointStatic
 
     def set_f_DW100(self, value):
         self.f_DW100 = float(value)
+    
+    def set_f_LitMoi(self, value):
+        self.f_LitMoi = float(value)
 
     def set_f_Snd_DW6(self, value):
         self.f_Snd_DW6 = float(value)
@@ -335,6 +347,7 @@ class PointDynamic:
         self.dfm = 0.0                                                  # Duff Moisture - decial percent, 0 -> 1.96 
         self.r0 = 0.0                                                   # minimum value of mixing parameter
         self.dr = 0.0                                                   # max - min value of mixing parameter
+        self.f_Pc_CroBrn = 0                                            # Percent of Crown that burns 0 -> 100 whole num
 
 
 # data structure for intermidiary/per time step consumption data
@@ -383,23 +396,32 @@ class Consumption:
         self.f_pcSmo = 0  # percent smoldering
         self.ad_Duf_ConTot = 0  # running total of duff availible for consumption
 
-
-# Duff consumption data structure
-class DuffCon:
-    def __init__(self):
-        self.f_Per = 0  # Percent Amount Consumed
-        self.i_PerEqu = 0
-        self.f_Red = 0  # How many inches of duff get removed
-
-
-class HSFBCon:
+class HSFBDCon:
     def __init__(self):
         self.f_HerPer = 0  # Percent Amount Herb Consumed
         self.i_HerPerEqu = 0
+        self.f_HerPost = 0
+        self.f_HerCon = 0
         self.f_ShrPer = 0  # Percent Amount Shrub Consumed
         self.i_ShrPerEqu = 0
+        self.f_ShrPost = 0
+        self.f_ShrCon = 0
         self.f_BraPer = 0  # Percent Amount Branch Consumed
+        self.f_BraPost = 0
+        self.f_BraCon = 0
         self.f_FolPer = 0  # Percent Amount Foliage Consumed
+        self.f_FolPost = 0
+        self.f_FolCon = 0
+        self.f_DufPer = 0  # Percent Amount Consumed
+        self.i_DufPerEqu = 0
+        self.f_DufRed = 0  # How many inches of duff get removed
+        self.f_DufPost = 0
+        self.f_DufCon = 0
+        self.i_RedEqu = 0 
+        self.i_LitEqu = 0
+        self.f_PerLit = 0 #Percent Litter Consumed
+        self.f_MSEPer = 0
+        self.i_MSEEqu = 0
 
 
 # data structure for Emissions that gets updated every timestep
@@ -508,7 +530,7 @@ class ConOutput:
         self.f_DufPre = 0
         self.f_DufCon = 0
         self.f_DufPos = 0
-        self.f_D = 0
+        self.f_DufPer = 0
         self.i_DufDepEqu = 0  # Duff Depth Reduction
         self.f_DufDepPre = 0  # Prefire depth in inches
         self.f_DufDepCon = 0  # inches of depth consumed
@@ -539,6 +561,10 @@ class ConOutput:
         self.f_BraCon = 0
         self.f_BraPos = 0
         self.f_BraPer = 0
+        #Canopy
+        self.f_CanPre = 0
+        self.f_CanCon = 0
+        self.f_CanPos = 0
         # totals
         self.f_TotPre = 0
         self.f_TotCon = 0

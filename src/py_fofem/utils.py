@@ -3,6 +3,14 @@ import os
 
 # UTIL functions
 
+def Ton_To_Mega(T):
+  mega =  T /  0.446; 
+  return mega 
+
+def Mega_To_Ton(M):
+  ton = M * 0.446; 
+  return ton; 
+
 
 def loc(k, l):
     return ((k * (k + 1)) / 2 )+ l - 1
@@ -69,14 +77,14 @@ def calc_flame(f_XFI):
 """
 
 
-def blk_end_line(cr_Line, i_Len):
-    j = 0
-    for i in range(i_Len):
-        if ord(cr_Line[i]) < 25:
-            j = 1
-        if j == 1:
-            cr_Line = cr_Line[:i] + " " + cr_Line[i + 1 :]
-    return cr_Line
+# def blk_end_line(cr_Line, i_Len):
+#     j = 0
+#     for i in range(i_Len):
+#         if ord(cr_Line[i]) < 25:
+#             j = 1
+#         if j == 1:
+#             cr_Line = cr_Line[:i] + " " + cr_Line[i + 1 :]
+#     return cr_Line
 
 
 """
@@ -210,11 +218,11 @@ def left_just(cr):
 """
 
 
-def rem_path(cr_Arg):
-    iX = cr_Arg.rfind("\\")
-    if iX != -1:
-        return cr_Arg[iX + 1 :]
-    return cr_Arg
+# def rem_path(cr_Arg):
+#     iX = cr_Arg.rfind("\\")
+#     if iX != -1:
+#         return cr_Arg[iX + 1 :]
+#     return cr_Arg
 
 
 """
@@ -225,11 +233,11 @@ def rem_path(cr_Arg):
 """
 
 
-def remove_fn(cr):
-    iX = cr.rfind("\\")
-    if iX != -1:
-        return cr[: iX + 1]
-    return cr
+# def remove_fn(cr):
+#     iX = cr.rfind("\\")
+#     if iX != -1:
+#         return cr[: iX + 1]
+#     return cr
 
 
 """* Name: EndNull
@@ -330,8 +338,8 @@ Desc: Conver Pounds per ace to Grams per square meter
   1 pounds per acre = 0.112085116 grams per (square meter)"""
 
 
-def pndacre_to_gramsqmt(pnd):
-    return pnd * 0.112085116
+# def pndacre_to_gramsqmt(pnd):
+#     return pnd * 0.112085116
 
 
 """
@@ -397,7 +405,7 @@ Name: MTPH_To_TPA
 
 
 def mtph_to_tpa(mtph):
-    return mtph / 2.242
+     return mtph / 2.242
 
 
 """
@@ -406,6 +414,15 @@ Name _stristr
  Is the B string in the A string
 """
 
+#  Name: InchToMilMeter
+# Convert Inches to Millimeters
+def InchToMilMeter(f_Inch):  
+    return f_Inch * 2.54
+
+# Name: MilMeterToInch
+# Desc: Convert Millimeters to Inches
+def MilMeterToInch(f):  
+    return f * 0.0393700787
 
 def stristr(a, b):
     return a.lower().find(b.lower())

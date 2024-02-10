@@ -4,13 +4,12 @@ import math
 
 from py_fofem.datatypes import *
 import py_fofem.es_calc as fe
-import py_fofem.glob_vars as glob
 
 #make an FFI object
 ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-header_paths = ['tests/cpp_libs/cffi_structs.cffih', 'tests/cpp_libs/cffi_func.cffih']
+header_paths = ['tests/ffi_headers/spatial_cffi_structs.cffih', 'tests/ffi_headers/spatial_cffi_funcs.cffih']
 
 for path in header_paths:
     with open(path, 'r') as myfile:
@@ -18,7 +17,7 @@ for path in header_paths:
         ffi.cdef(source)
         
 #ffi.cdef("int myfunc(int input, int *output);")
-fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_c.dylib')
+c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
 
 def test_fic_funcs():

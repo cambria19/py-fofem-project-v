@@ -1,0 +1,510 @@
+typedef struct {
+
+  
+float    f_Duff;              
+
+
+float   f_DufDep;             
+
+float   f_MoistDuff;          
+
+
+float   f_MoistDW10;          
+
+
+float   f_MoistDW1000;        
+
+
+float   f_LitMoi;            
+
+float   f_Lit;                
+float   f_DW1;                
+float   f_DW10;               
+float   f_DW100;              
+
+float   f_DW1000;                       
+float   f_pcRot;                        
+#define  eC_WD 30                       
+char     cr_WD[eC_WD];
+
+
+float   f_Snd_DW3;                    
+float   f_Snd_DW6;                    
+float   f_Snd_DW9;
+float   f_Snd_DW20;
+
+float   f_Rot_DW3;                      
+float   f_Rot_DW6;
+float   f_Rot_DW9;
+float   f_Rot_DW20;
+
+float  f_CroFol;         
+float  f_CroBra;         
+float  f_Pc_CroBrn;      
+float  f_Herb;           
+float  f_Shrub;          
+
+float   f_HSFCon;                      
+float   f_PerDufCon;                   
+
+
+char  cr_DuffType[40]; 
+
+char    cr_LoadFN[1000];                  
+char    cr_EmiFN[1000];                  
+
+
+char    cr_FirIntFil[1000];             
+char    cr_FirIntTPA[100];              
+
+float    f_SURat_Lit;                   
+float    f_SURat_DW1;                   
+float    f_SURat_DW10;                  
+float    f_SURat_DW100;                 
+float    f_SURat_DWk_3_6;               
+float    f_SURat_DWk_6_9;               
+float    f_SURat_DWk_9_20;              
+float    f_SURat_DWk_20;                
+
+long int l_MAX_TIMES;  
+float    f_INTENSITY;   
+
+float    f_IG_TIME; 
+float    f_WINDSPEED;    
+                         
+float    f_DEPTH;        
+                         
+float    f_AMBIENT_TEMP; 
+                         
+                         
+                         
+float    f_R0;           
+                         
+float    f_DR;           
+                         
+float    f_TIMESTEP;     
+                         
+
+
+#define  eC_CoverGroup  50
+char   cr_CoverGroup [eC_CoverGroup];
+
+
+
+char cr_CoverClass[1000];
+
+                                 
+
+
+#define eC_Season 20
+char   cr_Season[eC_Season];
+
+
+#define eC_Region 20
+char   cr_Region[eC_Region];
+                        
+ 
+
+#define eC_FuelCategory 20
+
+char   cr_FuelCategory[eC_FuelCategory];
+       
+
+#define eC_DufMoiMet 20
+char  cr_DufMoiMet [eC_DufMoiMet];
+
+char  cr_EmiFla[200];
+char  cr_EmiSmo[200];
+char  cr_EmiDuf[200];
+char  cr_EmiFull[20]; 
+
+
+float f_CriInt;  
+
+float f_fCO, f_fCO2, f_fCH4, f_fPM25, f_fPM10, f_fNOX, f_fSO2;
+float f_sCO, f_sCO2, f_sCH4, f_sPM25, f_sPM10, f_sNOX, f_sSO2;
+float f_dCO, f_dCO2, f_dCH4, f_dPM25, f_dPM10, f_dNOX, f_dSO2;
+
+char  cr_BatchEqu[25];   
+#define e_EqMissing -1
+#define e_EqDefault  0
+  int  i_EqLit; 
+  int  i_EgDufLoa; 
+  int  i_EqDufDep; 
+  int  i_EqMSE; 
+  int  i_EqHerb;
+  int  i_EqShrub; 
+
+} d_CI;
+
+typedef struct {
+   float f_Per;           
+   int   i_PerEqu;
+   float f_Red;             
+   int   i_RedEqu;
+   char  cr_ErrMess[400];
+
+   float f_MSEPer;         
+   int   i_MSEEqu;
+   char  cr_MSEMess[400];
+
+                              
+   float f_PerLit;
+   int   i_LitEqu;
+
+}  d_DUF;
+
+typedef  struct {
+   double d_FlaCon;                   
+   double d_SmoCon;
+
+   double dN_FlaCon;                  
+   double dN_SmoCon;
+
+   double d_PM25;                     
+   double d_PM10;
+   double d_CH4;
+   double d_CO2;
+   double d_CO;
+   double d_NOX;
+   double d_SO2;
+
+   double d_pcSmo;    
+
+   double dN_PM25F;                    
+   double dN_CH4F ;
+   double dN_COF  ;
+   double dN_CO2F ;
+   double dN_PM10F;
+   double dN_NOXF;
+   double dN_SO2F;
+
+   double dN_PM25S;                    
+   double dN_CH4S ;
+   double dN_COS  ;
+   double dN_CO2S ;
+   double dN_PM10S;
+   double dN_NOXS;
+   double dN_SO2S;
+
+   double dN_PM25S_Duff;              
+   double dN_CH4S_Duff ;               
+   double dN_COS_Duff  ;
+   double dN_CO2S_Duff ;
+   double dN_PM10S_Duff;
+   double dN_NOXS_Duff;
+   double dN_SO2S_Duff;
+
+   double  dN_Cnt;    
+
+   double d_PM25F;                   
+   double d_CH4F ;
+   double d_COF  ;
+   double d_CO2F ;
+   double d_PM10F;
+   double d_NOXF;
+   double d_SO2F;
+
+   double d_PM25S;                    
+   double d_CH4S ;         
+   double d_COS  ;
+   double d_CO2S ;
+   double d_PM10S;
+   double d_NOXS;
+   double d_SO2S;
+
+   double d_PM25S_Duff;               
+   double d_CH4S_Duff ;   
+   double d_COS_Duff  ;
+   double d_CO2S_Duff ;
+   double d_PM10S_Duff;
+   double d_NOXS_Duff;
+   double d_SO2S_Duff;
+
+   double d_FlaDur;                     
+   double d_SmoDur;                     
+   double d_DuffCon;
+   double d_HSFBCon; 
+
+   double dN_FlameCon;                               
+   double dN_SmolderCon;
+   double dN_DuffCon;
+   double dN_HSFBCon; 
+
+   double d_rm_Lit;
+   double d_rm_1Hr;
+   double d_rm_10Hr;
+   double d_rm_100Hr;
+   double d_rm_1kHr;
+
+   double d_cn_Lit;
+   double d_cn_1Hr;
+   double d_cn_10Hr;
+   double d_cn_100Hr;
+   double d_cn_1kHr;         
+
+   double d_cn_LitSmoPerCent;
+   double d_cn_1HrSmoPerCent;
+   double d_cn_10HrSmoPerCent;
+   double d_cn_100HrSmoPerCent;   
+   double d_cn_1kSmoPerCent;    
+   double d_cn_SmoConPC;        
+
+   double d_cn_1kHrFla;     
+   double d_cn_1kHrSmo; 
+
+
+double  d_pm10f, d_pm10s; 
+double  d_pm25f, d_pm25s;
+double  d_ch4f, d_ch4s;
+double  d_cof, d_cos;
+double  d_co2f,  d_co2s;
+double  d_noxf,  d_noxs; 
+double  d_so2f, d_so2s;
+
+ } d_ES;
+
+typedef struct {
+     int i_MAX_TIMES;
+     int i_INTENSITY;
+     int i_IG_TIME;
+     int i_WINDSPEED;
+     int i_DEPTH;
+     int i_AMBIENT_TEMP;
+     int i_r0;
+     int i_dr;
+     int i_TIMESTEP;
+     int i_DUFF_LOAD;
+     int i_DUFF_MOIST;
+     int i_Emis_Fact;
+  } d_CFF;
+
+typedef struct {
+
+
+/* "YES" of "NO", tell is model actually ignited under the specified conditions. */
+   char cr_BrnIg[10];
+
+
+/* All fuel loads are in Tons Per Acre                                       */
+   int   i_LitEqu;         /* Litter   -   Equation used to perform calc     */
+   float f_LitPre;                      /* Preburn loading                   */
+   float f_LitCon;                      /* Consumed amount                   */
+   float f_LitPos;                      /* Post burn loading (remaining load)*/
+   float f_LitPer;                      /* percent of load consumed          */
+
+   int   i_DW1Equ;                      /* 1 Hour  0->1/4 inch               */
+   float f_DW1Pre;
+   float f_DW1Con;
+   float f_DW1Pos;
+   float f_DW1Per;
+
+   int   i_DW10Equ;                     /* 10 Hour  1/4 -> 1 inch            */
+   float f_DW10Pre;
+   float f_DW10Con;
+   float f_DW10Pos;
+   float f_DW10Per;
+
+   int   i_DW100Equ;                    /* 100 Hour 1 -> 3 inch              */
+   float f_DW100Pre;
+   float f_DW100Con;
+   float f_DW100Pos;
+   float f_DW100Per;
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/* 3+ Down wood combined totals                                              */
+   int   i_Snd_DW1kEqu;                 /* Equation number                   */
+   float f_Snd_DW1kPre;                 /* Pre fire load                     */
+   float f_Snd_DW1kCon;                 /* Consumed amount                   */
+   float f_Snd_DW1kPos;                 /* Post Fire Remaining load          */
+   float f_Snd_DW1kPer;                 /* Precent Pre Load was reduced by   */
+
+   int   i_Rot_DW1kEqu;
+   float f_Rot_DW1kPre;
+   float f_Rot_DW1kCon;
+   float f_Rot_DW1kPos;
+   float f_Rot_DW1kPer;
+
+/*.......................................................................... */
+   int   i_DufEqu;                      /* Duff Load                         */
+   float f_DufPre;
+   float f_DufCon;
+   float f_DufPos;
+   float f_DufPer;
+
+   int   i_DufDepEqu;                   /* Duff Depth Reduction              */
+   float f_DufDepPre;                   /* Prefire depth in inches           */
+   float f_DufDepCon;                   /* inches of depth consumed          */
+   float f_DufDepPos;                   /* Postfire depth                    */
+   float f_DufDepPer;                   /* what percent was consumed         */
+
+   float f_MSEPer;                      /* Mineral Soil Exposer percent       */
+   int   i_MSEEqu;                      /* Equation                           */
+
+   int   i_HerEqu;                      /* Herbaceous                        */
+   float f_HerPre;
+   float f_HerCon;
+   float f_HerPos;
+   float f_HerPer;
+
+   int   i_ShrEqu;                      /* Shrub                             */
+   float f_ShrPre;
+   float f_ShrCon;
+   float f_ShrPos;
+   float f_ShrPer;
+
+   int   i_FolEqu;                      /* Foliage                           */
+   float f_FolPre;
+   float f_FolCon;
+   float f_FolPos;
+   float f_FolPer;
+
+   int   i_BraEqu;                      /* Branch                            */
+   float f_BraPre;
+   float f_BraCon;
+   float f_BraPos;
+   float f_BraPer;
+
+   float f_TotPre;                      /* Total of all Loads                */
+   float f_TotCon;
+   float f_TotPos;
+   float f_TotPer;
+
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.- */
+/* 3+ inch wood individual size clasees,                                     */
+/* for equation number see above combined totals                             */
+   float f_S3Pos;                       /* Post burn load                    */
+   float f_S3Con;                       /* Amount Consumed                   */
+   float f_S3Pre;                       /* Pre burn load                     */
+   float f_S3Per;                       /* Percent consumed                  */
+
+   float f_S6Pos ;
+   float f_S6Con ;
+   float f_S6Pre ;
+   float f_S6Per ;
+
+   float f_S9Pos ;
+   float f_S9Con ;
+   float f_S9Pre ;
+   float f_S9Per ;
+
+   float f_S20Pos;
+   float f_S20Con;
+   float f_S20Pre;
+   float f_S20Per;
+
+   float f_R3Pos ;
+   float f_R3Con ;
+   float f_R3Pre ;
+   float f_R3Per ;
+
+   float f_R6Pos ;
+   float f_R6Con ;
+   float f_R6Pre ;
+   float f_R6Per ;
+
+   float f_R9Pos ;
+   float f_R9Con ;
+   float f_R9Pre ;
+   float f_R9Per ;
+
+   float f_R20Pos;
+   float f_R20Con;
+   float f_R20Pre;
+   float f_R20Per;
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/* Emission totals                                                           */
+/* Emissions are in Pounds Per Acre                                          */
+   float f_PM10F;                  /* Flaming                                */
+   float f_PM25F;
+   float f_CH4F;
+   float f_COF;
+   float f_CO2F;
+   float f_NOXF;
+   float f_SO2F;
+
+   float f_PM10S;                  /* Smoldering                             */
+   float f_PM25S;
+   float f_CH4S;
+   float f_COS;
+   float f_CO2S;
+   float f_NOXS;
+   float f_SO2S;
+
+
+   float f_PM10S_Duff;        /* Smoldering Duff Only                      */
+   float f_PM25S_Duff;        /* NOTE - the above Smoldering include Duff */
+   float f_CH4S_Duff;         
+   float f_COS_Duff;
+   float f_CO2S_Duff;
+   float f_NOXS_Duff;
+   float f_SO2S_Duff;
+
+
+/* Flame & Smoldering Duration, which is the time step in which the          */
+/*  emission finally stop (last one).                                        */
+/* These are reported back in total seconds                                  */
+   float f_FlaDur;
+   float f_SmoDur;
+
+/* Total loads consumed in Flaming and Smoldering                            */
+/* NOTE: ---> expressed in Tons Per Acre                                     */
+   float f_FlaCon;                 /* Total Flame Consumed                   */
+   float f_SmoCon;                 /* Total Smold Consumed                   */
+
+/* Emission Factors That Burnup used */ 
+double  d_pm10f, d_pm10s; 
+double  d_pm25f, d_pm25s;
+double  d_ch4f,  d_ch4s;
+double  d_cof,   d_cos;
+double  d_co2f,  d_co2s;
+double  d_noxf,  d_noxs; 
+double  d_so2f,  d_so2s;
+
+
+/* Change 3-1-11  add */
+ // d_sgv sr_SGV[eC_SGV]; 
+ // int iC_SGV;  /* if a user doesn't have access to eC_SGV, use this, max array sixe */
+
+
+/*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
+/* Fire intensity and duration                                               */
+/* see the BOV_Get_TimHea() function                                         */
+/* i_Time....time duration of burnup simulation in seconds                   */
+/* f_fi......average fire intensity                                          */
+/* i_Cnt.....the number of times steps burnup did during simulation          */
+/* cr_SHC a comment is found in here when the fire duratiion is short        */
+/*         and states the mineral soil heating is minimal                    */
+/* These values are meant to be send directly into the Soil Heating          */
+/*  modeling function                                                        */
+// Remove this old stuff used for soil heating 
+//   int   i_Time;                           /* time in seconds                */
+//   int   i_Cnt;                            /* count for taking average       */
+//  float f_fi;                             /* heat intensity                 */
+//   char  cr_SHC[200];                      /* Soil Heating Comment           */
+
+
+/* Soil Heating fire intensity kW/m2, coming from Burnup  */
+/* approx May 2015, for new way of doing soil heating  */
+//#define eC_sfi  6000
+//float fr_SFI[eC_sfi + 1];       /* Wood Liter */
+//float fr_SFIhs[eC_sfi + 1];     /* Herb Shrub */
+
+
+/*.....................................................*/
+/* Duff fire intensity values from Burnup  */
+float  f_DufFirInt;    /* Duff Fire Intensity - Kw/m2  */   
+float  f_DufBurTim;    /* how long duff burns - seconds */
+
+} d_CO;
+
+typedef struct {
+   double d_SIRat;   
+   double d_dendry;   
+   double term;
+   double test;
+   double wnoduff; 
+   char  cr_FS[10];
+ } d_FIC;

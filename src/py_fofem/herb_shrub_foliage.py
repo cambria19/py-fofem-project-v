@@ -1,15 +1,15 @@
 # In[1]:
 import math
-
-from . import duff as fd
+import logging
+from .duff import duff_eq16, duff_manager
+from .utils import Ton_To_Mega, Mega_To_Ton
 from .datatypes import (
     FuelloadInput,
     e_Covergroup,
     e_Season,
     e_Region,
-    DuffCon,
     ConOutput,
-    HSFBCon,
+    HSFBDCon,
     PointDynamic
 )
 
@@ -32,39 +32,81 @@ from .datatypes import (
 
 
 def HSF_Mngr(
-    flinput: FuelloadInput, duff: DuffCon, Con: ConOutput, hsf: HSFBCon, LS, Lh, env_var:PointDynamic):
+    #TODO add coastal plains litter
+    flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon, env_var:PointDynamic):
     # DUF_Init(s_Duf)
 
     # Duff
     Con.f_DufPre = flinput.f_Duff
-    Con.f_DufCon = fd.duff_manager(duff, flinput, env_var)
-
-    Con.i_DufEqu = fd.calc_duff_consumed(duff, flinput)
+    Con.f_DufCon = duff_manager(hsfbdcon, flinput, env_var)
+    Con.i_DufEqu = hsfbdcon.i_DufPerEqu
+    Con.f_DufPos = hsfbdcon.f_DufPost
+    Con.f_DufPer = hsfbdcon.f_DufPer
 
     # Duff Depth
-    Con.f_DufDepPre = flinput.f_Depth
+    Con.f_DufDepPre = flinput.f_DuffDepth
     # Con.f_DufDepPos, Con.f_DufDepPer = DUF_GetDepRed(a_CI, s_Duf)
-    Con.f_DufDepCon = duff.f_Red
-    # Con.i_DufDepEqu = duff.i_RedEqu
-    Con.f_MSEPer = Con.f_MSEPer
-    Con.i_MSEEqu = Con.i_MSEEqu
+    Con.f_DufDepCon = hsfbdcon.f_DufRed
+    # Con.i_DufDepEqu = hsfbdcon.i_RedEqu
+    #Con.f_MSEPer = Con.f_MSEPer
+    #Con.i_MSEEqu = Con.i_MSEEqu
 
     # Herb
     Con.f_HerPre = flinput.f_Herb
-    Con.i_HerEqu = Calc_Herb(flinput, hsf, Lh)
+    Con.i_HerEqu = Calc_Herb(flinput, hsfbdcon)
+    Con.f_HerCon = hsfbdcon.f_HerCon
+    Con.f_HerPos = hsfbdcon.f_HerPost
+    Con.f_HerPer = hsfbdcon.f_HerPer
 
     # Shrub
     Con.f_ShrPre = flinput.f_Shrub
-    Con.i_ShrEqu = Calc_Shrub(flinput, duff, env_var, hsf, LS)
+    Con.i_ShrEqu = Calc_Shrub(flinput, env_var, hsfbdcon)
+    Con.f_ShrCon = hsfbdcon.f_ShrCon
+    Con.f_ShrPos = hsfbdcon.f_ShrPost
+    Con.f_ShrPer = hsfbdcon.f_ShrPer
 
     # Foliage
     Con.f_FolPre = flinput.f_CroFol
-    Con.i_FolEqu = Calc_CrownFoliage(flinput, hsf)
+    Con.i_FolEqu = Calc_CrownFoliage(flinput, hsfbdcon, env_var)
+    Con.f_FolCon = hsfbdcon.f_FolCon
+    Con.f_FolPos = hsfbdcon.f_FolPost
+    Con.f_FolPer = hsfbdcon.f_FolPer
 
     # Branch
     Con.f_BraPre = flinput.f_CroBra
-    Con.i_BraEqu = Calc_CrownBranch(flinput, hsf)
+    Con.i_BraEqu = Calc_CrownBranch(flinput, hsfbdcon, env_var)
+    Con.f_BraCon = hsfbdcon.f_BraCon
+    Con.f_BraPos = hsfbdcon.f_BraPost
+    Con.f_BraPer = hsfbdcon.f_BraPer
+    
+    #Canopy
+    Con.f_CanCon = Con.f_BraCon + Con.f_FolCon    
+    Con.f_CanPos = Con.f_BraPos + Con.f_FolPos
+    Con.f_CanPre = Con.f_BraPre + Con.f_FolPer  
 
+    # Coastal Plain Litter
+    #We only need to deal with litter here if the Coastal Plain Duff eq did    */
+    #the litter, else litter is done in burnup 
+    if hsfbdcon.i_LitEqu == 30:
+        _CalcCP_Lit(flinput, Con, hsfbdcon)
+
+#Name: _CalcCP_Lit
+# Desc: Calc the Coastal Plain Litter amounts into the CO (consumed
+#          output) struct.
+#        THIS functin is only used for the cover type Coastal Plain because
+#         litter consumed is calc'd along with the Duff and put in the
+#         d_DUF struct.
+#        NORMALLY litter is done in Burnup
+# * NOTE: See the fof_bcm.c BCM_Mngr() where we deal with this again
+        
+def _CalcCP_Lit(flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon):
+    if hsfbdcon.i_LitEqu != 30:
+        return
+    Con.i_LitEqu = hsfbdcon.i_LitEqu
+    Con.f_LitPre = flinput.f_Lit
+    Con.f_LitCon = (hsfbdcon.f_PerLit * flinput.f_Lit) / 100
+    Con.f_LitPos = Con.f_LitPre - Con.f_LitCon
+    Con.f_LitPer = hsfbdcon.f_PerLit
 
 # In[4]:
 
@@ -75,49 +117,55 @@ def HSF_Mngr(
 # In: a_CI.....Consume Input struct
 # Out: af.......Amount of Shrub Reduction in tons per acre
 # Ret: shrub reduction equation used to make calculation
-def Calc_Shrub(flinput: FuelloadInput, duff: DuffCon, env_var: PointDynamic, hsf: HSFBCon, LS):
-    if flinput.covergroup == e_Covergroup.SageBrush:
-        if flinput.season == e_Season.Fall:
-            hsf.i_ShrPerEqu = 233
-        else:
-            hsf.i_ShrPerEqu = 232
-    elif flinput.covergroup == e_Covergroup.PinFlaWoo:
-        hsf.i_ShrPerEqu = 236
-    elif flinput.covergroup == e_Covergroup.ShrubGroup:
-        hsf.i_ShrPerEqu = 231
-    elif flinput.region == e_Region.SouthEast:
-        if flinput.covergroup == e_Covergroup.Pocosin:
-            if flinput.season == e_Season.Spring or flinput.season == e_Season.Winter:
-                hsf.i_ShrPerEqu = 233
-            else:
-                hsf.i_ShrPerEqu = 235
-        else:
-            hsf.i_ShrPerEqu = 234
-    else:
-        hsf.i_ShrPerEqu = 23
-    shrub_consumed = Shrub_Equ(flinput, hsf, env_var, duff, LS)
-    # If doing Batch with User specified Equation # and there is a non-missing  */
-    # equations number to use, if not keep the value done above, we previously  */
-    # checked for invalid eq # */
-    # if not a_CI.cr_BatchEqu.lower() == "yes":
-    # if a_CI.i_EqShrub > 0:
-    # shrub_consumed = Shrub_Equ(a_CI, a_CI.i_EqShrub)
-    # i_Equ = a_CI.i_EqShrub
+
+list_all_seasons = [e_Season.Spring, e_Season.Summer, e_Season.Winter, e_Season.Fall]
+list_all_regions = [e_Region.SouthEast,e_Region.InteriorWest, e_Region.PacificWest, e_Region.NorthEast]
+list_all_covertypes = [e_Covergroup.SageBrush, e_Covergroup.ShrubGroup, e_Covergroup.ShrubGroupChaparral, e_Covergroup.Pocosin, e_Covergroup.Ponderosa,   e_Covergroup.WhiPinHem,  e_Covergroup.RedJacPin,  e_Covergroup.BalBRWSpr,  e_Covergroup.PinFlaWoo,  e_Covergroup.GrassGroup]
+
+shrub_case_array = [
+    #(equ, season, region, covergroup),
+    [233, e_Season.Fall, list_all_regions, e_Covergroup.SageBrush],
+    [232, [e_Season.Spring, e_Season.Summer, e_Season.Winter], list_all_regions, e_Covergroup.SageBrush],
+    [233, [e_Season.Spring, e_Season.Winter], e_Region.SouthEast, e_Covergroup.Pocosin],
+    [235, [e_Season.Summer, e_Season.Fall], e_Region.SouthEast, e_Covergroup.Pocosin],
+    [236, list_all_seasons, list_all_regions, e_Covergroup.PinFlaWoo],
+    [231, list_all_seasons, list_all_regions, e_Covergroup.ShrubGroup],
+    [234, list_all_seasons, e_Region.SouthEast, list_all_covertypes]
+    ]
+
+def Calc_Shrub(flinput: FuelloadInput, env_var: PointDynamic, hsfbdcon: HSFBDCon):
+    case_found = 0
+    
+    keys = [flinput.season, flinput.region, flinput.covergroup]
+    for case in shrub_case_array: #loop through cases that determine which shrub equation number to use
+        case_found = 1
+        for key, case_entry in zip(keys, case[1:]): 
+            if(type(case_entry) != list): #check if case entry is a list (ie multiple possible seasons, regions or cgs)
+                case_entry = [case_entry] 
+            if(not key in case_entry): #check if keys (season, region, and covergroup) match a case entry
+                case_found = 0
+                break
+        if(case_found): #set equation number if case found
+            hsfbdcon.i_ShrPerEqu = case[0]
+            break
+    
+    if case_found == 0: #if no case found use equation number 23
+        hsfbdcon.i_ShrPerEqu = 23
+
+    shrub_consumed = max(Shrub_Equ(flinput, hsfbdcon, env_var), 0)
 
     if shrub_consumed > flinput.f_Shrub:
         shrub_consumed = flinput.f_Shrub  # Can't consume more than we started with
-        return shrub_consumed
-    if shrub_consumed < 0:
-        shrub_consumed = 0  # Make sure it's not less than 0
-        return shrub_consumed
+    
     if flinput.f_Shrub != 0:
-        shrub_post = flinput.f_Shrub - shrub_consumed  # Post Amount
-        hsf.f_ShrPer = (shrub_consumed / flinput.f_Shrub) * 100  # Percentage
-        return hsf.f_ShrPer
-    else:
-        shrub_consumed = shrub_post = hsf.f_ShrPer = 0
+        hsfbdcon.f_ShrPost = flinput.f_Shrub - shrub_consumed  # Post Amount
+        hsfbdcon.f_ShrPer = (shrub_consumed / flinput.f_Shrub) * 100  # Percentage
 
-    return hsf.f_ShrPer  # Equation used
+    else:
+        shrub_consumed = hsfbdcon.f_ShrPost = hsfbdcon.f_ShrPer = 0
+    hsfbdcon.f_ShrCon = shrub_consumed
+
+    return hsfbdcon.i_ShrPerEqu  # Equation used
 
 
 # In[5]:
@@ -127,60 +175,55 @@ def Calc_Shrub(flinput: FuelloadInput, duff: DuffCon, env_var: PointDynamic, hsf
 # In: a_FUL.....Fuel Loading Struct, this has tons per acre, moiture etc.
 # i_Equ....equation to use
 # Ret: amount of shrub reduction
-def Shrub_Equ(flinput: FuelloadInput, hsf: HSFBCon, env_var: PointDynamic, duff:DuffCon, LS):
-    if hsf.i_ShrPerEqu == 23:
-        return flinput.f_Shrub * 0.60
-    if hsf.i_ShrPerEqu == 231:
-        return flinput.f_Shrub * 0.80
-    if hsf.i_ShrPerEqu == 232:
-        return flinput.f_Shrub * 0.50
-    if hsf.i_ShrPerEqu == 233:
-        return flinput.f_Shrub * 0.90
-    if hsf.i_ShrPerEqu == 235:
-        return flinput.f_Shrub * 0.80
 
-    if hsf.i_ShrPerEqu == 234:
-        f_Percent = Equ_234_Per(flinput, env_var, duff)
-        return flinput.f_Shrub * f_Percent
+shrub_equation_dict = {
+    #eq num, mulitiplication factor
+     23 : 0.60,
+     231 : 0.80,
+     232 : 0.50,
+     233 : 0.90,
+     235 : 0.80,
+     }
 
-    if hsf.i_ShrPerEqu == 236:  # Pine Flatwoods
-        f = PFW_Shrub_Eq236(flinput, LS)
-        return f
+def Shrub_Equ(flinput: FuelloadInput, hsfbdcon: HSFBDCon, env_var: PointDynamic):
+    
+    for shrub_equ in shrub_equation_dict:
+        
+        if hsfbdcon.i_ShrPerEqu == shrub_equ:        
+            return flinput.f_Shrub * shrub_equation_dict[shrub_equ]
+        else:
+            
+            if hsfbdcon.i_ShrPerEqu == 234:
+                f_Percent = Equ_234_Per(flinput, env_var, hsfbdcon)
+                return flinput.f_Shrub * f_Percent
+
+            if hsfbdcon.i_ShrPerEqu == 236:  # Pine Flatwoods
+                f = PFW_Shrub_Eq236(flinput)
+                return f
 
 
 # Equation 234:
 # Used to predict percent shrub consumption for non-pocosin group in the southeast region.
-# Percent consumption = (((3.2484 + (0.4322 * preburn litter and duff loading) + (0.6765 * preburn
-# shrub and regeneration loading) – (0.0276* duff moisture) – (5.0796 / preburn litter and duff loading))
-# – litter and duff consumption) / preburn shrub and regeneration loading) * 100%.
+# Percent consumption = (((3.2484 + (0.4322 * preburn litter and hsfbdcon loading) + (0.6765 * preburn
+# shrub and regeneration loading) – (0.0276* hsfbdcon moisture) – (5.0796 / preburn litter and hsfbdcon loading))
+# – litter and hsfbdcon consumption) / preburn shrub and regeneration loading) * 100%.
 # Sources: Hough, W.A. 1968. Fuel consumption and fire behavior of hazard reduction burns. USDA
 # Forest Service Res. Pap. SE-36. Hough, W.A. 1978. Estimating available fuel weight consumed by
 # prescribed fires in the south. USDA Forest Service Res. Pap. SE-187.
 
 
-def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic, duff:DuffCon):
+def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic, hsfbdcon: HSFBDCon):
     
-    fd.duff_eq16(duff, flinput, env_var)
-    f_W = duff.f_Per
-    if f_W == 0:
-        return 0
+    f_W = max(duff_eq16(hsfbdcon, flinput, env_var), 0)
 
-    f_WPRE = flinput.f_Lit + flinput.f_Duff + flinput.f_DW10 + flinput.f_DW1
-    if f_WPRE == 0:
-        return 0
+    f_WPRE = max(flinput.f_Lit + flinput.f_Duff + flinput.f_DW10 + flinput.f_DW1, 0)
 
-    f_ShrReg = flinput.f_Shrub
-    if f_ShrReg == 0:
-        return 0
+    f_ShrReg = max(flinput.f_Shrub, 0)
 
-    f = (
-        (3.2484 + 0.4322 * f_WPRE + 0.6765 * f_ShrReg - 0.0276 * env_var.duff_moisture - 5.0796 / f_WPRE) - f_W
-    ) / f_ShrReg
-
-    if f < 0:
+    if f_WPRE != 0:
+        f = min(max((((3.2484 + 0.4322 * f_WPRE + 0.6765 * f_ShrReg - 0.0276 * env_var.duff_moisture - 5.0796 / f_WPRE) - f_W) / f_ShrReg), 0),100)
+    else:
         f = 0
-    if f > 100:
-        f = 100
     return f
 
 
@@ -193,48 +236,50 @@ def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic, duff:DuffCon):
 # Desc: Calculate Amount of Herbacious Reduction in tons per acre
 # Note-1: New Herb consumed, this new way treats Southeast differently
 # originaly all regions would consume 100 percent
-def Calc_Herb(flinput: FuelloadInput, hsf: HSFBCon, Lh):
+
+def Calc_Herb(flinput: FuelloadInput, hsfbdcon: HSFBDCon):
     if flinput.covergroup == e_Covergroup.PinFlaWoo:  # Pine Flatwoods
-        hsf.i_HerPerEqu = 223
+        hsfbdcon.i_HerPerEqu = 223
 
     elif flinput.region == e_Region.SouthEast:  # Using casefold for case-insensitive comparison
-        hsf.i_HerPerEqu = 222
+        hsfbdcon.i_HerPerEqu = 222
 
     elif flinput.covergroup == e_Covergroup.GrassGroup and flinput.season == e_Season.Spring:
-        hsf.i_HerPerEqu = 221
+        hsfbdcon.i_HerPerEqu = 221
 
     else:
-        hsf.i_HerPerEqu = 22
+        hsfbdcon.i_HerPerEqu = 22
 
-    herb_consumed = Herb_Equ(flinput, hsf, Lh)
+    herb_consumed = max(Herb_Equ(flinput, hsfbdcon), 0)
 
     if herb_consumed > flinput.f_Herb:
         herb_consumed = flinput.f_Herb  # Don't make consumed more than we start with
 
-    if herb_consumed < 0:
-        herb_consumed = 0
-
     if flinput.f_Herb != 0:
-        herb_post = flinput.f_Herb - herb_consumed  # Post Amount
-        hsf.f_HerPer = (herb_consumed / flinput.f_Herb) * 100  # Percentage
+        hsfbdcon.f_HerPost = flinput.f_Herb - herb_consumed  # Post Amount
+        hsfbdcon.f_HerPer = (herb_consumed / flinput.f_Herb) * 100  # Percentage
     else:
-        herb_consumed = herb_post = hsf.f_HerPer = 0
+        herb_consumed = hsfbdcon.f_HerPost = hsfbdcon.f_HerPer = 0
+    hsfbdcon.f_HerCon = herb_consumed
 
-    return hsf.f_HerPer
+    return hsfbdcon.i_HerPerEqu
 
+herb_equation_dict = { 
+    #equ_num:  factor,
+    223 : 0.9944,
+    221 : 0.9,
+    22 : 1
+    
+}
 
-def Herb_Equ(flinput: FuelloadInput, hsf: HSFBCon, Lh):
-    if hsf.i_HerPerEqu == 223:
-        return PFW_Herb_Eq223(flinput, Lh)
-    if hsf.i_HerPerEqu == 222:
+def Herb_Equ(flinput: FuelloadInput, hsfbdcon: HSFBDCon):
+    if hsfbdcon.i_HerPerEqu == 222:
         return Herb_Eq222(flinput)
-    if hsf.i_HerPerEqu == 221:
-        return Herb_Eq221(flinput)
-    if hsf.i_HerPerEqu == 22:
-        return Herb_Eq22(flinput)
-
-
-# In[9]:
+    else: 
+        for herb_equ in herb_equation_dict:
+            if hsfbdcon.i_HerPerEqu == herb_equ:
+                return flinput.f_Herb * herb_equation_dict[herb_equ]
+        
 
 
 # Herb_Eq222
@@ -246,18 +291,18 @@ def Herb_Eq222(flinput: FuelloadInput):
 # In[10]:
 
 
-# Herb_Eq221
-def Herb_Eq221(flinput: FuelloadInput):
-    f = flinput.f_Herb * 0.9
-    return f
-
-
-# In[11]:
-
-
-# Herb_Eq22
-def Herb_Eq22(flinput: FuelloadInput):
-    return flinput.f_Herb  # /* 100 percent */
+## Herb_Eq221
+#def Herb_Eq221(flinput: FuelloadInput):
+#    f = flinput.f_Herb * 0.9
+#    return f
+#
+#
+## In[11]:
+#
+#
+## Herb_Eq22
+#def Herb_Eq22(flinput: FuelloadInput):
+#    return flinput.f_Herb  # /* 100 percent */
 
 
 # In[14]:
@@ -266,8 +311,8 @@ def Herb_Eq22(flinput: FuelloadInput):
 # Name: LitterSouthEast
 # It's Burnup's job to do litter so this function will get called
 # to short circut Burnup.
-def LitterSouthEast(flinput: FuelloadInput):
-    return flinput.f_Litter * 0.8
+#def LitterSouthEast(flinput: FuelloadInput):
+#    return flinput.f_Litter * 0.8
 
 
 # In[15]:
@@ -281,36 +326,36 @@ def LitterSouthEast(flinput: FuelloadInput):
 # and apply that to calculation.
 # For example if user enters 10 in % Crown Burn Wnd then we
 # take 10 percent of 50 percent and do reset of calculation.
-def Calc_CrownBranch(flinput: FuelloadInput, hsf: HSFBCon):
-    f = flinput.f_Pc_CroBrn / 100  # % Crown Burn from Wnd
+def Calc_CrownBranch(flinput: FuelloadInput, hsfbdcon: HSFBDCon, env_var: PointDynamic):
+    f = env_var.f_Pc_CroBrn / 100  # % Crown Burn from Wnd
 
     crownbr_consumed = flinput.f_CroBra * 0.50 * f  # Note-1
 
     if flinput.f_CroBra != 0:
-        crownbr_post = flinput.f_CroBra - crownbr_consumed  # Post Amount
-        hsf.f_BraPer = (crownbr_consumed / flinput.f_CroBra) * 100  # percent
+        hsfbdcon.f_BraPost = flinput.f_CroBra - crownbr_consumed  # Post Amount
+        hsfbdcon.f_BraPer = (crownbr_consumed / flinput.f_CroBra) * 100  # percent
     else:
-        crownbr_consumed = crownbr_post = hsf.f_BraPer = 0
-
-    return hsf.f_BraPer
+        crownbr_consumed = hsfbdcon.f_BraPost = hsfbdcon.f_BraPer = 0
+    hsfbdcon.f_BraCon = crownbr_consumed
+    
+    return 38 #equation number always 38
 
 
 # Name: Calc_CrownFoliage
 # Desc: Calculate Amount of Crown Foliage Consumed, Consumed amount is
 # simply calculated from percent send in
-def Calc_CrownFoliage(flinput: FuelloadInput, hsf: HSFBCon):
+def Calc_CrownFoliage(flinput: FuelloadInput, hsfbdcon: HSFBDCon, env_var: PointDynamic):
     if flinput.f_CroFol == 0:  # No Crn Folag to start with
-        crownfo_consumed = 0  # so none consumed
-        hsf.f_FolPer = 0
-        crownfo_post = 0
-        return hsf.f_FolPer  # Equ 37 for all
+        hsfbdcon.f_FolCon = 0  # so none consumed
+        hsfbdcon.f_FolPer = 0
+        
     else:
-        f = flinput.f_Pc_CroBrn / 100  # % Crown Burn that will burn
-        crownfo_consumed = flinput.f_CroFol * f  # amount consumed
-        crownfo_post = flinput.f_CroFol - crownfo_consumed  # Post Amount
-        hsf.f_FolPer = flinput.f_Pc_CroBrn  # percent
-
-    return hsf.f_FolPer  # Equ 37 for all
+        f = env_var.f_Pc_CroBrn / 100  # % Crown Burn that will burn
+        hsfbdcon.f_FolCon = flinput.f_CroFol * f  # amount consumed
+        hsfbdcon.f_FolPost = flinput.f_CroFol - hsfbdcon.f_FolCon  # Post Amount
+        hsfbdcon.f_FolPer = env_var.f_Pc_CroBrn  # percent
+        
+    return 37  # Equ 37 for all
 
 
 # In[17]:
@@ -326,21 +371,21 @@ def Calc_CrownFoliage(flinput: FuelloadInput, hsf: HSFBCon):
 # Ret: consumed amount - tons per acre
 
 
-def PFW_Shrub_Eq236(flinput: FuelloadInput, LS):
+def PFW_Shrub_Eq236(flinput: FuelloadInput):
 
-    Ls = Ton_To_Mega(LS)  # Tons per acre --> megagrams per hectare
+    ls = Ton_To_Mega(flinput.f_Shrub)  # Tons per acre --> megagrams per hectare
     if flinput.season == e_Season.Summer or flinput.season == e_Season.Spring:
         season = 1.0
     else:
         season = 0
 
-    load = math.log(Ls)
+    load = math.log(ls)
     Cs = math.exp(-0.1889 + (0.9049 * load) + (0.0676 * season))
 
     f = Mega_To_Ton(Cs)  # Convert back to Tons per acre
 
-    if f > LS:  # Might happen on small loads
-        f = LS
+    if f > flinput.f_Shrub:  # Might happen on small loads
+        f = flinput.f_Shrub
 
     return f
 
@@ -387,24 +432,8 @@ def PFW_Litter_Eq997(load, moist):
 # Ret: consumed load - tons per acre
 
 
-def PFW_Herb_Eq223(flinput: FuelloadInput, Lh):
-    Ch = Lh * 0.9944
-    return Ch
+#def PFW_Herb_Eq223(flinput: FuelloadInput):
+#    return flinput.f_Herb * 0.9944
+    
 
 
-# In[20]:
-
-
-# To convert tons per acre --> megagrams per hectare
-# and back. The conversion factor was taken from DL's
-# email document - see notes in PFW_Shrub_Eq236
-
-
-def Ton_To_Mega(T):
-    mega = T / 0.446
-    return mega
-
-
-def Mega_To_Ton(M):
-    ton = M * 0.446
-    return ton
