@@ -82,8 +82,31 @@ def HSF_Mngr(
     #Canopy
     Con.f_CanCon = Con.f_BraCon + Con.f_FolCon    
     Con.f_CanPos = Con.f_BraPos + Con.f_FolPos
-    Con.f_CanPre = Con.f_BraPre + Con.f_FolPer    
+    Con.f_CanPre = Con.f_BraPre + Con.f_FolPer  
 
+    # Coastal Plain Litter
+    #We only need to deal with litter here if the Coastal Plain Duff eq did    */
+    #the litter, else litter is done in burnup 
+    if hsfbdcon.i_LitEqu == 30:
+        _CalcCP_Lit(flinput, Con, hsfbdcon)
+
+#Name: _CalcCP_Lit
+# Desc: Calc the Coastal Plain Litter amounts into the CO (consumed
+#          output) struct.
+#        THIS functin is only used for the cover type Coastal Plain because
+#         litter consumed is calc'd along with the Duff and put in the
+#         d_DUF struct.
+#        NORMALLY litter is done in Burnup
+# * NOTE: See the fof_bcm.c BCM_Mngr() where we deal with this again
+        
+def _CalcCP_Lit(flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon):
+    if hsfbdcon.i_LitEqu != 30:
+        return
+    Con.i_LitEqu = hsfbdcon.i_LitEqu
+    Con.f_LitPre = flinput.f_Lit
+    Con.f_LitCon = (hsfbdcon.f_PerLit * flinput.f_Lit) / 100
+    Con.f_LitPos = Con.f_LitPre - Con.f_LitCon
+    Con.f_LitPer = hsfbdcon.f_PerLit
 
 # In[4]:
 

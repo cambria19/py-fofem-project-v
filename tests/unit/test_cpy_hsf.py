@@ -26,6 +26,7 @@ c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib
 
 # #how to create 'c' variables in python
 a_CI = ffi.new('d_CI *')
+a_CO = ffi.new('d_CO *')
 a_DUF = ffi.new('d_DUF *')
 
 #test PFW_Shrub_Eq236
@@ -53,9 +54,9 @@ def test_shrub_eq236(season, f_Shrub):
     
 #test hsf manager with c
 @pytest.mark.parametrize("cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture", [
-                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 1.0, 1.0, 1.0, 1.0, 4, 10), 
-                  (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, e_FuelCat.Slash, .80, 0.80, 0.70, 0.50, 0.5, 172), 
-                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, .80, 0.80, 0.70, 0.50, 10, 50), 
+                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 10.0), 
+                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 10.0),
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 50.0), 
                   ])
 def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture):
     #add cases that test lines 118, 125, 184, 216, 349

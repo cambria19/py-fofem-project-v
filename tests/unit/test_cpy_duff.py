@@ -218,7 +218,53 @@ def test_duffeq20(dfm, duff_depth, duff_load):
     c_out = fofem_lib.Equ_20_PerRed_Pocosin (cons_cstruct, duff_cstruct)
     assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
     
+    #test coastal plain (CP) reduction
+@pytest.mark.parametrize("duff_depth, lit", [
+    (0.3, 0.8),
+    (0.4,1.2)
+])
+
+def test_Equ_CP_Red(duff_depth, lit):
+    fl_input = FuelloadInput()
+    hsfbdcon = HSFBDCon()
     
+    cons_cstruct = ffi.new('d_CI *')
+    duff_cstruct = ffi.new('d_DUF *')
+
+    fl_input.f_DuffDepth = duff_depth
+    fl_input.f_Lit = lit
+
+    cons_cstruct.f_DufDep = duff_depth
+    cons_cstruct.f_Lit = lit
+
+    py_out = fd.Equ_CP_Red(fl_input, hsfbdcon)
+    c_out = fofem_lib.Equ_CP_Red (cons_cstruct, duff_cstruct)
+    assert hsfbdcon.f_DufRed == pytest.approx(duff_cstruct.f_Red)
+
+#test coastal plain (CP) percent reduction
+@pytest.mark.parametrize("duff_depth, lit, litmoi", [
+    (0.3, 0.8,0.75),
+    (0.4,1.2,0.60)
+])
+
+def test_Equ_CP_Per(duff_depth, lit, litmoi):
+    fl_input = FuelloadInput()
+    hsfbdcon = HSFBDCon()
+    
+    cons_cstruct = ffi.new('d_CI *')
+    duff_cstruct = ffi.new('d_DUF *')
+
+    fl_input.f_DuffDepth = duff_depth
+    fl_input.f_Lit = lit
+    fl_input.f_LitMoi = litmoi
+
+    cons_cstruct.f_DufDep = duff_depth
+    cons_cstruct.f_Lit = lit
+
+    py_out = fd.Equ_CP_Red(fl_input, hsfbdcon)
+    c_out = fofem_lib.Equ_CP_Per (cons_cstruct, duff_cstruct)
+    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
+
 #test duff manager
 @pytest.mark.parametrize("cg, region, fuelcat, duff_load, dfm, duff_depth", [
     (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Piles, 40, 50, 3), #pile case
