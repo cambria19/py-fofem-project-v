@@ -46,7 +46,11 @@ You can now compile FOFEM:
 make fofem
 ```
 
-It will create the directory `tests/fofem/build` where the executable will be created.
+It will create the directory `tests/fofem/build` where the executable will be created. You can remove the build directory by using:
+
+```bash
+make clean_fofem
+```
 
 #### StatialFOFEM
 In `fofem_python` directory, you have to first get the sources from the [WIRC SpatialFOFEM repository](https://github.com/wirc-sjsu/SpatialFOFEM).
@@ -62,7 +66,11 @@ You can now compile FOFEM:
 make SpatialFOFEM
 ```
 
-It will create the directory `tests/SpatialFOFEM/build` where the executable will be created.
+It will create the directory `tests/SpatialFOFEM/build` where the executable will be created. You can remove the build directory by using:
+
+```bash
+make clean_SpatialFOFEM
+```
 
 ## Run the test
 
