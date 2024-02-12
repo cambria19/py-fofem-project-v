@@ -53,12 +53,13 @@ def test_shrub_eq236(season, f_Shrub):
     
     
 #test hsf manager with c
-@pytest.mark.parametrize("cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture", [
-                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 10.0), 
-                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 10.0),
-                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 50.0), 
+@pytest.mark.parametrize("cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture, lit_moi", [
+                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 10.0, 1.2), 
+                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 10.0, 0.80),
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 50., 1.2),
+                  (e_Covergroup.CoastPlain, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 50., 1.2),
                   ])
-def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture):
+def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture, lit_moi):
     #add cases that test lines 118, 125, 184, 216, 349
     env_var = PointDynamic()
     flinput = FuelloadInput()
@@ -77,6 +78,7 @@ def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb
     flinput.f_Lit = f_Lit
     flinput.f_Duff = f_Duff
     flinput.f_DuffDepth = f_DuffDepth
+    flinput.f_LitMoi = lit_moi
     env_var.duff_moisture = duff_moisture
     
     
@@ -116,6 +118,7 @@ def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb
     assert Con.f_DufPer    ==  cons_output_cstruct.f_DufPer
     assert Con.f_DufPos    ==  pytest.approx(cons_output_cstruct.f_DufPos)
     assert Con.f_DufCon    ==  pytest.approx(cons_output_cstruct.f_DufCon)
+    assert Con.f_LitCon    ==  pytest.approx(cons_output_cstruct.f_LitCon)
 
 
 #Calc_Shrub and herb Test

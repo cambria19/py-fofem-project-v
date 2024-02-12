@@ -14,7 +14,7 @@ class e_Covergroup(Enum):
     BalBRWSpr = "BBS"
     PinFlaWoo = "PFL"
     GrassGroup = "GG"
-    CoastalPlain = "CP"
+    CoastPlain = "CP"
     CGNone = ""
 
 

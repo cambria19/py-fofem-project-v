@@ -401,7 +401,7 @@ def duff_default(hsfbdcon: HSFBDCon):
 def duff_south_east(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynamic):
     if flinput.covergroup == e_Covergroup.Pocosin:
         hsfbdcon.i_DufPerEqu = 20
-    elif flinput.covergroup == e_Covergroup.CoastalPlain:
+    elif flinput.covergroup == e_Covergroup.CoastPlain:
         hsfbdcon.i_DufPerEqu = 30
     else:
         hsfbdcon.i_DufPerEqu = 16

@@ -120,7 +120,7 @@ def _CalcCP_Lit(flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon):
 
 list_all_seasons = [e_Season.Spring, e_Season.Summer, e_Season.Winter, e_Season.Fall]
 list_all_regions = [e_Region.SouthEast,e_Region.InteriorWest, e_Region.PacificWest, e_Region.NorthEast]
-list_all_covertypes = [e_Covergroup.SageBrush, e_Covergroup.ShrubGroup, e_Covergroup.ShrubGroupChaparral, e_Covergroup.Pocosin, e_Covergroup.Ponderosa,   e_Covergroup.WhiPinHem,  e_Covergroup.RedJacPin,  e_Covergroup.BalBRWSpr,  e_Covergroup.PinFlaWoo,  e_Covergroup.GrassGroup]
+list_all_covertypes = [e_Covergroup.SageBrush, e_Covergroup.ShrubGroup, e_Covergroup.ShrubGroupChaparral, e_Covergroup.Pocosin, e_Covergroup.Ponderosa,   e_Covergroup.WhiPinHem,  e_Covergroup.RedJacPin,  e_Covergroup.BalBRWSpr,  e_Covergroup.PinFlaWoo,  e_Covergroup.GrassGroup, e_Covergroup.CoastPlain]
 
 shrub_case_array = [
     #(equ, season, region, covergroup),
@@ -130,7 +130,8 @@ shrub_case_array = [
     [235, [e_Season.Summer, e_Season.Fall], e_Region.SouthEast, e_Covergroup.Pocosin],
     [236, list_all_seasons, list_all_regions, e_Covergroup.PinFlaWoo],
     [231, list_all_seasons, list_all_regions, e_Covergroup.ShrubGroup],
-    [234, list_all_seasons, e_Region.SouthEast, list_all_covertypes]
+    [234, list_all_seasons, e_Region.SouthEast, list_all_covertypes],
+    [23, list_all_seasons, list_all_regions, list_all_covertypes]
     ]
 
 def Calc_Shrub(flinput: FuelloadInput, env_var: PointDynamic, hsfbdcon: HSFBDCon):
