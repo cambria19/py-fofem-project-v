@@ -130,8 +130,7 @@ shrub_case_array = [
     [235, [e_Season.Summer, e_Season.Fall], e_Region.SouthEast, e_Covergroup.Pocosin],
     [236, list_all_seasons, list_all_regions, e_Covergroup.PinFlaWoo],
     [231, list_all_seasons, list_all_regions, e_Covergroup.ShrubGroup],
-    [234, list_all_seasons, e_Region.SouthEast, list_all_covertypes],
-    [23, list_all_seasons, list_all_regions, list_all_covertypes]
+    [234, list_all_seasons, e_Region.SouthEast, list_all_covertypes]
     ]
 
 def Calc_Shrub(flinput: FuelloadInput, env_var: PointDynamic, hsfbdcon: HSFBDCon):
@@ -215,7 +214,7 @@ def Shrub_Equ(flinput: FuelloadInput, hsfbdcon: HSFBDCon, env_var: PointDynamic)
 
 def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic, hsfbdcon: HSFBDCon):
     
-    f_W = max(duff_eq16(hsfbdcon, flinput, env_var), 0)
+    f_W = max(Equation_16(flinput, env_var), 0)
 
     f_WPRE = max(flinput.f_Lit + flinput.f_Duff + flinput.f_DW10 + flinput.f_DW1, 0)
 
@@ -227,7 +226,12 @@ def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic, hsfbdcon: HSFBDCon
         f = 0
     return f
 
-
+def Equation_16(flinput: FuelloadInput, env_var: PointDynamic):
+    f_WPRE = flinput.f_Lit + flinput.f_Duff + flinput.f_DW10 + flinput.f_DW1
+    if f_WPRE == 0:
+        return 0
+    f_W = 3.4958 + (.3833 * f_WPRE) - (.0237 * env_var.duff_moisture) - (5.6075 / f_WPRE)
+    return f_W
 
 
 # In[44]:
