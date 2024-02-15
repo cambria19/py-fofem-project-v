@@ -20,7 +20,7 @@ from .utils import *
 # dendry is dry bulk density
 # wnoduff is woody fuels no duff
 sigma_vals = SigmaVals()
-fuel_component = FuelComponent()
+sim_params = GlobalStatic()
 
 # fire intensity componant class
 class FIC:
@@ -45,15 +45,15 @@ FICs = [
     FIC(sigma_vals.e_SURat_DW10,     0,   0, 0, 0,  "" ),  
     FIC(sigma_vals.e_SURat_DW100,    0,   0, 0, 0,  "" ), 
                        
-    FIC(sigma_vals.e_SURat_DWk_3_6,  fuel_component.Snd_dendry,   0, 0, 0,  "F" ), 
-    FIC(sigma_vals.e_SURat_DWk_6_9,  fuel_component.Snd_dendry,   0, 0, 0,  "F" ),
-    FIC(sigma_vals.e_SURat_DWk_9_20, fuel_component.Snd_dendry,   0, 0, 0,  "S" ), 
-    FIC(sigma_vals.e_SURat_DWk_20,   fuel_component.Snd_dendry,   0, 0, 0,  "F" ),  
+    FIC(sigma_vals.e_SURat_DWk_3_6,  sim_params.Snd_dendry,   0, 0, 0,  "F" ), 
+    FIC(sigma_vals.e_SURat_DWk_6_9,  sim_params.Snd_dendry,   0, 0, 0,  "F" ),
+    FIC(sigma_vals.e_SURat_DWk_9_20, sim_params.Snd_dendry,   0, 0, 0,  "S" ), 
+    FIC(sigma_vals.e_SURat_DWk_20,   sim_params.Snd_dendry,   0, 0, 0,  "F" ),  
                                            
-    FIC(sigma_vals.e_SURat_DWk_3_6,   fuel_component.Rot_dendry,   0, 0, 0,  "S"),  
-    FIC(sigma_vals.e_SURat_DWk_6_9,   fuel_component.Rot_dendry,   0, 0, 0,  "S" ), 
-    FIC(sigma_vals.e_SURat_DWk_9_20,  fuel_component.Rot_dendry,   0, 0, 0,  "S" ),
-    FIC(sigma_vals.e_SURat_DWk_20,    fuel_component.Rot_dendry,   0, 0, 0,  "S" ), 
+    FIC(sigma_vals.e_SURat_DWk_3_6,   sim_params.Rot_dendry,   0, 0, 0,  "S"),  
+    FIC(sigma_vals.e_SURat_DWk_6_9,   sim_params.Rot_dendry,   0, 0, 0,  "S" ), 
+    FIC(sigma_vals.e_SURat_DWk_9_20,  sim_params.Rot_dendry,   0, 0, 0,  "S" ),
+    FIC(sigma_vals.e_SURat_DWk_20,    sim_params.Rot_dendry,   0, 0, 0,  "S" ), 
 
     FIC(-1, 0, 0, 0, 0, "")
 ]

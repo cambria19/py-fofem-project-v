@@ -2,9 +2,10 @@ from cffi import FFI
 import logging
 logging.basicConfig(level=logging.DEBUG)
 
-from py_fofem.datatypes import SigmaVals, e_Covergroup, e_Region, e_Season, e_FuelCat, FuelloadInput 
+from py_fofem.datatypes import *
 import py_fofem.es_calc as fe
 import py_fofem.glob_vars as glob
+import py_fofem.burnup as fb
 
 #make an FFI object
 ffi = FFI()
@@ -20,6 +21,54 @@ for path in header_paths:
         
 #ffi.cdef("int myfunc(int input, int *output);")
 c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
+
+sigmavals = SigmaVals()
+
+sim_params = GlobalStatic()
+fuel_pair = FuelPair(FuelComponent())
+fuelbed_def = [
+    #(wdry, dendry, fmois, sigma,)
+    (10.0, 513, 10, sigmavals.e_SURat_Lit),
+    (40.5, 513, 20, sigmavals.e_SURat_DWk_3_6),
+    (35.1, 224, 20, sigmavals.e_SURat_DWk_3_6), 
+    (15.8, 513, 100, sigmavals.e_SURat_DW1), 
+    (0, 513, 150, sigmavals.e_SURat_DW1),
+    (100, 513, 14.4, sigmavals.e_SURat_DWk_9_20)]
+
+fuelcomponents = []
+
+input("press enter to continue")
+
+c_index = 0
+wdry_cdouble = ffi.new('double [20]')
+sigma_cdouble= ffi.new('double [20]')
+moisture_cdouble= ffi.new('double [20]')
+dendry_cdouble= ffi.new('double [20]')
+    
+    
+for (wdry, dendry, fuelmoisture, sigma) in fuelbed_def: #make a list of instances of the FuelComponent stuct for each fuel component
+  
+    wdry_cdouble[c_index] = wdry
+    sigma_cdouble[c_index] = sigma
+    moisture_cdouble[c_index] = fuelmoisture
+    dendry_cdouble[c_index] = dendry
+    c_index = c_index + 1
+
+    
+c_fofem_lib.set_wdry(wdry_cdouble)    
+c_fofem_lib.set_sigma(sigma_cdouble)
+c_fofem_lib.set_fmois(moisture_cdouble)
+c_fofem_lib.set_dendry(dendry_cdouble)
+c_fofem_lib.set_number(c_index)
+    
+c_fofem_lib.do_Sorter()
+c_fofem_lib.do_OverLaps()
+
+
+    
+    
+   
+
 
 
 '''

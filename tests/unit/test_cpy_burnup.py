@@ -158,43 +158,109 @@ def test_burnintensity(f_Con, f_Seconds):
     py_out = fb.BRN_Intensity(f_Con, f_Seconds)
     c_out = c_fofem_lib.do_BRN_Intensity(f_Con, f_Seconds)
     assert py_out == pytest.approx(c_out)
-''' 
-#test Sorter
-sigma = []
-moisture = []
-dry_density = []
-@pytest.mark.parametrize('sigma, moisture, dry_density' [
-    ()
-    ()
-    ()
-])
-def test_sorter(aiX, sound_rot, f_moist, f_sigma):
-    all_fuel = list()
-    sim_params = GlobalStatic
-    for i in range(sim_params.MAXNO):
-        fuelcomponent = FuelComponent()
-        all_fuel.append(fuelcomponent)
+    
+ 
+#test Overlaps
+sigmavals = SigmaVals()
+
+def test_overlaps():
+    sim_params = GlobalStatic()
+    fuel_pair = FuelPair(FuelComponent())
+    fuelbed_def = [
+        #(wdry, dendry, fmois, sigma,)
+        (10.0, 513, 10, sigmavals.e_SURat_Lit),
+        (40.5, 513, 20, sigmavals.e_SURat_DWk_3_6),
+        (35.1, 224, 20, sigmavals.e_SURat_DWk_3_6), 
+        (15.8, 513, 100, sigmavals.e_SURat_DW1), 
+        (0, 513, 150, sigmavals.e_SURat_DW1),
+        (100, 513, 14.4, sigmavals.e_SURat_DWk_9_20)]
+    
+    fuelcomponents = []
+    
+    c_index = 0
+    wdry_cdouble = ffi.new('double [20]')
+    sigma_cdouble= ffi.new('double [20]')
+    moisture_cdouble= ffi.new('double [20]')
+    dendry_cdouble= ffi.new('double [20]')
+    
+    
+    for (wdry, dendry, fuelmoisture, sigma) in fuelbed_def: #make a list of instances of the FuelComponent stuct for each fuel component
+        fuel_component = FuelComponent()
+        fuel_component.wdry = wdry
+        fuel_component.sigma = sigma
+        fuel_component.fmois = fuelmoisture
+        fuel_component.dendry = dendry
+        fuelcomponents.append(fuel_component)
         
-    sigma_cdouble= ffi.new('double *')
-    moisture_cdouble= ffi.new('double *')
-    sound_rot_cchar= ffi.new('const char *')
-    aiX_cint = ffi.new('int *')
+        wdry_cdouble[c_index] = wdry
+        sigma_cdouble[c_index] = sigma
+        moisture_cdouble[c_index] = fuelmoisture
+        dendry_cdouble[c_index] = dendry
+        sim_params.number = int(c_index)
+        c_index = c_index + 1
+
     
-    aiX_cint[0] = aiX
-    sound_rot_cchar[0] = sound_rot
-    moisture_cdouble = f_moist
-    sigma_cdouble[0] = f_sigma
+    c_fofem_lib.set_wdry(wdry_cdouble)    
+    c_fofem_lib.set_sigma(sigma_cdouble)
+    c_fofem_lib.set_fmois(moisture_cdouble)
+    c_fofem_lib.set_dendry(dendry_cdouble)
+    c_fofem_lib.set_number(c_index)
+        
+    c_fofem_lib.do_Sorter()
+    fb.Sorter(fuelcomponents)
+    c_fofem_lib.do_OverLaps()
+    alone = fb.OverLaps(fuelcomponents, fuel_pair, sim_params)
+    logging.debug(alone) 
     
-    #fuelcomponent[0].dendry = 
-    fuelcomponent[0].fmois = f_moist
-    fuelcomponent[0].sigma = f_sigma
-    
-    
-    c_fofem_lib.do_BRN_SetFuel(aiX_cint, sound_rot, 0, moisture_cdouble, sigma_cdouble) #(int *aiX, const char cr_SR[], float f_Load, float f_Moist, float f_Sigma)
-    '''
+    for i in alone:
+        assert alone[i]   ==  c_fofem_lib.get_alone()[i], f'alone compare failed on index {i:d}, python value: {alone[i]:f}, c value: {c_fofem_lib.get_alone()[i]:f}'
    
-     
+
+def test_sorter():
+    fuelbed_def = [
+        (513, 10, sigmavals.e_SURat_Lit),
+        (513, 20, sigmavals.e_SURat_DWk_3_6),
+        (224, 20, sigmavals.e_SURat_DWk_3_6), 
+        (513, 100, sigmavals.e_SURat_DW1), 
+        (513, 150, sigmavals.e_SURat_DW1),
+        (513, 14.4, sigmavals.e_SURat_DWk_9_20)]
     
+    fuelcomponents = []
+    
+    c_index = 0
+    sigma_cdouble= ffi.new('double [20]')
+    moisture_cdouble= ffi.new('double [20]')
+    dendry_cdouble= ffi.new('double [20]')
+    
+    for (dendry, fuelmoisture, sigma) in fuelbed_def: #make a list of instances of the FuelComponent stuct for each fuel component
+        fuel_component = FuelComponent()
+        fuel_component.sigma = sigma
+        fuel_component.fmois = fuelmoisture
+        fuel_component.dendry = dendry
+        fuelcomponents.append(fuel_component)
+        
+        sigma_cdouble[c_index] = sigma
+        moisture_cdouble[c_index] = fuelmoisture
+        dendry_cdouble[c_index] = dendry
+        c_index = c_index + 1
+        
+    for component in fuelcomponents:
+        logging.info(f'sigma: {component.sigma:f}')
+        
+    c_fofem_lib.set_sigma(sigma_cdouble)
+    c_fofem_lib.set_fmois(moisture_cdouble)
+    c_fofem_lib.set_dendry(dendry_cdouble)
+    c_fofem_lib.set_number(c_index)
+        
+    c_fofem_lib.do_Sorter()
+    fb.Sorter(fuelcomponents)
+    
+
+    
+    for (i, component) in enumerate(fuelcomponents):
+        assert component.sigma   ==  c_fofem_lib.get_sigma()[i], f'sigma compare failed on index {i:d}, python value: {component.sigma:f}, c value: {c_fofem_lib.get_sigma()[i]:f}'
+        assert component.fmois   ==  c_fofem_lib.get_fmois()[i], f'Fmois compare failed on index {i:d}, python value: {component.fmois:f}, c value: {c_fofem_lib.get_fmois()[i]:f}'
+        assert component.dendry   ==  c_fofem_lib.get_dendry()[i], f'dendry compare failed on index {i:d}, python value: {component.dendry:f}, c value: {c_fofem_lib.get_dendry()[i]:f}'  
     
 
 '''       

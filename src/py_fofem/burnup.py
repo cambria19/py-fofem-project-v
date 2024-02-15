@@ -878,44 +878,36 @@ def FireInt_DuffType(Rm, DuffType):
 #  double area[MAXNO];
 
 
-def OverLaps(fuel_component:FuelComponent, fuel_pair:FuelPair, sim_params:GlobalStatic):
+def OverLaps(fuel_components:list, fuel_pair:FuelPair, sim_params:GlobalStatic):
     
     elam = [0]                     # interaction matrix from OVLAPS
-    alone = [0]                    # noninteraction fraction list from OVLAPS
+    alone = [0]
     
-
-    pi = math.fabs(math.acos(-1.0))
-    frac = 0
-
     for j in range(1, sim_params.number + 1):
         alone[j - 1] = 0.0
         for k in range(1, j + 1):
             kj = loc(j, k)
-            fuel_pair.xmat[kj] = 0.0
-
-        for k in range(1, sim_params.number + 1):
-            elam[j - 1][k - 1] = 0.0
+            logging.debug(f'kj = {kj}')
+            fuel_pair.xmat[kj] = 0
+            for k in range(1, sim_params.number + 1):
+                elam[j - 1][k - 1] = 0
 
     for k in range(1, sim_params.number + 1):
         for l in range(1, k + 1):
-            ak = 3.25 * math.exp(-20.0 * (fuel_component[l-1].fmois ** 2))
-            siga = ak * fuel_component[k-1].sigma / pi
+            ak = 3.25 * math.exp(-20.0 * (fuel_components[l-1].fmois ** 2)) #ak is a dimensionless parameter that scales the platform area of a particle to its area of influence.
+            siga = ak * fuel_components[k-1].sigma / math.pi #scaled surface area to volume ratio
             kl = loc(k, l)
-            a = siga * fuel_component[l-1].wdry / fuel_component[l-1].dendry
-
+            a = siga * fuel_components[l-1].wdry / fuel_components[l-1].dendry #multiply sigma (A/V) by volume (mass/density) to get area
             if k == l:
-                bb = 1.0 - math.exp(-a)
-
+                bb = 1.0 - math.exp(-a) #area decreases exponentially
                 if bb < 1e-30:
                     bb = 1e-30
-
-                fuel_component[k-1].area = bb
+                fuel_components[k-1].area = bb #set area for index
             else:
                 bb = min(1.0, a)
+                fuel_pair.xmat[kl] = bb
 
-            fuel_pair.xmat[kl] = bb
-
-    if sim_params.number == 1:
+    if sim_params.number == 1: #for the first fuel component elam = xmat
         elam[0][0] = fuel_pair.xmat[1]
         alone[0] = 1.0 - elam[0][0]
         return
@@ -924,22 +916,20 @@ def OverLaps(fuel_component:FuelComponent, fuel_pair:FuelPair, sim_params:Global
         frac = 0.0
         for l in range(1, k + 1):
             kl = loc(k, l)
-            frac += fuel_pair.xmat[kl]
-
+            frac += fuel_pair.xmat[kl] 
         if frac > 1.0:
             for l in range(1, k + 1):
                 kl = loc(k, l)
                 elam[k - 1][l - 1] = fuel_pair.xmat[kl] / frac
-
             alone[k - 1] = 0.0
         else:
             for l in range(1, k + 1):
                 kl = loc(k, l)
                 elam[k - 1][l - 1] = fuel_pair.xmat[kl]
 
-            alone[k - 1] = 1.0 - frac
+        alone[k - 1] = 1.0 - frac
             
-    return elam, alone
+    return alone
 
 
 # Name: Sorter
@@ -953,71 +943,9 @@ def OverLaps(fuel_component:FuelComponent, fuel_pair:FuelPair, sim_params:Global
 # in:     maxno , number , sigma , fmois , dendry , key )
 
 
-def Sorter(fuel_component:FuelComponent, sim_params:GlobalStatic):
-    
-        
-    for j in range(sim_params.MAXNO): #do j = 1, maxno
-       fuel_component[j].key = j
-       
-#replacement sort: order on increasing size, moisture, density
-    for j in range(2, sim_params.number):  # do j = 2, number
-        s = 1.0 / fuel_component[j-1].sigma
-        fm = fuel_component[j-1].fmois
-        de = fuel_component[j-1].dendry
-        keep = fuel_component[j - 1].key
-
-        for i in range(0, (j - 2), (i-1)):  # do i = ( j - 1 ) , 1 , -1
-            earlyout=True
-            usi = 1.0 / fuel_component[i].sigma
-
-            if usi < s:
-                diam = True
-            else:
-                diam = False
-
-            if diam:
-                break  # go to 10
-
-            if usi == s:
-                tied = True
-            else:
-                tied = False
-
-            if tied:  # go to 5
-                if fuel_component[i].fmois < fm:
-                    mois = True
-                else:
-                    mois = False
-
-                if mois:
-                    break  # go to 10
-
-                if fuel_component[i].fmois == fm:
-                    tied = True
-                else:
-                    tied = False
-
-                if tied:
-                    if fuel_component[i].dendry <= de:
-                        dens = True
-                    else:
-                        dens = False
-
-                    if dens:
-                        break  # go to 10
-
-            fuel_component[i + 1].sigma  = fuel_component[i].sigma
-            fuel_component[i + 1].fmois  = fuel_component[i].fmois
-            fuel_component[i + 1].dendry = fuel_component[i].dendry
-            fuel_component[i + 1].key = fuel_component[i].key
-            earlyout= False
-          
-        if earlyout == False:
-            i = 0
-            fuel_component[i + 1].sigma  = 1.0 / s
-            fuel_component[i + 1].fmois  = fm
-            fuel_component[i + 1].dendry = de
-            fuel_component[i + 1].key = keep
+def Sorter(fuel_components:list):
+    fuel_components.sort(key = lambda component: (-component.sigma, component.fmois, component.dendry))
+ 
 
 
 # Name: Arrays

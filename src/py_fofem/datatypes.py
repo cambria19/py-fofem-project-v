@@ -159,7 +159,7 @@ class GlobalStatic:
         self.MAXNO = 20  # Max number of fuel loadings allowed
         self.l_MAX_TIMES = 3000                                         # maximum number iterations burnup does, default 3000  
         self.f_TIMESTEP = 15                                            # time step for integration of burning rates.                 
-        self.MAXKL = self.MAXNO * (self.MAXNO + 1) / 2 + self.MAXNO
+        self.MAXKL = round(self.MAXNO * (self.MAXNO + 1) / 2 + self.MAXNO)
         self.MXSTEP = 20                                                # max dimension of historical sequences
         self.number = 0                                                 # number of fuel componants
         self.ntimes = 0                                                 # number of iterations
@@ -169,11 +169,8 @@ class GlobalStatic:
         
         self.e_small = 1e-8                                             # lower fuel load limit
         self.e_big = 1e6
-        self.fimin = 0.1   
+        self.fimin = 0.1 
         
-        
-class FuelComponent: 
-    def __init__(self, fuel_load:float=0, fmois:float=0, sigma:float=0):
         self.htval = 18600.0                                            # low heat of combustion , J / kg
         self.Snd_dendry = 513.0                                         # ovendry mass density, kg/cum Sound
         self.Rot_dendry = 224.0                                         # ovendry mass density, kg/cum Rotten
@@ -187,8 +184,12 @@ class FuelComponent:
         self.ComEffSmo = 0.67                                           # combustion efficiency, smoldering
         self.tpig_adj = 273                                             # adjustment factor for tpig
         self.tchar_adj = 273                                            # adjustment factor for tchar
-        self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K
-        self.ak = 0.0                                                   # dimensionless parameter that scales the planform area of a particle to its area of influence
+        self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K  
+        
+        
+class FuelComponent: 
+    def __init__(self, fuel_load:float=0, fmois:float=0, sigma:float=0):
+        self.ak =     0.0                                               # dimensionless parameter that scales the planform area of a particle to its area of influence
         self.wdry =   0.0                                               # ovendry mass loading , kg / sq m
         self.ash =    0.0                                               # mineral content , fraction dry mass
         self.fmois =  0.0                                               # moisture content , fraction dry mass
@@ -201,16 +202,18 @@ class FuelComponent:
         self.fout =   0.0                                               # fraction of each component currently alight
         self.fint =   0.0                                               # correction to fi to compute local intensity that may be different due to k burning
         self.area =   0.0 
+        self.alone = []                                               # noninteraction fraction list from OVLAPS
         self.work =  0.0                                                # workspace array
         self.key =   0.0                                                # ordered index list      
         self.pairs = list()
 
 
 #data associated with a fuel pairing
+sim_params = GlobalStatic()
 class FuelPair():
     def __init__(self, sub_component:FuelComponent):
         self.sub_component = sub_component #smaller component which this pair links with
-        self.xmat = []
+        self.xmat = [0]*sim_params.MAXKL
         self.tdry =  []                                               # time of drying start of the larger of each fuel component pair
         self.tign =  []                                               # ignition time for the larger of each fuel component pair
         self.tout =  []                                               # burnout time of larger component of pairs
@@ -223,6 +226,7 @@ class FuelPair():
         self.acum =  []                                               # heat pulse area for historical rate averaging
         self.qdot =  []                                               # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
         
+        
          
     
     
@@ -231,14 +235,14 @@ class SigmaVals:
     # surface area to volume ratios for different woody fuel sizes and litter,
     # default values provided
     def __init__(self):
-        self.e_SURat_Lit = 8200.0
-        self.e_SURat_DW1 = 1480.0
-        self.e_SURat_DW10 = 394.0
-        self.e_SURat_DW100 = 105.0
-        self.e_SURat_DWk_3_6 = 39.4
-        self.e_SURat_DWk_6_9 = 21.9
+        self.e_SURat_Lit      = 8200
+        self.e_SURat_DW1      = 1480.0
+        self.e_SURat_DW10     = 394.0
+        self.e_SURat_DW100    = 105.0
+        self.e_SURat_DWk_3_6  = 39.4
+        self.e_SURat_DWk_6_9  = 21.9
         self.e_SURat_DWk_9_20 = 12.7
-        self.e_SURat_DWk_20 = 5.91
+        self.e_SURat_DWk_20   = 5.91
 
 
 class EmissionFactor:
@@ -389,6 +393,11 @@ class Consumption:
         self.d_SmoCon = 0  # smoldering total for timestep
         self.f_pcSmo = 0  # percent smoldering
         self.ad_Duf_ConTot = 0  # running total of duff availible for consumption
+        self.dr_Lst = 0
+        self.dr_Cur = 0
+        self.dr_Dif = 0
+        self.dr_Done = 0
+        self.dr_DD = 0
 
 class HSFBDCon:
     def __init__(self):
