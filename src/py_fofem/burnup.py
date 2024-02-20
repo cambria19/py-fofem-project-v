@@ -889,8 +889,7 @@ def get_area_of_influence(fuel_component:FuelComponent, interacting_component:Fu
 
 
 def OverLaps(all_fuels:list):
-    sim_params = GlobalStatic()
-
+    
     for fuel_component in all_fuels:
         area_ofinfluence_self = get_area_of_influence(fuel_component, fuel_component) #special case where the component is interacting with itself
         fuel_component.area = min(1.0 - math.exp(-area_ofinfluence_self), 1e-30) #area decreases exponentially
@@ -899,22 +898,13 @@ def OverLaps(all_fuels:list):
             area_ofinfluence = get_area_of_influence(fuel_component, interaction.interacting_component)
             interaction.xmat = min(1.0, area_ofinfluence) #store cross coupling factor
 
-    for fuel_component in all_fuels: #sum cross coupling factors for all interacting pairs of fuel components 
         frac = sum(interaction.xmat for interaction in fuel_component.interactions) #fraction of each loading influenced by interacting components
-        
         fuel_component.alone = max((1.0-frac), 0) #the fraction of each loading that is not influenced by interacting components
         
-        #if frac > 1.0:
-        #    for interaction in fuel_component.interaction:
-        #        elam[k - 1][l - 1] = interaction.xmat / frac
-        #    fuel_component.alone = 0.0
-        #else:
-        #    for interaction in fuel_component.interaction:
-        #        elam[k - 1][l - 1] = interaction.xmat
-        #    fuel_component.alone = 1.0 - frac
+        if frac > 1.0:
+            for interaction in fuel_component.interaction:
+                interaction.xmat = interaction.xmat / frac
             
-
-
 
 # Name: Sorter
 # Desc: Sorts fuel element list in order of increasing size (decreasing sigma)
@@ -961,8 +951,7 @@ def Sorter(fuel_components:list):
 
 
 def Arrays(all_fuels):
-    
-    sim_params = GlobalStatic()
+
     Sorter(all_fuels)  # call SORTER( maxno , number , sigma , fmois , dendry , key )
 
     #initialize fuel interactions for all fuels
