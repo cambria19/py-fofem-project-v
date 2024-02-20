@@ -2,7 +2,7 @@ import logging
 import math
 
 
-from .datatypes import HSFBDCon, FuelloadInput, GlobalStatic, ConOutput, FuelComponent, FuelPair, PointDynamic, SigmaVals, e_DuffType
+from .datatypes import HSFBDCon, FuelloadInput, GlobalStatic, ConOutput, FuelComponent, ComponentInteraction, PointDynamic, SigmaVals, e_DuffType
 from .duff import duff_manager
 from .es_calc import es_calc
 from .utils import loc, tpa_to_kisq
@@ -10,6 +10,9 @@ from .utils import loc, tpa_to_kisq
 
 # Run Burnup
 
+def set_fuelcomponent_inputs():
+    #set inputs similar to set_brnfuel
+    return
 
 # Name: BRN_Intensity
 # Desc: Calculate Intensity for Herb, Shrub, Foliage and Branch
@@ -73,7 +76,8 @@ def Duff_CPTS(con, d_Duf_CPT, d_timeSec):
 # Ret: Fire Intensity
 
 
-def FireIntensity(fuel_component:FuelComponent, fuel_pair:FuelPair):
+def FireIntensity(fuel_component:FuelComponent):
+    #TODO check how moisture is handled, latent heat?
     sim_params = GlobalStatic()
     fuel_component = FuelComponent()
 
@@ -306,7 +310,7 @@ def Get_Cons(d_old, d_new):
 #      unit surface area, and the quantity work( k )
 
 
-def start(dt, now, fuel_component:FuelComponent, fuel_pair:FuelPair, env_var:PointDynamic, sim_params:GlobalStatic):
+def start(dt, now, fuel_component:FuelComponent, env_var:PointDynamic, sim_params:GlobalStatic):
     rindef = 1.0e30
     gd_Fudge1 = 0
     gd_Fudge2 = 0
@@ -539,7 +543,7 @@ def start(dt, now, fuel_component:FuelComponent, fuel_pair:FuelPair, env_var:Poi
 #       hvap =          heat of vaporization of water , J / kg
 
 
-def Step(dt, tin, fid, ncalls, ad_Con, fuel_component:FuelComponent, fuel_pair:FuelPair, env_var:PointDynamic, sim_params:GlobalStatic):
+def Step(dt, tin, fid, ncalls, ad_Con, fuel_component:FuelComponent, env_var:PointDynamic, sim_params:GlobalStatic):
     nspan = 0
     now = ncalls
     tnow = tin
@@ -877,59 +881,39 @@ def FireInt_DuffType(Rm, DuffType):
 #  double beta[MAXKL] , elam[MAXNO][MAXNO] , alone[MAXNO];
 #  double area[MAXNO];
 
+def get_area_of_influence(fuel_component:FuelComponent, interacting_component:FuelComponent):
+    ak = 3.25 * math.exp(-20.0 * (interacting_component.fmois ** 2)) #ak is a dimensionless parameter that scales the platform area of a particle to its area of influence.
+    siga = ak * fuel_component.sigma / math.pi #scaled surface area to volume ratio
+    a = siga * interacting_component.wdry / interacting_component.dendry #multiply sigma (A/V) by volume (mass/density) to get area
+    return a
 
-def OverLaps(fuel_components:list, fuel_pair:FuelPair, sim_params:GlobalStatic):
-    
-    elam = [0]                     # interaction matrix from OVLAPS
-    alone = [0]
-    
-    for j in range(1, sim_params.number + 1):
-        alone[j - 1] = 0.0
-        for k in range(1, j + 1):
-            kj = loc(j, k)
-            logging.debug(f'kj = {kj}')
-            fuel_pair.xmat[kj] = 0
-            for k in range(1, sim_params.number + 1):
-                elam[j - 1][k - 1] = 0
 
-    for k in range(1, sim_params.number + 1):
-        for l in range(1, k + 1):
-            ak = 3.25 * math.exp(-20.0 * (fuel_components[l-1].fmois ** 2)) #ak is a dimensionless parameter that scales the platform area of a particle to its area of influence.
-            siga = ak * fuel_components[k-1].sigma / math.pi #scaled surface area to volume ratio
-            kl = loc(k, l)
-            a = siga * fuel_components[l-1].wdry / fuel_components[l-1].dendry #multiply sigma (A/V) by volume (mass/density) to get area
-            if k == l:
-                bb = 1.0 - math.exp(-a) #area decreases exponentially
-                if bb < 1e-30:
-                    bb = 1e-30
-                fuel_components[k-1].area = bb #set area for index
-            else:
-                bb = min(1.0, a)
-                fuel_pair.xmat[kl] = bb
+def OverLaps(all_fuels:list):
+    sim_params = GlobalStatic()
 
-    if sim_params.number == 1: #for the first fuel component elam = xmat
-        elam[0][0] = fuel_pair.xmat[1]
-        alone[0] = 1.0 - elam[0][0]
-        return
+    for fuel_component in all_fuels:
+        area_ofinfluence_self = get_area_of_influence(fuel_component, fuel_component) #special case where the component is interacting with itself
+        fuel_component.area = min(1.0 - math.exp(-area_ofinfluence_self), 1e-30) #area decreases exponentially
+        
+        for interaction in fuel_component.interactions:
+            area_ofinfluence = get_area_of_influence(fuel_component, interaction.interacting_component)
+            interaction.xmat = min(1.0, area_ofinfluence) #store cross coupling factor
 
-    for k in range(1, sim_params.number + 1):
-        frac = 0.0
-        for l in range(1, k + 1):
-            kl = loc(k, l)
-            frac += fuel_pair.xmat[kl] 
-        if frac > 1.0:
-            for l in range(1, k + 1):
-                kl = loc(k, l)
-                elam[k - 1][l - 1] = fuel_pair.xmat[kl] / frac
-            alone[k - 1] = 0.0
-        else:
-            for l in range(1, k + 1):
-                kl = loc(k, l)
-                elam[k - 1][l - 1] = fuel_pair.xmat[kl]
-
-        alone[k - 1] = 1.0 - frac
+    for fuel_component in all_fuels: #sum cross coupling factors for all interacting pairs of fuel components 
+        frac = sum(interaction.xmat for interaction in fuel_component.interactions) #fraction of each loading influenced by interacting components
+        
+        fuel_component.alone = max((1.0-frac), 0) #the fraction of each loading that is not influenced by interacting components
+        
+        #if frac > 1.0:
+        #    for interaction in fuel_component.interaction:
+        #        elam[k - 1][l - 1] = interaction.xmat / frac
+        #    fuel_component.alone = 0.0
+        #else:
+        #    for interaction in fuel_component.interaction:
+        #        elam[k - 1][l - 1] = interaction.xmat
+        #    fuel_component.alone = 1.0 - frac
             
-    return alone
+
 
 
 # Name: Sorter
@@ -976,69 +960,45 @@ def Sorter(fuel_components:list):
 #       wo              initial dry loading by interaction pairs
 
 
-def Arrays(fuel_component:FuelComponent, fuel_pair:FuelPair, sim_params:GlobalStatic):
+def Arrays(all_fuels):
+    
+    sim_params = GlobalStatic()
+    Sorter(all_fuels)  # call SORTER( maxno , number , sigma , fmois , dendry , key )
 
-    Sorter(fuel_component)  # call SORTER( maxno , number , sigma , fmois , dendry , key )
+    #initialize fuel interactions for all fuels
+    for i, fuel_component in enumerate(all_fuels):
+        for interaction_component in all_fuels[:i]: #iterate through list of all fuel components smaller than the current component (those are ones the current fuel component interacts with)
+            fuel_component.interactions.append(ComponentInteraction(interaction_component)) #populate componant interaction list for this FuelComponent with interactions
+        fuel_component.sort_interactions() #sort interactions by the size of the interacting component, smallest to largest
+        
+    OverLaps(all_fuels)  # call OVLAPS( wdry , sigma , dendry , ak , number , maxno , maxkl , xmat , elam , alone )
 
-    work = [0.0] * sim_params.number
-
-    for j in range(sim_params.number):
-        k = fuel_component[j].key
-        work[j] = wdry[k]
-
-    wdry = work[:]
-
-    for j in range(sim_params.number):
-        k = fuel_component[j].key
-        work[j] = ash[k]
-
-    ash = work[:]
-
-    for j in range(sim_params.number):
-        k = fuel_component[j].key
-        work[j] = htval[k]
-
-    htval = work[:]
-
-    for j in range(sim_params.number):
-        k = fuel_component[j].key
-        work[j] = cheat[k]
-
-    cheat = work[:]
-
-    for j in range(sim_params.number):
-        k = fuel_component[j].key
-        work[j] = condry[k]
-
-    condry = work[:]
-
-    for j in range(sim_params.number):
-        k = fuel_component[j].key
-        work[j] = tpig[k]
-
-    tpig = work[:]
-
-    for j in range(sim_params.number):
-        k = fuel_component[j].key
-        work[j] = tchar[k]
-
-    tchar = work[:]
-
-    elam, alone = OverLaps()  # call OVLAPS( wdry , sigma , dendry , ak , number , maxno , maxkl , xmat , elam , alone )
-
-    for k in range(1, sim_params.number + 1):  # do k=1, number
-        diak = 4.0 / fuel_component[k-1].sigma
-        wtk = wdry[k - 1]
-        kl = loc(k, 0)
-        fuel_pair.diam[kl - 1] = diak
-        fuel_pair.xmat[kl - 1] = alone[k - 1]
+    for fuel_component in all_fuels:  
+        componant_diam = 4.0 / fuel_component.sigma #diameter of fuel component
+        wtk = fuel_component.wdry #oven dry mass of fuel component
+        
+        #interacting with self
+        fuel_pair.xmat[kl - 1] = fuel_component.alone
         fuel_pair.WOO[kl - 1] = wtk * fuel_pair.xmat[kl - 1]
 
-        for j in range(1, k + 1):  # for j = 1, k
-            kj = loc(k, j)
-            fuel_pair.diam[kj - 1] = diak
-            fuel_pair.xmat[kj - 1] = elam[k - 1][j - 1]
-            fuel_pair.WOO[kj - 1] = wtk * fuel_pair.xmat[kj - 1]
+        for interaction in fuel_component.interactions:  #interacting with interaction components
+            interaction.diam = componant_diam
+            interaction.xmat = elam[k - 1][j - 1]
+            interaction.WOO  = wtk * interaction.xmat
+            
+            
+#for ( k = 1; k <= number; k++) {             /* do k = 1 , number */
+#      diak = 4.0 / sigma[k-1];
+#      wtk = wdry[k-1];
+#      kl = loc(k, 0);
+#      diam[kl] = diak;
+#      xmat[kl] = alone[k-1];
+#      WOO[kl] = wtk * xmat[kl];
+#      for ( j = 1; j <= k; j++) {               /* do j = 1 , k */
+#        kj = loc(k, j);
+#        diam[kj] = diak;
+#        xmat[kj] = elam[k-1][j-1];
+#        WOO[kj] = wtk * xmat[kj]; } }
 
 # Name: BRN_Run
 # Desc: Run burnup.
@@ -1063,16 +1023,12 @@ def Arrays(fuel_component:FuelComponent, fuel_pair:FuelPair, sim_params:GlobalSt
 #       2 - burnup can't ignite
 #       0 - Error, the message is in the object
 
+#all fuel is a list of all fuel components
 
-def brn_run(hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic, fuel_component:FuelComponent, sim_params:GlobalStatic):
 
-    all_fuel = list()
-    sim_params = GlobalStatic()
-    
-    for i in range(sim_params.MAXNO):
-        fuelcomponent = FuelComponent()
-        all_fuel.append(fuelcomponent)
-    
+def brn_run(hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic, all_fuel:FuelComponent, sim_params:GlobalStatic):
+
+    sim_params = GlobalStatic()  
     nruns = 0
 
     d_HerShr = con_out.f_HerCon + con_out.f_ShrCon  # total herb shrub load
@@ -1080,7 +1036,8 @@ def brn_run(hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, env_
     if sim_params.ntimes == 0 or sim_params.number == 0:
         print("sim_params.ntimes = 0 or sim_params.number = 0")
         ret = 0
-    Arrays()
+        
+    Arrays(all_fuel)
     now = 1
     d_Time = env_var.ti
 
@@ -1145,3 +1102,15 @@ def brn_run(hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, env_
 
     return
 
+all_components = []
+#moisture = current moisture - sum over layers below(moisture times distance times moisture cross-couple factor(component, other layer))
+def calc_moisture(component):
+    layer_moist = 0
+    layers_below = component.layers_below #list of layers in order by distance from component
+    for i, layer in enumerate(layers_below):
+        moistxdist = layer.subcomoponent.moisture * (i+1) * layer.factor
+        #moistxdist = all_components[layer.subcomponent].moisture * (i+1) * layer.factor
+        layers_moist = layer_moist + moistxdist
+    
+    component.moisture  = component.moisture - (layers_moist)
+    

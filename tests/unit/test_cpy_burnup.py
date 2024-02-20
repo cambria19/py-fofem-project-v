@@ -165,7 +165,6 @@ sigmavals = SigmaVals()
 
 def test_overlaps():
     sim_params = GlobalStatic()
-    fuel_pair = FuelPair(FuelComponent())
     fuelbed_def = [
         #(wdry, dendry, fmois, sigma,)
         (10.0, 513, 10, sigmavals.e_SURat_Lit),
@@ -175,7 +174,7 @@ def test_overlaps():
         (0, 513, 150, sigmavals.e_SURat_DW1),
         (100, 513, 14.4, sigmavals.e_SURat_DWk_9_20)]
     
-    fuelcomponents = []
+    all_fuels = []
     
     c_index = 0
     wdry_cdouble = ffi.new('double [20]')
@@ -190,13 +189,12 @@ def test_overlaps():
         fuel_component.sigma = sigma
         fuel_component.fmois = fuelmoisture
         fuel_component.dendry = dendry
-        fuelcomponents.append(fuel_component)
+        all_fuels.append(fuel_component)
         
         wdry_cdouble[c_index] = wdry
         sigma_cdouble[c_index] = sigma
         moisture_cdouble[c_index] = fuelmoisture
         dendry_cdouble[c_index] = dendry
-        sim_params.number = int(c_index)
         c_index = c_index + 1
 
     
@@ -207,13 +205,14 @@ def test_overlaps():
     c_fofem_lib.set_number(c_index)
         
     c_fofem_lib.do_Sorter()
-    fb.Sorter(fuelcomponents)
+    fb.Sorter(all_fuels)
     c_fofem_lib.do_OverLaps()
-    alone = fb.OverLaps(fuelcomponents, fuel_pair, sim_params)
+    alone = fb.OverLaps(all_fuels)
     logging.debug(alone) 
     
-    for i in alone:
-        assert alone[i]   ==  c_fofem_lib.get_alone()[i], f'alone compare failed on index {i:d}, python value: {alone[i]:f}, c value: {c_fofem_lib.get_alone()[i]:f}'
+    for (i, component) in enumerate(all_fuels):
+        assert component.alone   ==  c_fofem_lib.get_alone()[i], f'alone compare failed on index {i:d}, python value: {component.alone:f}, c value: {c_fofem_lib.get_alone()[i]:f}'
+        
    
 
 def test_sorter():
