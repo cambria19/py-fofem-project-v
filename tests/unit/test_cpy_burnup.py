@@ -194,9 +194,6 @@ def test_overlaps():
 
     for i, fuel_component in enumerate(all_fuels):
         for interaction_component in all_fuels[:i]: #iterate through list of all fuel components smaller than the current component (those are ones the current fuel component interacts with)
-            print("interaction", type(interaction_component))
-            print("component interaction", type(ComponentInteraction(interaction_component)))
-            
             fuel_component.interactions.append(ComponentInteraction(interaction_component)) #populate componant interaction list for this FuelComponent with interactions
         fuel_component.sort_interactions() #sort interactions by the size of the interacting component, smallest to largest
         
@@ -221,8 +218,8 @@ def test_overlaps():
     
     for (i, component) in enumerate(all_fuels):
         assert component.alone   ==  c_fofem_lib.get_alone()[i], f'alone compare failed on index {i:d}, python value: {component.alone:f}, c value: {c_fofem_lib.get_alone()[i]:f}'
-        for (j, interaction) in fuel_component.interactions:
-            assert interaction.xmat   ==  c_fofem_lib.get_xmat()[j], f'xmat compare failed on index {i:d}, python value: {interaction.xmat:f}, c value: {c_fofem_lib.get_xmat()[j]:f}'
+        for (j, interaction) in enumerate(fuel_component.interactions):
+            assert interaction.xmat == pytest.approx(c_fofem_lib.get_xmat()[j]), f'xmat compare failed on index {i:d}, python value: {interaction.xmat:f}, c value: {c_fofem_lib.get_xmat()[j]:f}'
             
         
         
