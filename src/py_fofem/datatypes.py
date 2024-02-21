@@ -92,16 +92,40 @@ class FuelloadInput: #PointStatic
         self.f_Lit = float(value)
 
     def set_f_DW1(self, value):
-        self.f_DW1 = float(value)
+        try:
+            if 0 <= float(value) <= 0.25:
+                self.f_DW1 = float(value)
+            else:
+                raise ValueError("f_DW1 must be between 0 and 0.25")
+        except ValueError as e:
+            logging.warning(f"Error setting f_DW1. Attempted value: {value}. {e}")
 
     def set_f_DW10(self, value):
-        self.f_DW10 = float(value)
-
+        try:
+            if 0.25 <= float(value) <= 1.0:
+                self.f_DW10 = float(value)
+            else:
+                raise ValueError("f_DW10 must be between 0.25 and 1")
+        except ValueError as e:
+            logging.warning(f"Error setting f_DW10. Attempted value: {value}. {e}")
+    
     def set_f_DW100(self, value):
-        self.f_DW100 = float(value)
+        try:
+            if 1 <= float(value) <= 3.0:
+                self.f_DW100 = float(value)
+            else:
+                raise ValueError("f_DW100 must be between 1 and 3")
+        except ValueError as e:
+            logging.warning(f"Error setting f_DW100. Attempted value: {value}. {e}")
     
     def set_f_LitMoi(self, value):
-        self.f_LitMoi = float(value)
+        try:
+            if 1.0 <= float(value) <= 100.0:
+                self.f_LitMoi = float(value)
+            else:
+                raise ValueError("f_LitMoi must be between 1 and 100")
+        except ValueError as e:
+            logging.warning(f"Error setting f_LitMoi. Attempted value: {value}. {e}")
 
     def set_f_Snd_DW6(self, value):
         self.f_Snd_DW6 = float(value)
@@ -134,10 +158,22 @@ class FuelloadInput: #PointStatic
         self.f_Shrub = float(value)
 
     def set_f_Duff(self, value):
-        self.f_Duff = float(value)
+        try:
+            if 0.446 <= float(value) <= 356.78:
+                self.f_Duff = float(value)
+            else:
+                raise ValueError("f_Duff must be between 0.446 and 356.78")
+        except ValueError as e:
+            logging.warning(f"Error setting f_Duff. Attempted value: {value}. {e}")
 
     def set_f_Depth(self, value):  # 0-999
-        self.f_Depth = float(value)
+        try:
+            if 0 <= float(value) <= 999:
+                self.f_Depth = float(value)
+            else:
+                raise ValueError("f_Duff must be between 0 and 999")
+        except ValueError as e:
+            logging.warning(f"Error setting f_Depth. Attempted value: {value}. {e}")
 
     # TODO solve issue with multiple regions
     def set_region(self, value):
@@ -349,6 +385,50 @@ class PointDynamic:
         self.dr = 0.0                                                   # max - min value of mixing parameter
         self.f_Pc_CroBrn = 0                                            # Percent of Crown that burns 0 -> 100 whole num
 
+    def set_duff_moisture(self, value):
+        try: 
+            if 10 <= float(value) <= 197.2:
+                self.duff_moisture = float(value)
+            else:
+                raise ValueError("duff_moisture must be between 10 and 197.2")
+        except ValueError as e:
+            logging.warning(f"Error setting duff_moisture. Attempted value: {value}. {e}")
+
+    def set_f_MoistDW10(self, value):
+        try: 
+            if 3 <= float(value) <= 298:
+                self.f_MoistDW10 = float(value)
+            else:
+                raise ValueError("f_MoistDW10 must be between 3 and 298")
+        except ValueError as e:
+            logging.warning(f"Error setting f_MoistDW10. Attempted value: {value}. {e}")
+
+    def set_f_MoistDW1000(self, value):
+        try: 
+            if 1 <= float(value) <= 300:
+                self.f_MoistDW1000 = float(value)
+            else:
+                raise ValueError("f_MoistDW1000 must be between 1 and 300")
+        except ValueError as e:
+            logging.warning(f"Error setting f_MoistDW1000. Attempted value: {value}. {e}")
+
+        def set_f_Pc_CroBrn(self, value):
+            try: 
+                if 0 <= float(value) <= 100:
+                    self.f_Pc_CroBrn = float(value)
+                else:
+                    raise ValueError("f_Pc_CroBrn must be between 0 and 100")
+            except ValueError as e:
+                logging.warning(f"Error setting f_Pc_CroBrn. Attempted value: {value}. {e}")
+
+        def set_dfm(self, value):
+            try: 
+                if 0 <= float(value) <= 1.96:
+                    self.dfm = float(value)
+                else:
+                    raise ValueError("dfm must be between 0 and 1.96")
+            except ValueError as e:
+                logging.warning(f"Error setting dfm. Attempted value: {value}. {e}")
 
 # data structure for intermidiary/per time step consumption data
 # the python version of the cpp ES structure

@@ -429,6 +429,8 @@ def call_duff_eq(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynam
         duff_eq20(hsfbdcon, flinput, env_var)
     elif hsfbdcon.i_DufPerEqu == 30:
         Equ_CP_Per(flinput, hsfbdcon)
+        Equ_CP_Red(flinput, hsfbdcon)
+        Equ_CP_MSE(hsfbdcon)
     elif hsfbdcon.i_DufPerEqu == 0:
         hsfbdcon.f_DufPer = 100
 
