@@ -202,9 +202,9 @@ class FuelComponent:
         self.fout =   0.0                                               # fraction of each component currently alight
         self.fint =   0.0                                               # correction to fi to compute local intensity that may be different due to k burning
         self.area =   0.0 
-        self.work =  0.0                                                # workspace array
-        self.key =   0.0                                                # ordered index list   
-        self.alone = 0   
+        self.work =   0.0                                                # workspace array
+        self.key =    0.0                                                # ordered index list   
+        self.alone =  0   
         self.interactions = list()                                      # list of fuel component interactions sorted by smallest to largest                                     
 
     #sort fuel interactions by the sigma of the interacting component from smallest to largest, also sort but moisture and density as secondary critera
@@ -229,7 +229,41 @@ class ComponentInteraction:
         self.qdot   = 0                                                # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
         
         
-         
+class FuelComponent: 
+    def __init__(self, fuel_load:float=0, fmois:float=0, sigma:float=0):
+        self.ak =     0.0                                               # dimensionless parameter that scales the planform area of a particle to its area of influence
+        self.wdry =   0.0                                               # ovendry mass loading , kg / sq m
+        self.ash =    0.0                                               # mineral content , fraction dry mass
+        self.fmois =  0.0                                               # moisture content , fraction dry mass
+        self.dendry = 0.0                                               # ovendry mass density , kg / cu m
+        self.sigma =  0.0                                               # surface to volume ratio , 1 / m                                            
+        self.alfa =   0.0                                               # dry thermal diffusivity of component , sq m / s
+        self.tpig =   0.0                                               # ignition temperature , K
+        self.tchar =  0.0                                               # char temperature , K
+        self.flit =   0.0                                               # fraction of each component currently alight
+        self.fout =   0.0                                               # fraction of each component currently alight
+        self.fint =   0.0                                               # correction to fi to compute local intensity that may be different due to k burning
+        self.area =   0.0 
+        self.work =   0.0                                                # workspace array
+        self.key =    0.0                                                # ordered index list   
+        self.alone =  0   
+                                  
+
+#data associated with a fuel pairing
+class ComponentInteraction:
+    def __init__(self, interacting_component:FuelComponent):
+        self.xmat   = np.zeros(MAXNO*(MOAXNO +1)/2)
+        self.tdry   = np.zeros(MAXNO*(MOAXNO +1)/2)                                                # time of drying start of the larger of each fuel component pair
+        self.tign   = np.zeros(MAXNO*(MOAXNO +1)/2)                                                # ignition time for the larger of each fuel component pair
+        self.tout   = np.zeros(MAXNO*(MOAXNO +1)/2)                                                # burnout time of larger component of pairs
+        self.WOO    = np.zeros(MAXNO*(MOAXNO +1)/2)                                                # initial dry loading by interaction pairs
+        self.wodot  = np.zeros(MAXNO*(MOAXNO +1)/2)                                                # dry loading loss rate for larger of pair
+        self.diam   = np.zeros(MAXNO*(MOAXNO +1)/2)                                                # initial diameter , m [ by interaction pairs ]
+        self.ddot   = np.zeros(MAXNO*(MOAXNO +1)/2)                                                # diameter reduction rate , larger of pair , m / s
+        self.qcum   = np.zeros(MAXNO*(MOAXNO +1)/2)                                                # cumulative heat input to larger of pair , J / sq m
+        self.tcum   = np.zeros(MAXNO*(MOAXNO +1)/2)                                                # cumulative temp integral for qcum ( drying )
+        self.acum   = np.zeros(MAXNO*(MOAXNO +1)/2)                                                # heat pulse area for historical rate averaging
+        self.qdot   = np.zeros(MAXNO*(MOAXNO +1)/2)                                                # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
     
     
                                             

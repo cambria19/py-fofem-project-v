@@ -881,29 +881,39 @@ def FireInt_DuffType(Rm, DuffType):
 #  double beta[MAXKL] , elam[MAXNO][MAXNO] , alone[MAXNO];
 #  double area[MAXNO];
 
-def get_area_of_influence(fuel_component:FuelComponent, interacting_component:FuelComponent):
-    ak = 3.25 * math.exp(-20.0 * (interacting_component.fmois ** 2)) #ak is a dimensionless parameter that scales the platform area of a particle to its area of influence.
+
+
+def get_area_of_influence(all_fuels, fuel_component:FuelComponent, component_index):
+    ak = 3.25 * math.exp(-20.0 * (all_fuels[component_index].fmois ** 2)) #ak is a dimensionless parameter that scales the platform area of a particle to its area of influence.
     siga = ak * fuel_component.sigma / math.pi #scaled surface area to volume ratio
-    a = siga * interacting_component.wdry / interacting_component.dendry #multiply sigma (A/V) by volume (mass/density) to get area
+    a = siga * all_fuels[component_index].wdry / all_fuels[component_index].dendry #multiply sigma (A/V) by volume (mass/density) to get area
     return a
 
-
-def OverLaps(all_fuels:list):
+def get_fuel_component_index(fuel_component_index:int):
+    return int(0.5 * fuel_component_index * (fuel_component_index+1)) 
+      
+def Overlaps(all_fuels:list):
+     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
+         component_index = get_fuel_component_index(i)
+                
+         for j, interacting_component in enumerate(all_fuels[:i]): #loop through interacting fuel components
+             interaction_index = component_index + j
+             area_ofinfluence = get_area_of_influence(all_fuels, fuel_component, interaction_index)
+             interacting_component.xmat[interaction_index] = min(1.0, area_ofinfluence) #store cross coupling factor
+          
+         if i == 0:
+             continue    
+         for j, interacting_component in enumerate(all_fuels[:i-1]):
+             area_ofinfluence_self = get_area_of_influence(all_fuels, fuel_component, interaction_index) #special case where the component is interacting with itself
+             fuel_component.area = min(1.0 - math.exp(-area_ofinfluence_self), 1e-30) #area decreases exponentially
+        
+         frac = sum(interacting_component.xmat[component_index, component_index + i + 1]) #fraction of each loading influenced by interacting components
+         fuel_component.alone = max((1.0-frac), 0) #the fraction of each loading that is not influenced by interacting components
+         
+         if frac > 1.0:
+             for j, interacting_component in enumerate(all_fuels[:i-1]):
+                 interacting_component.xmat[interaction_index] = interacting_component.xmat[interaction_index] / frac
     
-    for fuel_component in all_fuels:
-        area_ofinfluence_self = get_area_of_influence(fuel_component, fuel_component) #special case where the component is interacting with itself
-        fuel_component.area = min(1.0 - math.exp(-area_ofinfluence_self), 1e-30) #area decreases exponentially
-        
-        for interaction in fuel_component.interactions:
-            area_ofinfluence = get_area_of_influence(fuel_component, interaction.interacting_component)
-            interaction.xmat = min(1.0, area_ofinfluence) #store cross coupling factor
-
-        frac = sum(interaction.xmat for interaction in fuel_component.interactions) #fraction of each loading influenced by interacting components
-        fuel_component.alone = max((1.0-frac), 0) #the fraction of each loading that is not influenced by interacting components
-        
-        if frac > 1.0:
-            for interaction in fuel_component.interaction:
-                interaction.xmat = interaction.xmat / frac
             
 
 # Name: Sorter

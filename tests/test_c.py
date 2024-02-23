@@ -25,7 +25,6 @@ c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib
 sigmavals = SigmaVals()
 
 sim_params = GlobalStatic()
-fuel_pair = FuelPair(FuelComponent())
 fuelbed_def = [
     #(wdry, dendry, fmois, sigma,)
     (10.0, 513, 10, sigmavals.e_SURat_Lit),

@@ -194,7 +194,7 @@ def test_overlaps():
 
     for i, fuel_component in enumerate(all_fuels):
         for interaction_component in all_fuels[:i]: #iterate through list of all fuel components smaller than the current component (those are ones the current fuel component interacts with)
-            print("interaction", type(interaction_component))
+            
             print("component interaction", type(ComponentInteraction(interaction_component)))
             
             fuel_component.interactions.append(ComponentInteraction(interaction_component)) #populate componant interaction list for this FuelComponent with interactions
