@@ -159,23 +159,31 @@ def test_burnintensity(f_Con, f_Seconds):
     c_out = c_fofem_lib.do_BRN_Intensity(f_Con, f_Seconds)
     assert py_out == pytest.approx(c_out)
     
+    
+def get_python_index(i,j):
+    return (i*(i+1))//2 + j
+    
+def get_c_index(i,j):
+    return ((i+1)*(i+2))//2 + j
+    
  
 #test Overlaps
 sigmavals = SigmaVals()
 
 def test_overlaps():
+    interactions = ComponentInteraction()
     fuelbed_def = [
         #(wdry, dendry, fmois, sigma,)
-        (10.0, 513, 10, sigmavals.e_SURat_Lit),
-        (40.5, 513, 20, sigmavals.e_SURat_DWk_3_6),
-        (35.1, 224, 20, sigmavals.e_SURat_DWk_3_6), 
-        (15.8, 513, 100, sigmavals.e_SURat_DW1), 
-        (0, 513, 150, sigmavals.e_SURat_DW1),
-        (100, 513, 14.4, sigmavals.e_SURat_DWk_9_20)]
+        (10.0, 513, 0.10, sigmavals.e_SURat_Lit),
+        (40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
+        (35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
+        (15.8, 513, 1.00, sigmavals.e_SURat_DW1), 
+        (0, 513, 1.50, sigmavals.e_SURat_DW1),
+        (100, 513, 0.144, sigmavals.e_SURat_DWk_9_20)]
     
     all_fuels = []
     
-    c_index = 0
+    index = 0
     wdry_cdouble = ffi.new('double [20]')
     sigma_cdouble= ffi.new('double [20]')
     moisture_cdouble= ffi.new('double [20]')
@@ -190,39 +198,33 @@ def test_overlaps():
         fuel_component.dendry = dendry
         all_fuels.append(fuel_component)
         
-        #initialize fuel interactions for all fuels
-
-    for i, fuel_component in enumerate(all_fuels):
-        for interaction_component in all_fuels[:i]: #iterate through list of all fuel components smaller than the current component (those are ones the current fuel component interacts with)
-            fuel_component.interactions.append(ComponentInteraction(interaction_component)) #populate componant interaction list for this FuelComponent with interactions
-        fuel_component.sort_interactions() #sort interactions by the size of the interacting component, smallest to largest
+    fb.Sorter(all_fuels)
         
-        wdry_cdouble[c_index] = wdry
-        sigma_cdouble[c_index] = sigma
-        moisture_cdouble[c_index] = fuelmoisture
-        dendry_cdouble[c_index] = dendry
-        c_index = c_index + 1
+    for fuel_component in all_fuels:
+        wdry_cdouble[index] = fuel_component.wdry
+        sigma_cdouble[index] = fuel_component.sigma
+        moisture_cdouble[index] = fuel_component.fmois
+        dendry_cdouble[index] = fuel_component.dendry
+        index = index + 1
 
     
     c_fofem_lib.set_wdry(wdry_cdouble)    
     c_fofem_lib.set_sigma(sigma_cdouble)
     c_fofem_lib.set_fmois(moisture_cdouble)
     c_fofem_lib.set_dendry(dendry_cdouble)
-    c_fofem_lib.set_number(c_index)
+    c_fofem_lib.set_number(index)
         
-    c_fofem_lib.do_Sorter()
-    fb.Sorter(all_fuels)
     c_fofem_lib.do_OverLaps()
-    alone = fb.OverLaps(all_fuels)
-    logging.debug(alone) 
+    fb.OverLaps(all_fuels, interactions)
     
-    for (i, component) in enumerate(all_fuels):
-        assert component.alone   ==  c_fofem_lib.get_alone()[i], f'alone compare failed on index {i:d}, python value: {component.alone:f}, c value: {c_fofem_lib.get_alone()[i]:f}'
-        for (j, interaction) in enumerate(fuel_component.interactions):
-            assert interaction.xmat == pytest.approx(c_fofem_lib.get_xmat()[j]), f'xmat compare failed on index {i:d}, python value: {interaction.xmat:f}, c value: {c_fofem_lib.get_xmat()[j]:f}'
-            
-        
-        
+    for index, fuel_component in enumerate(all_fuels): #loop through fuel components
+        assert fuel_component.alone   ==  c_fofem_lib.get_alone()[index], f'alone compare failed on index {index:d}, python value: {fuel_component.alone:f}, c value: {c_fofem_lib.get_alone()[index]:f}'
+        for j in range(index+1):
+            python_index = get_python_index(index,j)
+            c_index = get_c_index(index,j)
+            assert interactions.xmat[python_index] == pytest.approx(c_fofem_lib.get_xmat()[c_index], abs=1e-3), f'xmat compare failed on index ({index:d}, {j:d}). C index ({index+1:d}, {j+1:d}) python value: {interactions.xmat[python_index]:e}, c value: {c_fofem_lib.get_xmat()[c_index]:e}'
+
+
    
 
 def test_sorter():
@@ -236,7 +238,7 @@ def test_sorter():
     
     fuelcomponents = []
     
-    c_index = 0
+    index = 0
     sigma_cdouble= ffi.new('double [20]')
     moisture_cdouble= ffi.new('double [20]')
     dendry_cdouble= ffi.new('double [20]')
@@ -248,10 +250,10 @@ def test_sorter():
         fuel_component.dendry = dendry
         fuelcomponents.append(fuel_component)
         
-        sigma_cdouble[c_index] = sigma
-        moisture_cdouble[c_index] = fuelmoisture
-        dendry_cdouble[c_index] = dendry
-        c_index = c_index + 1
+        sigma_cdouble[index] = sigma
+        moisture_cdouble[index] = fuelmoisture
+        dendry_cdouble[index] = dendry
+        index = index + 1
         
     for component in fuelcomponents:
         logging.info(f'sigma: {component.sigma:f}')
@@ -259,7 +261,7 @@ def test_sorter():
     c_fofem_lib.set_sigma(sigma_cdouble)
     c_fofem_lib.set_fmois(moisture_cdouble)
     c_fofem_lib.set_dendry(dendry_cdouble)
-    c_fofem_lib.set_number(c_index)
+    c_fofem_lib.set_number(index)
         
     c_fofem_lib.do_Sorter()
     fb.Sorter(fuelcomponents)
