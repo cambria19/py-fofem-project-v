@@ -218,25 +218,72 @@ def test_duffeq20(dfm, duff_depth, duff_load):
     c_out = fofem_lib.Equ_20_PerRed_Pocosin (cons_cstruct, duff_cstruct)
     assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
     
+    #test coastal plain (CP) reduction
+@pytest.mark.parametrize("duff_depth, lit", [
+    (0.3, 0.8),
+    (0.4,1.2)
+])
+
+def test_Equ_CP_Red(duff_depth, lit):
+    fl_input = FuelloadInput()
+    hsfbdcon = HSFBDCon()
     
+    cons_cstruct = ffi.new('d_CI *')
+    duff_cstruct = ffi.new('d_DUF *')
+
+    fl_input.f_DuffDepth = duff_depth
+    fl_input.f_Lit = lit
+
+    cons_cstruct.f_DufDep = duff_depth
+    cons_cstruct.f_Lit = lit
+
+    py_out = fd.Equ_CP_Red(fl_input, hsfbdcon)
+    c_out = fofem_lib.Equ_CP_Red (cons_cstruct, duff_cstruct)
+    assert hsfbdcon.f_DufRed == pytest.approx(duff_cstruct.f_Red)
+
+#test coastal plain (CP) percent reduction
+@pytest.mark.parametrize("duff_depth, lit, litmoi", [
+    (0.3, 0.8,0.75),
+    (0.4,1.2,0.60)
+])
+
+def test_Equ_CP_Per(duff_depth, lit, litmoi):
+    fl_input = FuelloadInput()
+    hsfbdcon = HSFBDCon()
+    
+    cons_cstruct = ffi.new('d_CI *')
+    duff_cstruct = ffi.new('d_DUF *')
+
+    fl_input.f_DuffDepth = duff_depth
+    fl_input.f_Lit = lit
+    fl_input.f_LitMoi = litmoi
+
+    cons_cstruct.f_DufDep = duff_depth
+    cons_cstruct.f_Lit = lit
+
+    py_out = fd.Equ_CP_Red(fl_input, hsfbdcon)
+    c_out = fofem_lib.Equ_CP_Per (cons_cstruct, duff_cstruct)
+    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
+
 #test duff manager
-@pytest.mark.parametrize("cg, region, fuelcat, duff_load, dfm, duff_depth", [
-    (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Piles, 40, 50, 3), #pile case
-    (e_Covergroup.ShrubGroupChaparral, e_Region.PacificWest, e_FuelCat.Natural, 40, 50, 4), #chapparal case
-    (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Natural, 0, 10, 0), #0 duff case,
-    (e_Covergroup.WhiPinHem, e_Region.PacificWest, e_FuelCat.Slash, 10, 10, 10), #slash
-    (e_Covergroup.RedJacPin, e_Region.NorthEast, e_FuelCat.Natural, 20, 15, 4), # northeast red jack pine
-    (e_Covergroup.BalBRWSpr, e_Region.NorthEast, e_FuelCat.Natural, 40, 50, 4), #northeast balsom, black, red, white spruce
-    (e_Covergroup.WhiPinHem, e_Region.NorthEast, e_FuelCat.Natural, 40, 197.2, 4), #northeast white pine hemlock
-    (e_Covergroup.Pocosin, e_Region.SouthEast, e_FuelCat.Natural, 80, 20, 20), #southeast pocosin
-    (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_FuelCat.Natural, 50, 190, 5), #southeast other
-    (e_Covergroup.Ponderosa, e_Region.PacificWest, e_FuelCat.Natural, 5, 20, 5), #pacific west, ponderosa, low dfm
-    (e_Covergroup.GrassGroup, e_Region.InteriorWest, e_FuelCat.Natural, 2, 197.2, 1), #interior west, grass, high dfm
-    (e_Covergroup.SageBrush, e_Region.PacificWest, e_FuelCat.Natural, 10, 20, 1), #pacificwest, sage, low dfm
-    (e_Covergroup.ShrubGroup, e_Region.InteriorWest, e_FuelCat.Natural, 20, 197.2, 1) #interior west, shrub, high dfm
+@pytest.mark.parametrize("cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit, lit_moi", [
+    (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Piles, 40, 50, 3, 1.2, 1.4), #pile case
+    (e_Covergroup.ShrubGroupChaparral, e_Region.PacificWest, e_FuelCat.Natural, 40, 50, 4, 2.2, 1.2), #chapparal case
+    (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Natural, 0, 10, 0, 1.2, 0.80), #0 duff case,
+    (e_Covergroup.WhiPinHem, e_Region.PacificWest, e_FuelCat.Slash, 10, 10, 10, 1.2, 2.1), #slash
+    (e_Covergroup.RedJacPin, e_Region.NorthEast, e_FuelCat.Natural, 20, 15, 4, 0.80, 1.1), # northeast red jack pine
+    (e_Covergroup.BalBRWSpr, e_Region.NorthEast, e_FuelCat.Natural, 40, 50, 4, 1.2, 0.90), #northeast balsom, black, red, white spruce
+    (e_Covergroup.WhiPinHem, e_Region.NorthEast, e_FuelCat.Natural, 40, 197.2, 4, 0.80, 1.2), #northeast white pine hemlock
+    (e_Covergroup.Pocosin, e_Region.SouthEast, e_FuelCat.Natural, 80, 20, 20, 1.1, 0.70), #southeast pocosin
+    (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_FuelCat.Natural, 50, 190, 5, 0.80, 1.2), #southeast other
+    (e_Covergroup.Ponderosa, e_Region.PacificWest, e_FuelCat.Natural, 5, 20, 5, .75, 1.0), #pacific west, ponderosa, low dfm
+    (e_Covergroup.GrassGroup, e_Region.InteriorWest, e_FuelCat.Natural, 2, 197.2, 1, 0.90, 1.1), #interior west, grass, high dfm
+    (e_Covergroup.SageBrush, e_Region.PacificWest, e_FuelCat.Natural, 10, 20, 1, 0.80, 1.2), #pacificwest, sage, low dfm
+    (e_Covergroup.ShrubGroup, e_Region.InteriorWest, e_FuelCat.Natural, 20, 197.2, 1, 1.1, 1.4), #interior west, shrub, high dfm
+    (e_Covergroup.CoastPlain, e_Region.SouthEast, e_FuelCat.Natural, 80, 20, 20, 1.2, 2.1) #southeast coastal plain
     ]) 
         
-def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth):
+def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit, lit_moi):
     env_var = PointDynamic()
     hsfbdcon = HSFBDCon()
     fl_input = FuelloadInput()
@@ -248,6 +295,8 @@ def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth):
     fl_input.fuelcat = fuelcat
     fl_input.f_Duff = duff_load
     fl_input.f_DuffDepth = duff_depth
+    fl_input.f_LitMoi = lit_moi
+    fl_input.f_Lit = test_lit
     env_var.duff_moisture = dfm
     
     cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
@@ -256,6 +305,8 @@ def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth):
     cons_cstruct.f_Duff = duff_load
     cons_cstruct.f_DufDep = duff_depth
     cons_cstruct.f_MoistDuff = dfm
+    cons_cstruct.f_Lit = test_lit
+    cons_cstruct.f_LitMoi = lit_moi
     cons_cstruct.cr_DufMoiMet = b'Entire'
     
     logging.debug("fuel cat original = " + str(fuelcat))

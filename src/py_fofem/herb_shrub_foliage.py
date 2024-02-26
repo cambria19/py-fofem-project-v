@@ -82,8 +82,31 @@ def HSF_Mngr(
     #Canopy
     Con.f_CanCon = Con.f_BraCon + Con.f_FolCon    
     Con.f_CanPos = Con.f_BraPos + Con.f_FolPos
-    Con.f_CanPre = Con.f_BraPre + Con.f_FolPer    
+    Con.f_CanPre = Con.f_BraPre + Con.f_FolPer  
 
+    # Coastal Plain Litter
+    #We only need to deal with litter here if the Coastal Plain Duff eq did    */
+    #the litter, else litter is done in burnup 
+    if hsfbdcon.i_LitEqu == 30:
+        _CalcCP_Lit(flinput, Con, hsfbdcon)
+
+#Name: _CalcCP_Lit
+# Desc: Calc the Coastal Plain Litter amounts into the CO (consumed
+#          output) struct.
+#        THIS functin is only used for the cover type Coastal Plain because
+#         litter consumed is calc'd along with the Duff and put in the
+#         d_DUF struct.
+#        NORMALLY litter is done in Burnup
+# * NOTE: See the fof_bcm.c BCM_Mngr() where we deal with this again
+        
+def _CalcCP_Lit(flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon):
+    if hsfbdcon.i_LitEqu != 30:
+        return
+    Con.i_LitEqu = hsfbdcon.i_LitEqu
+    Con.f_LitPre = flinput.f_Lit
+    Con.f_LitCon = (hsfbdcon.f_PerLit * flinput.f_Lit) / 100
+    Con.f_LitPos = Con.f_LitPre - Con.f_LitCon
+    Con.f_LitPer = hsfbdcon.f_PerLit
 
 # In[4]:
 
@@ -97,7 +120,7 @@ def HSF_Mngr(
 
 list_all_seasons = [e_Season.Spring, e_Season.Summer, e_Season.Winter, e_Season.Fall]
 list_all_regions = [e_Region.SouthEast,e_Region.InteriorWest, e_Region.PacificWest, e_Region.NorthEast]
-list_all_covertypes = [e_Covergroup.SageBrush, e_Covergroup.ShrubGroup, e_Covergroup.ShrubGroupChaparral, e_Covergroup.Pocosin, e_Covergroup.Ponderosa,   e_Covergroup.WhiPinHem,  e_Covergroup.RedJacPin,  e_Covergroup.BalBRWSpr,  e_Covergroup.PinFlaWoo,  e_Covergroup.GrassGroup]
+list_all_covertypes = [e_Covergroup.SageBrush, e_Covergroup.ShrubGroup, e_Covergroup.ShrubGroupChaparral, e_Covergroup.Pocosin, e_Covergroup.Ponderosa,   e_Covergroup.WhiPinHem,  e_Covergroup.RedJacPin,  e_Covergroup.BalBRWSpr,  e_Covergroup.PinFlaWoo,  e_Covergroup.GrassGroup, e_Covergroup.CoastPlain]
 
 shrub_case_array = [
     #(equ, season, region, covergroup),
@@ -192,7 +215,7 @@ def Shrub_Equ(flinput: FuelloadInput, hsfbdcon: HSFBDCon, env_var: PointDynamic)
 
 def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic, hsfbdcon: HSFBDCon):
     
-    f_W = max(duff_eq16(hsfbdcon, flinput, env_var), 0)
+    f_W = max(Equation_16(flinput, env_var), 0)
 
     f_WPRE = max(flinput.f_Lit + flinput.f_Duff + flinput.f_DW10 + flinput.f_DW1, 0)
 
@@ -202,7 +225,12 @@ def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic, hsfbdcon: HSFBDCon
         return min(max((((3.2484 + 0.4322 * f_WPRE + 0.6765 * f_ShrReg - 0.0276 * env_var.duff_moisture - 5.0796 / f_WPRE) - f_W) / f_ShrReg), 0),100)
     return 0
 
-
+def Equation_16(flinput: FuelloadInput, env_var: PointDynamic):
+    f_WPRE = flinput.f_Lit + flinput.f_Duff + flinput.f_DW10 + flinput.f_DW1
+    if f_WPRE == 0:
+        return 0
+    f_W = 3.4958 + (.3833 * f_WPRE) - (.0237 * env_var.duff_moisture) - (5.6075 / f_WPRE)
+    return f_W
 
 
 # In[44]:

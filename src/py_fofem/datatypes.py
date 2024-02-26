@@ -15,6 +15,7 @@ class e_Covergroup(Enum):
     BalBRWSpr = "BBS"
     PinFlaWoo = "PFL"
     GrassGroup = "GG"
+    CoastPlain = "CP"
     CGNone = ""
 
 
@@ -60,6 +61,8 @@ class FuelloadInput: #PointStatic
         self.f_DW10 = 0  # 10 Hr, 1/4 -> 1 inch
         self.f_DW100 = 0  # 100 Hr, 1 -> 3 inch
 
+        self.f_LitMoi = 0  # Lit Moist, only use for Cov Typ Grp CoastPln
+
         self.f_Snd_DW6 = 0  # Large Wood Sound 1000 Hr ,6,9 & 20+ size classes
         self.f_Snd_DW9 = 0
         self.f_Snd_DW20 = 0
@@ -97,6 +100,9 @@ class FuelloadInput: #PointStatic
 
     def set_f_DW100(self, value):
         self.f_DW100 = float(value)
+    
+    def set_f_LitMoi(self, value):
+        self.f_LitMoi = float(value)
 
     def set_f_Snd_DW6(self, value):
         self.f_Snd_DW6 = float(value)
@@ -415,6 +421,12 @@ class HSFBDCon:
         self.f_DufRed = 0  # How many inches of duff get removed
         self.f_DufPost = 0
         self.f_DufCon = 0
+        self.i_RedEqu = 0 
+        self.i_LitEqu = 0
+        self.f_PerLit = 0 #Percent Litter Consumed
+        self.f_MSEPer = 0
+        self.i_MSEEqu = 0
+
 
 # data structure for Emissions that gets updated every timestep
 # Emission are in g/sq m, Gram per Square meter

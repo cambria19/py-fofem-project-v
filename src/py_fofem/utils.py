@@ -414,6 +414,15 @@ Name _stristr
  Is the B string in the A string
 """
 
+#  Name: InchToMilMeter
+# Convert Inches to Millimeters
+def InchToMilMeter(f_Inch):  
+    return f_Inch * 2.54
+
+# Name: MilMeterToInch
+# Desc: Convert Millimeters to Inches
+def MilMeterToInch(f):  
+    return f * 0.0393700787
 
 def stristr(a, b):
     return a.lower().find(b.lower())

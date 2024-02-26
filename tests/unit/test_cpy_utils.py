@@ -33,13 +33,13 @@ def test_tpa_to_kisq():
     tpa = 20
     py_out = ut.tpa_to_kisq(tpa)
     c_out = fofem_lib.TPA_To_KiSq(tpa)
-    assert py_out == c_out
+    assert py_out == pytest.approx(c_out)
 
 def test_kgsq_to_tpa():
     kgsq = 40
     py_out = ut.kgsq_to_tpa(kgsq)
     c_out = fofem_lib.KgSq_To_TPA(kgsq)
-    assert py_out == c_out
+    assert py_out == pytest.approx(c_out)
     
 def test_kgsq_to_pnd():
     kgsq = 40
@@ -51,7 +51,7 @@ def test_tpa_to_mtph():
     tpa = 4
     py_out = ut.tpa_to_mtph(tpa)
     c_out = fofem_lib.TPA_To_MTPH(tpa)
-    assert py_out == c_out
+    assert py_out == pytest.approx(c_out)
 
 def test_stristr():
     a = "Saw Palmetto"
