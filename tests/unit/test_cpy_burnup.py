@@ -167,10 +167,10 @@ def get_c_index(i,j):
     return ((i+1)*(i+2))//2 + j
     
  
-#test Overlaps
+#test Arrays
 sigmavals = SigmaVals()
 
-def test_overlaps():
+def test_arrays():
     interactions = ComponentInteraction()
     fuelbed_def = [
         #(wdry, dendry, fmois, sigma,)
@@ -197,9 +197,7 @@ def test_overlaps():
         fuel_component.fmois = fuelmoisture
         fuel_component.dendry = dendry
         all_fuels.append(fuel_component)
-        
-    fb.Sorter(all_fuels)
-        
+                
     for fuel_component in all_fuels:
         wdry_cdouble[index] = fuel_component.wdry
         sigma_cdouble[index] = fuel_component.sigma
@@ -214,18 +212,20 @@ def test_overlaps():
     c_fofem_lib.set_dendry(dendry_cdouble)
     c_fofem_lib.set_number(index)
         
-    c_fofem_lib.do_OverLaps()
-    fb.OverLaps(all_fuels, interactions)
+    #c_fofem_lib.do_OverLaps()
+    #fb.OverLaps(all_fuels, interactions, interaction_baseindex)
+    c_fofem_lib.do_Arrays()
+    fb.Arrays(all_fuels, interactions)
     
-    for index, fuel_component in enumerate(all_fuels): #loop through fuel components
-        assert fuel_component.alone   ==  c_fofem_lib.get_alone()[index], f'alone compare failed on index {index:d}, python value: {fuel_component.alone:f}, c value: {c_fofem_lib.get_alone()[index]:f}'
-        for j in range(index+1):
-            python_index = get_python_index(index,j)
-            c_index = get_c_index(index,j)
-            assert interactions.xmat[python_index] == pytest.approx(c_fofem_lib.get_xmat()[c_index], abs=1e-3), f'xmat compare failed on index ({index:d}, {j:d}). C index ({index+1:d}, {j+1:d}) python value: {interactions.xmat[python_index]:e}, c value: {c_fofem_lib.get_xmat()[c_index]:e}'
+    index = 0
+    for i, fuel_component in enumerate(all_fuels): #loop through fuel components
+        for j in range(index+2):
+            if(index): # skip alone self-interaction which does not exist
+                assert interactions.xmat[index] == pytest.approx(c_fofem_lib.get_xmat()[index], abs=1e-3), f'xmat compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.xmat[index]:e}, c value: {c_fofem_lib.get_xmat()[index]:e}'
+                assert interactions.diam[index] == pytest.approx(c_fofem_lib.get_diam()[index], abs=1e-3), f'diam compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.diam[index]:e}, c value: {c_fofem_lib.get_diam()[index]:e}'
+                assert interactions.WOO[index] == pytest.approx(c_fofem_lib.get_WOO()[index], abs=1e-3), f'WOO compare failed on index ({i:d}, {j-1:d}). C index ({i+1:d}, {j:d}) python value: {interactions.WOO[index]:e}, c value: {c_fofem_lib.get_WOO()[index]:e}'
+            index = index + 1
 
-
-   
 
 def test_sorter():
     fuelbed_def = [

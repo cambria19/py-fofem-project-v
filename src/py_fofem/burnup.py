@@ -1,5 +1,6 @@
 import logging
 import math
+import numpy as np
 
 
 from .datatypes import HSFBDCon, FuelloadInput, GlobalStatic, ConOutput, FuelComponent, ComponentInteraction, PointDynamic, SigmaVals, e_DuffType
@@ -887,32 +888,48 @@ def get_area_of_influence(fuel_component:FuelComponent, interacting_component:Fu
     ak = 3.25 * math.exp(-20.0 * (interacting_component.fmois ** 2)) #ak is a dimensionless parameter that scales the platform area of a particle to its area of influence.
     siga = ak * fuel_component.sigma / math.pi #scaled surface area to volume ratio
     a = siga * interacting_component.wdry / interacting_component.dendry #multiply sigma (A/V) by volume (mass/density) to get area
+    #logging.debug(f"ak = {ak}")
+    #logging.debug(f"siga = {siga}")
+    #logging.debug(f"a = {a}")
     return a
 
-def get_interaction_baseindex(i:int): # i is 0-indexed
-    return int(0.5 * i * (i+1))
+#def get_interaction_baseindex(i:int): # i is 0-indexed
+#    return int(0.5 * (i+1) * (i+2))
 
 def OverLaps(all_fuels:list, interactions:ComponentInteraction):
+    interaction_index = 0 #start at the unused element of the matrix (see doc)
+    
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
-        interaction_baseindex = get_interaction_baseindex(i)
         
-        area_ofinfluence_self = get_area_of_influence(fuel_component, fuel_component)#special case where the component is interacting with itself 
-        fuel_component.area = max(1.0 - math.exp(-area_ofinfluence_self), 1e-30) #area decreases exponentially
-        interactions.xmat[interaction_baseindex + i] = fuel_component.area #store cross coupling factor
+        interaction_index = interaction_index + 1 #skip over the 'alone' index, we will fill in later
             
         for j, interacting_component in enumerate(all_fuels[:i]): #loop through interacting fuel components
-            interaction_index = interaction_baseindex + j
             area_ofinfluence = get_area_of_influence(fuel_component, interacting_component)
             interactions.xmat[interaction_index] = min(1.0, area_ofinfluence) #store cross coupling factor
+            interaction_index = interaction_index + 1
+            
+        #fill in 'self interaction' with self area
+        area_ofinfluence_self = get_area_of_influence(fuel_component, fuel_component)#special case where the component is interacting with itself 
+        fuel_component.area = max(1.0 - math.exp(-area_ofinfluence_self), 1e-30) #area decreases exponentially
+        interactions.xmat[interaction_index] = fuel_component.area #store cross coupling factor
+        interaction_index = interaction_index + 1
     
-        frac = sum(interactions.xmat[interaction_baseindex : interaction_baseindex + i + 1]) #fraction of each loading influenced by interacting components
-        fuel_component.alone = max((1.0-frac), 0) #the fraction of each loading that is not influenced by interacting components
-        
-        #if frac > 1.0:
-        #    for j, interacting_component in enumerate(all_fuels[:i-1]):
-        #        interaction_index = interaction_baseindex + j
-        #        interactions.xmat[interaction_index] = interactions.xmat[interaction_index] / frac
+    interaction_index = 0
+    for i, fuel_component in enumerate(all_fuels): #loop through fuel components
+        row_length = i + 2  #each 'row' contains i+2 elements (i+1 elements plus 'alone' element)
 
+        frac = sum(interactions.xmat[interaction_index + 1 : interaction_index + row_length]) #fraction of each loading influenced by interacting components
+        logging.debug(f"frac = {frac} at {interaction_index}")
+        #if row adds to more than one then normalize all non-alone indexes to 1 (if it is less than one it will be padded out with 'alone' below)
+        if frac > 1.0:
+            for j in range(1,row_length):
+                interactions.xmat[interaction_index + j] = interactions.xmat[interaction_index + j] / frac
+                
+            interactions.xmat[interaction_index] = 0 #alone index
+        else:
+            interactions.xmat[interaction_index] = 0 #1.0-frac #the fraction of each loading that is not influenced by interacting components
+                
+        interaction_index = interaction_index + row_length #increment by previous row length
 
 # Name: Sorter
 # Desc: Sorts fuel element list in order of increasing size (decreasing sigma)
@@ -958,44 +975,26 @@ def Sorter(fuel_components:list):
 #       wo              initial dry loading by interaction pairs
 
 
-def Arrays(all_fuels):
+def Arrays(all_fuels, interactions:ComponentInteraction):
+    
 
-    Sorter(all_fuels)  # call SORTER( maxno , number , sigma , fmois , dendry , key )
-
-    #initialize fuel interactions for all fuels
-    for i, fuel_component in enumerate(all_fuels):
-        for interaction_component in all_fuels[:i]: #iterate through list of all fuel components smaller than the current component (those are ones the current fuel component interacts with)
-            fuel_component.interactions.append(ComponentInteraction(interaction_component)) #populate componant interaction list for this FuelComponent with interactions
-        fuel_component.sort_interactions() #sort interactions by the size of the interacting component, smallest to largest
+    Sorter(all_fuels)  # call SORTER( maxno , number , sigma , fmois , dendry , key 
         
-    OverLaps(all_fuels)  # call OVLAPS( wdry , sigma , dendry , ak , number , maxno , maxkl , xmat , elam , alone )
-
-    for fuel_component in all_fuels:  
+    OverLaps(all_fuels, interactions)  # call OVLAPS( wdry , sigma , dendry , ak , number , maxno , maxkl , xmat , elam , alone )
+        
+    interaction_index = 0
+    
+    for i, fuel_component in enumerate(all_fuels): #loop through fuel components
+        row_length = i + 2  #each 'row' contains i+2 elements (i+1 elements plus 'alone' element)
+        
         componant_diam = 4.0 / fuel_component.sigma #diameter of fuel component
-        wtk = fuel_component.wdry #oven dry mass of fuel component
-        
-        #interacting with self
-        fuel_pair.xmat[kl - 1] = fuel_component.alone
-        fuel_pair.WOO[kl - 1] = wtk * fuel_pair.xmat[kl - 1]
+            
+        for j in range(row_length): #loop through interacting fuel components
+            interactions.diam[interaction_index] = componant_diam
+            interaction_index = interaction_index + 1
+            interactions.WOO[interaction_index]  = fuel_component.wdry * interactions.xmat[interaction_index]
 
-        for interaction in fuel_component.interactions:  #interacting with interaction components
-            interaction.diam = componant_diam
-            interaction.xmat = elam[k - 1][j - 1]
-            interaction.WOO  = wtk * interaction.xmat
             
-            
-#for ( k = 1; k <= number; k++) {             /* do k = 1 , number */
-#      diak = 4.0 / sigma[k-1];
-#      wtk = wdry[k-1];
-#      kl = loc(k, 0);
-#      diam[kl] = diak;
-#      xmat[kl] = alone[k-1];
-#      WOO[kl] = wtk * xmat[kl];
-#      for ( j = 1; j <= k; j++) {               /* do j = 1 , k */
-#        kj = loc(k, j);
-#        diam[kj] = diak;
-#        xmat[kj] = elam[k-1][j-1];
-#        WOO[kj] = wtk * xmat[kj]; } }
 
 # Name: BRN_Run
 # Desc: Run burnup.

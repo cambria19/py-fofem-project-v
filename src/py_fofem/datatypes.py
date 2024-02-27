@@ -217,19 +217,19 @@ sim_params = GlobalStatic()
 #data associated with a fuel pairing
 class ComponentInteraction:
     def __init__(self):
-        self.xmat   = [None]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)
-        self.tdry   = [None]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # time of drying start of the larger of each fuel component pair
-        self.tign   = [None]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # ignition time for the larger of each fuel component pair
-        self.tout   = [None]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # burnout time of larger component of pairs
-        self.WOO    = [None]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # initial dry loading by interaction pairs
-        self.wodot  = [None]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # dry loading loss rate for larger of pair
-        self.diam   = [None]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # initial diameter , m [ by interaction pairs ]
-        self.ddot   = [None]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # diameter reduction rate , larger of pair , m / s
-        self.qcum   = [None]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # cumulative heat input to larger of pair , J / sq m
-        self.tcum   = [None]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # cumulative temp integral for qcum ( drying )
-        self.acum   = [None]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # heat pulse area for historical rate averaging
-        self.qdot   = [None]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
-    
+        self.xmat   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)
+        self.tdry   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # time of drying start of the larger of each fuel component pair
+        self.tign   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # ignition time for the larger of each fuel component pair
+        self.tout   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # burnout time of larger component of pairs
+        self.WOO    = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # initial dry loading by interaction pairs
+        self.wodot  = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # dry loading loss rate for larger of pair
+        self.diam   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # initial diameter , m [ by interaction pairs ]
+        self.ddot   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # diameter reduction rate , larger of pair , m / s
+        self.qcum   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # cumulative heat input to larger of pair , J / sq m
+        self.tcum   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # cumulative temp integral for qcum ( drying )
+        self.acum   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # heat pulse area for historical rate averaging
+        self.qdot   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
+
     
                                             
 class SigmaVals:
