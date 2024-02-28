@@ -1,3 +1,4 @@
+'''
 from cffi import FFI
 import logging
 logging.basicConfig(level=logging.DEBUG)
@@ -70,7 +71,7 @@ c_fofem_lib.do_OverLaps()
 
 
 
-'''
+
 sigma_vals = SigmaVals()
 fic_cases = [#(d_SURat, d_dendry, term, test, wnoduff, cr_FS),
              #(-1                         , 0,                           0, 0, 0, ""),

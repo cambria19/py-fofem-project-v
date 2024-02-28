@@ -96,7 +96,6 @@ def FireIntensity(fuel_component:FuelComponent):
 
     sum = noduffsum = wnoduffsum = 0
 
-    # TODO: index more python style
     for k in range(1, sim_params.number + 1):
         wdotk = wnoduff = 0.0
 
@@ -927,7 +926,7 @@ def OverLaps(all_fuels:list, interactions:ComponentInteraction):
                 
             interactions.xmat[interaction_index] = 0 #alone index
         else:
-            interactions.xmat[interaction_index] = 0 #1.0-frac #the fraction of each loading that is not influenced by interacting components
+            interactions.xmat[interaction_index] = 1.0-frac #the fraction of each loading that is not influenced by interacting components
                 
         interaction_index = interaction_index + row_length #increment by previous row length
 
@@ -1098,15 +1097,4 @@ def brn_run(hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, env_
 
     return
 
-all_components = []
-#moisture = current moisture - sum over layers below(moisture times distance times moisture cross-couple factor(component, other layer))
-def calc_moisture(component):
-    layer_moist = 0
-    layers_below = component.layers_below #list of layers in order by distance from component
-    for i, layer in enumerate(layers_below):
-        moistxdist = layer.subcomoponent.moisture * (i+1) * layer.factor
-        #moistxdist = all_components[layer.subcomponent].moisture * (i+1) * layer.factor
-        layers_moist = layer_moist + moistxdist
-    
-    component.moisture  = component.moisture - (layers_moist)
     
