@@ -171,7 +171,7 @@ class GlobalStatic:
         self.number = 0                                                 # number of fuel componants
         self.ntimes = 0                                                 # number of iterations
         self.dt = 0.0                                                   # change in time
-        self.tpdry = 253.0                                              # temperature ( all components ) start drying ( K )
+        self.tpdry = 353.0                                              # temperature ( all components ) start drying ( K )
         self.gf_CriInt = 15                                             # fire intensity that decides smoldering vs flaming
         
         self.e_small = 1e-8                                             # lower fuel load limit
@@ -195,32 +195,31 @@ class GlobalStatic:
         
         
 class FuelComponent: 
-    def __init__(self, fuel_load:float=0, fmois:float=0, sigma:float=0):
+    def __init__(self):
         self.ak =     0.0                                               # dimensionless parameter that scales the planform area of a particle to its area of influence
         self.wdry =   0.0                                               # ovendry mass loading , kg / sq m
-        self.ash =    0.0                                               # mineral content , fraction dry mass
         self.fmois =  0.0                                               # moisture content , fraction dry mass
         self.dendry = 0.0                                               # ovendry mass density , kg / cu m
         self.sigma =  0.0                                               # surface to volume ratio , 1 / m                                            
         self.alfa =   0.0                                               # dry thermal diffusivity of component , sq m / s
         self.tpig =   0.0                                               # ignition temperature , K
-        self.tchar =  0.0                                               # char temperature , K
         self.flit =   0.0                                               # fraction of each component currently alight
         self.fout =   0.0                                               # fraction of each component currently alight
         self.fint =   0.0                                               # correction to fi to compute local intensity that may be different due to k burning
-        self.area =   0.0 
-        self.work =   0.0                                                # workspace array
-        self.key =    0.0                                                # ordered index list   
-        self.alone =  0   
+        self.area =   0.0                                               # surface area of larger component
+        self.work =   0.0                                               # workspace array
+        self.htval =  0.0                                               # heat of combustion J/kg
+        self.condry = 0.133                                             # thermal conductivity W / m  K , ovendry 
+          
                                   
 sim_params = GlobalStatic()
 #data associated with a fuel pairing
 class ComponentInteraction:
     def __init__(self):
         self.xmat   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)
-        self.tdry   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # time of drying start of the larger of each fuel component pair
+        self.tdry   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # time of drying start of the larger of each fuel component pair
         self.tign   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # ignition time for the larger of each fuel component pair
-        self.tout   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # burnout time of larger component of pairs
+        self.tout   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # burnout time of larger component of pairs
         self.WOO    = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # initial dry loading by interaction pairs
         self.wodot  = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # dry loading loss rate for larger of pair
         self.diam   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # initial diameter , m [ by interaction pairs ]
@@ -337,15 +336,15 @@ class PointDynamic:
         self.f_MoistDW100 = 0                                           # moisture of 100h down woody fuel
         self.f_MoistDW10 = 0                                            # mositure of 10h down woody fuel
         self.f_MoistDW1 = 0                                             # moisture of 1h down woody fuel
-        self.fi = 0.0                                                   # fire intensity
+        self.fi = 50                                                    # fire intensity
         self.ti = 0.0                                                   # time of ignition
         self.u = 0.0                                                    # mean horizontal windspeed
         self.d = 0.0                                                    # fuelbed depth
         self.tamb = 0.0                                                 # ambient temperature
         self.wdf = 0.0                                                  # Duff Dry Weight kilograms per cubic meter
         self.dfm = 0.0                                                  # Duff Moisture - decial percent, 0 -> 1.96 
-        self.r0 = 0.0                                                   # minimum value of mixing parameter
-        self.dr = 0.0                                                   # max - min value of mixing parameter
+        self.r0 = 1.83                                                  # minimum value of mixing parameter
+        self.dr = 0.40                                                  # max - min value of mixing parameter
         self.f_Pc_CroBrn = 0                                            # Percent of Crown that burns 0 -> 100 whole num
 
 
