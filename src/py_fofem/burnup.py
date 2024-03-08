@@ -197,8 +197,9 @@ def TIgnite(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar, sim_params:GlobalSta
                 xlo = xav
             if fav > 0.0:
                 xhi = xav
-            if count == 9999:
-                logging.warning("TIgnite loop forced stop at 10 000 iterations, not on its own")
+        elif xlo == 1 and xhi == 1:
+            logging.warning("TIgnite loop forced stop, not on its own")
+            break
         else:
             break
 
@@ -318,7 +319,7 @@ def empirical_burn_rate_factor(fuel_component:FuelComponent):
         heatk = fuel_component.dendry / 446.0       # effect of componant mass density (empirical)
         return heatk * 2.01e06 * (1.0 + delm)       # empirical burn rate factor J/cu m -K
     
-def calc_dw_burning_rates(dt, rindef, all_fuels:list, interactions:ComponentInteraction):
+def calc_dw_burning_rates(dt, tf, rindef, all_fuels:list, interactions:ComponentInteraction, env_var:PointDynamic):
     #Go through all component pairs and establish burning rates
     #for all componants that are ignited, extrapolate to end time dt
     interaction_index = 0
@@ -354,12 +355,6 @@ def calc_dw_burning_rates(dt, rindef, all_fuels:list, interactions:ComponentInte
                 df = 0.0
                 if dnext <= 0.0: #no fuel left
                     df = interactions.xmat[interaction_index] #consolidated interaction matrix
-                #    if kl == 0:
-                #        gd_Fudge1 = interactions.wodot[interaction_index]
-                #    else:
-                #        gd_Fudge2 = interactions.wodot[interaction_index]
-                #    interactions.wodot[interaction_index] = 0.0
-                #    interactions.ddot[interaction_index] = 0.0
 
                 fuel_component.flit -= df #update fraction of each component currently alight
                 fuel_component.fout += df #update fraction of each component currently gone out
@@ -434,7 +429,7 @@ def start(all_fuels, dt, fuel_component:FuelComponent, interactions:ComponentInt
                 interactions.tign[interaction_index] -= trt
             interaction_index = interaction_index + 1
                 
-    ad_Con = calc_dw_burning_rates(dt, rindef, all_fuels, interactions)
+    ad_Con = calc_dw_burning_rates(dt, tf, rindef, all_fuels, interactions, env_var)
 
     ncalls = 0
     return 0
