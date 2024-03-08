@@ -1,5 +1,6 @@
 # %%
-from .datatypes import ConOutput
+from .datatypes import ConOutput, FuelloadInput
+import numpy as np
 
 # %%
 # Name: Brn_SFI.cpp        Soil Fire Intensity
@@ -18,15 +19,15 @@ e_MaxLoa15 = e_MaxLoa60 / 4.0
 # so we only store the fire intensity for wood liter herb shrub
 eC_SFI = 6000  # Soil Heating fire intensity array
 
-# Create empty arrays
-fr_SFI = [0.0] * (eC_SFI + 1)
-fr_SFIhs = [0.0] * (eC_SFI + 1)
 
 # %%
-def HSBI_Next(Con: ConOutput, gf_Box):
-    f_Con = Con.f_BraCon + Con.f_HerCon + Con.f_ShrCon + Con.f_FolCon
+def HSBI_Next(f_LWfi, af_Con, af_FI):
+    fr_SFI = np.zeros(shape = (0, eC_SFI + 1))
+    fr_SFIhs = np.zeros(shape = (0, eC_SFI + 1))
 
-    def Put():
+    #fix f_Con
+    # Conditionally execute Put()
+    if gf_Box <= 0:
         fr_SFIhs[iX_SFI] = f_FI  # Herb Shrub fire intensity
         # TODO: what is f_LWfi? should be an input?
         fr_SFI[iX_SFI] = f_LWfi  # Litter wood fire intensity
@@ -38,19 +39,15 @@ def HSBI_Next(Con: ConOutput, gf_Box):
         af_Con[0] = f_Con
         af_FI[0] = f_FI
         return 1
-
-    # Conditionally execute Put()
-    if gf_Box <= 0:
-        Put()
-        return  # Exit the function after Put() is executed
     elif gf_Box < e_MaxLoa15:
         f_Con = gf_Box
+        gf_Box = 0
     else:
         f_Con = e_MaxLoa15
         gf_Box = gf_Box - f_Con
 
     f_FI = xBRN_Intensity(f_Con, 15.0)
-    return 1
+
 
 
 # %%
@@ -64,76 +61,71 @@ def HSBI_Next(Con: ConOutput, gf_Box):
 # used consuming in minutes, 2,3...
 # Note-1: We can consume entire herb/shrub in the first minute
 # so divy it accordingly
-# In: f_HS...Total Herb Shrub load
+# In: f_HS...Total Herb Shrub load... comes from d_HerShr in BrnRun() in Burnup
 # f_LWfi..Litter Wood fire intensity,
 # Out: af_Con...amount of Herb Shrub consumed
 # af_FI....fire intenstiy from Herb Shrub
-def HSBI_FirstMinute(Con: ConOutput, f_LWfi):
-    fr_SFI = [-1.0] * (eC_SFI + 1)
-    fr_SFIhs = [1.0] * (eC_SFI + 1)
-
-    for i in range(eC_SFI + 1):  # Init fire intensity arrays
-        fr_SFI[i] = -1.0
-        fr_SFIhs[i] = 1.0
+def HSBI_FirstMinute(f_HS, f_LWfi, af_Con, af_FI):
+    fr_SFI = np.zeros(shape = (0, eC_SFI + 1))
+    fr_SFIhs = np.zeros(shape = (0, eC_SFI + 1))
 
     x = e_MaxLoa60 / 2.0
 
-    f_HerShr = Con.f_HerCon + Con.f_ShrCon  # Total herb and shrub consumed
-
-    def FirInt():
-        # Total Herb and Shrub Load
-        fr_SFIhs[0] = xBRN_Intensity(A, 15.0)
-        fr_SFIhs[1] = xBRN_Intensity(B, 15.0)
-        fr_SFIhs[2] = xBRN_Intensity(C, 15.0)
-        fr_SFIhs[3] = xBRN_Intensity(D, 15.0)
+    if f_HS < x :
+        # Define multiplying factors
+        multiplying_factors = {
+            'A': 0.10, 
+            'B': 0.20, 
+            'C': 0.30,
+            'D': 0.40,
+            }
+        f_TotCon = 0
+        for i, element in enumerate(multiplying_factors):
+            f_TotCon += f_HS * multiplying_factors[element]
+            fr_SFIhs[i] = xBRN_Intensity(f_HS * multiplying_factors[element], 15.0) 
+        
         iX_SFI = 4
 
-        f_TotCon = A + B + C + D
+        gf_Box = f_HS - f_TotCon
 
-        gf_Box = f_HerShr - f_TotCon
         if gf_Box < 0:
             gf_Box = 0
+
         # Fire intensity for entire load for 1 minute
         fi = xBRN_Intensity(f_TotCon, 60.0)
 
         af_Con[0] = f_TotCon
         af_FI[0] = fi
 
-    if f_HerShr < x:
-        D = f_HerShr * 0.40
-        C = f_HerShr * 0.30
-        B = f_HerShr * 0.20
-        A = f_HerShr * 0.10
-        FirInt()
     else:
         f = e_MaxLoa15
-        D = f * 1.0
-        C = f * 0.54
-        B = f * 0.34
-        g = D + C + B
-        A = x - g
+        multiplying_factors = {
+            'B': 0.34, 
+            'C': 0.54,
+            'D': 1.0,
+            }
+        g = 0
+        for i, element in enumerate(multiplying_factors):
+            g += f * multiplying_factors[element]
+            A = x - g
 
-        # Store the Litter Wood fire intensity           */
-        # fire intenstiy = 1 watt = 1 joule per second   */
-        # Ramp up intensity for first minute,            */
-        # take to total jouls, divide into 1/4 minutes  */
-        f = f_LWfi * 60.0
-        a = f * 0.10
-        b = f * 0.20
-        c = f * 0.30
-        d = f * 0.40
-
-        fr_SFI[0] = a / 15.0
-        fr_SFI[1] = b / 15.0
-        fr_SFI[2] = c / 15.0
-        fr_SFI[3] = d / 15.0
-
-    return 1
+    # Store the Litter Wood fire intensity           */
+    # fire intenstiy = 1 watt = 1 joule per second   */
+    # Ramp up intensity for first minute,            */
+    # take to total jouls, divide into 1/4 minutes  */
+    f = f_LWfi * 60.0
+    lwfi_multiplying_factors = {
+        'a': 0.10, 
+        'b': 0.20, 
+        'c': 0.30,
+        'd': 0.40,
+        }
+    for i, element in enumerate(lwfi_multiplying_factors):
+        fr_SFI[i] = ((f * lwfi_multiplying_factors[element]) / 15.0)
 
 
 # %%
-def xBRN_Intensity(Con: ConOutput, f_Seconds):
-    f_Con = Con.f_BraCon + Con.f_HerCon + Con.f_ShrCon + Con.f_FolCon
+def xBRN_Intensity(f_Con, f_Seconds):
     a = 8000
     b = 2000
     c = 43560
