@@ -134,3 +134,28 @@ def xBRN_Intensity(f_Con, f_Seconds):
     f = a * b / c / d * e
     f = f * f_Con
     return f
+
+#Name: HSB_Get **Will need to add to burnup! just waiting to avoid conflicts
+#Calc the amount of Herb/shrub/branch consumed per timestep
+#Assuming all herb/shrub is consumed in first 60 secs
+#The amount consumed is calculated based on a linear decay function
+#Getting consumed amounts from previous herb/shrub calcs in HSF
+#in: f_Seconds
+#Con: The sum of consumed output for herb and shrub (from previous FOFEM calcs), later denoted "HerShr"
+def HSB_Get(Con: ConOutput, f_Seconds):
+    HerShr = Con.f_ShrCon + Con.f_HerCon #sum of consumed amounts for herb and shrub
+    def calc_HS_consumed(HerShr, f_Seconds):
+        if f_Seconds >= 60.0:
+            return HerShr #full consumed amount since Herb/Shrub is depleted after 60 seconds
+        else:
+            HSremain = HerShr * (1 - f_Seconds / 60.0) #remaining amount that has yet to be consumed
+            return HerShr - HSremain #total amount that has been consumed
+    calc_HS_consumed(HerShr, f_Seconds)
+
+        
+      
+  
+
+
+
+

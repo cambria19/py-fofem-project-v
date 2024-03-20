@@ -1,5 +1,7 @@
 import logging
+import geopandas as gpd
 from enum import Enum
+from shapely.geometry import Point
 
 # data structure for consumption inputs:
 class e_Covergroup(Enum):
@@ -30,10 +32,10 @@ class e_Season(Enum):
 class e_Region(Enum):
     # regions
     No_Region = ""
-    SouthEast = "S"
-    InteriorWest = "I"
-    PacificWest = "P"
-    NorthEast = "N"
+    SouthEast = "South East"
+    InteriorWest = "Interior West"
+    PacificWest = "Pacific West"
+    NorthEast = "North East"
 
 
 class e_FuelCat(Enum):
@@ -157,10 +159,18 @@ class FuelloadInput: #PointStatic
         else:
             logging.warning("f_Depth must be between 0 and 999")
 
-    # TODO solve issue with multiple regions
-    def set_region(self, value):
-        self.region = e_Region(value)
+    def set_region(self, lat, lon):
+        fofem_regions_shp = 'tests/SpatialFOFEM/FOFEMregions/FOFEM_regions-polygon.shp'
+        regions = gpd.read_file(fofem_regions_shp)
 
+        def identify_region(lat,lon, regions):
+            point = Point(lon, lat)
+            for index, row in regions.iterrows():
+                if point.within(row['geometry']):
+                    return row['Name']
+        value = identify_region(lat, lon, regions)
+        self.region = e_Region(value)
+        
     def set_covergroup(self, value):
         try:
             self.covergroup = e_Covergroup(value)
