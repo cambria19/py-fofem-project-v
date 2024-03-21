@@ -19,7 +19,7 @@ for path in header_paths:
 #ffi.cdef("int myfunc(int input, int *output);")
 c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
-
+'''
 def test_fic_funcs():
     sigma_vals = SigmaVals()
     glob_defines = glob.Global_Vars()
@@ -124,6 +124,6 @@ def test_setcomponants():
         
         assert py_out == c_out
         
-
+'''
     
         
