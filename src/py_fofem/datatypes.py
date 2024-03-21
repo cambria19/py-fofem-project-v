@@ -216,19 +216,21 @@ sim_params = GlobalStatic()
 #data associated with a fuel pairing
 class ComponentInteraction:
     def __init__(self):
-        self.xmat   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)
-        self.tdry   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # time of drying start of the larger of each fuel component pair
-        self.tign   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # ignition time for the larger of each fuel component pair
-        self.tout   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # burnout time of larger component of pairs
-        self.WOO    = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # initial dry loading by interaction pairs
-        self.wodot  = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # dry loading loss rate for larger of pair
-        self.diam   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # initial diameter , m [ by interaction pairs ]
-        self.ddot   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # diameter reduction rate , larger of pair , m / s
-        self.qcum   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # cumulative heat input to larger of pair , J / sq m
-        self.tcum   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # cumulative temp integral for qcum ( drying )
-        self.acum   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # heat pulse area for historical rate averaging
-        self.qdot   = [0]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)                                                # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
+        self.xmat   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)
+        self.tdry   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)          # time of drying start of the larger of each fuel component pair
+        self.tign   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # ignition time for the larger of each fuel component pair
+        self.tout   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)          # burnout time of larger component of pairs
+        self.WOO    = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # initial dry loading by interaction pairs
+        self.wodot  = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # dry loading loss rate for larger of pair
+        self.diam   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # initial diameter , m [ by interaction pairs ]
+        self.ddot   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # diameter reduction rate , larger of pair , m / s
+        self.qcum   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # cumulative heat input to larger of pair , J / sq m
+        self.tcum   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # cumulative temp integral for qcum ( drying )
+        self.acum   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # heat pulse area for historical rate averaging
+        self.qdot   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
 
+    def __str__(self):
+        return f'xmat:{str(self.xmat):s}\ntdry:{str(self.tdry):s}tign{str(self.tign):s}\ntout:{str(self.tout):s}\nWOO:{str(self.WOO):s}:\nwodot:{str(self.wodot):s}\ndiam:{str(self.diam):s}\nddot:{str(self.ddot):s}\nqcum:{str(self.qcum):s}\ntcum:{str(self.tcum):s}\nacum:{str(self.acum):s}\nqdot:{str(self.qdot):s}'
     
                                             
 class SigmaVals:
