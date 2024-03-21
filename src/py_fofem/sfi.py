@@ -47,6 +47,7 @@ def HSBI_Next(f_LWfi, af_Con, af_FI):
         gf_Box = gf_Box - f_Con
 
     f_FI = xBRN_Intensity(f_Con, 15.0)
+    return 1
 
 
 
@@ -122,6 +123,7 @@ def HSBI_FirstMinute(f_HS, f_LWfi, af_Con, af_FI):
         }
     for i, element in enumerate(lwfi_multiplying_factors):
         fr_SFI[i] = ((f * lwfi_multiplying_factors[element]) / 15.0)
+    return 1
 
 
 # %%
