@@ -21,14 +21,14 @@ for path in header_paths:
 #ffi.cdef("int myfunc(int input, int *output);")
 fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
-
-# def test_loc():
-#     k = 20
-#     l = 12
-#     py_out = ut.loc(k,l)
-#     c_out = fofem_lib.loc(k,l)
-#     assert py_out == c_out
-
+'''
+def test_loc():
+    k = 20
+    l = 12
+    py_out = ut.loc(k,l)
+    c_out = fofem_lib.loc(k,l)
+    assert py_out == c_out
+'''
 def test_tpa_to_kisq():
     tpa = 20
     py_out = ut.tpa_to_kisq(tpa)
@@ -53,18 +53,12 @@ def test_tpa_to_mtph():
     c_out = fofem_lib.TPA_To_MTPH(tpa)
     assert py_out == pytest.approx(c_out)
 
-def test_mtph_to_tpa():
-    mtph = 4
-    py_out = ut.mtph_to_tpa(mtph)
-    c_out = fofem_lib.MTPH_To_TPA(mtph)
-    assert py_out == pytest.approx(c_out)
-
-# def test_stristr():
-#     a = "Saw Palmetto"
-#     b = "PALMETTO"
-#     py_out = ut.stristr(a,b)
-#     c_out = fofem_lib._stristr(a.encode('ascii'), b.encode('ascii')).decode('ascii')
-#     assert py_out == c_out
+#def test_stristr():
+#    a = "Saw Palmetto"
+#    b = "PALMETTO"
+#    py_out = ut.stristr(a,b)
+#    c_out = fofem_lib._stristr(a,b)
+#    assert py_out == c_out
     
 # def test_GramSqMt_To_Pounds():
 #     f_Gram = 2

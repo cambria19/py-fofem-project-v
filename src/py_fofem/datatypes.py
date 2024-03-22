@@ -1,7 +1,7 @@
 import logging
 import geopandas as gpd
 from enum import Enum
-from shapely.geometry import Point
+import numpy as np
 
 # data structure for consumption inputs:
 class e_Covergroup(Enum):
@@ -193,21 +193,18 @@ class GlobalStatic:
         self.MAXNO = 20  # Max number of fuel loadings allowed
         self.l_MAX_TIMES = 3000                                         # maximum number iterations burnup does, default 3000  
         self.f_TIMESTEP = 15                                            # time step for integration of burning rates.                 
-        self.MAXKL = self.MAXNO * (self.MAXNO + 1) / 2 + self.MAXNO
+        self.MAXKL = round(self.MAXNO * (self.MAXNO + 1) / 2 + self.MAXNO)
         self.MXSTEP = 20                                                # max dimension of historical sequences
         self.number = 0                                                 # number of fuel componants
         self.ntimes = 0                                                 # number of iterations
         self.dt = 0.0                                                   # change in time
-        self.tpdry = 253.0                                              # temperature ( all components ) start drying ( K )
+        self.tpdry = 353.0                                              # temperature ( all components ) start drying ( K )
         self.gf_CriInt = 15                                             # fire intensity that decides smoldering vs flaming
         
         self.e_small = 1e-8                                             # lower fuel load limit
         self.e_big = 1e6
-        self.fimin = 0.1   
+        self.fimin = 0.1 
         
-        
-class FuelComponent: 
-    def __init__(self, fuel_load:float=0, fmois:float=0, sigma:float=0):
         self.htval = 18600.0                                            # low heat of combustion , J / kg
         self.Snd_dendry = 513.0                                         # ovendry mass density, kg/cum Sound
         self.Rot_dendry = 224.0                                         # ovendry mass density, kg/cum Rotten
@@ -221,58 +218,60 @@ class FuelComponent:
         self.ComEffSmo = 0.67                                           # combustion efficiency, smoldering
         self.tpig_adj = 273                                             # adjustment factor for tpig
         self.tchar_adj = 273                                            # adjustment factor for tchar
-        self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K
-        self.ak = 0.0                                                   # dimensionless parameter that scales the planform area of a particle to its area of influence
+        self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K  
+        
+        
+class FuelComponent: 
+    def __init__(self):
+        self.ak =     0.0                                               # dimensionless parameter that scales the planform area of a particle to its area of influence
         self.wdry =   0.0                                               # ovendry mass loading , kg / sq m
-        self.ash =    0.0                                               # mineral content , fraction dry mass
         self.fmois =  0.0                                               # moisture content , fraction dry mass
         self.dendry = 0.0                                               # ovendry mass density , kg / cu m
         self.sigma =  0.0                                               # surface to volume ratio , 1 / m                                            
         self.alfa =   0.0                                               # dry thermal diffusivity of component , sq m / s
         self.tpig =   0.0                                               # ignition temperature , K
-        self.tchar =  0.0                                               # char temperature , K
         self.flit =   0.0                                               # fraction of each component currently alight
         self.fout =   0.0                                               # fraction of each component currently alight
         self.fint =   0.0                                               # correction to fi to compute local intensity that may be different due to k burning
-        self.area =   0.0 
-        self.work =  0.0                                                # workspace array
-        self.key =   0.0                                                # ordered index list      
-        self.pairs = list()
-
-
+        self.area =   0.0                                               # surface area of larger component
+        self.work =   0.0                                               # workspace array
+        self.htval =  0.0                                               # heat of combustion J/kg
+        self.condry = 0.133                                             # thermal conductivity W / m  K , ovendry 
+          
+                                  
+sim_params = GlobalStatic()
 #data associated with a fuel pairing
-class FuelPair():
-    def __init__(self, sub_component:FuelComponent):
-        self.sub_component = sub_component #smaller component which this pair links with
-        self.xmat = []
-        self.tdry =  []                                               # time of drying start of the larger of each fuel component pair
-        self.tign =  []                                               # ignition time for the larger of each fuel component pair
-        self.tout =  []                                               # burnout time of larger component of pairs
-        self.WOO =   []                                               # initial dry loading by interaction pairs
-        self.wodot = []                                               # dry loading loss rate for larger of pair
-        self.diam =  []                                               # initial diameter , m [ by interaction pairs ]
-        self.ddot =  []                                               # diameter reduction rate , larger of pair , m / s
-        self.qcum =  []                                               # cumulative heat input to larger of pair , J / sq m
-        self.tcum =  []                                               # cumulative temp integral for qcum ( drying )
-        self.acum =  []                                               # heat pulse area for historical rate averaging
-        self.qdot =  []                                               # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
-        
-         
-    
+class ComponentInteraction:
+    def __init__(self):
+        self.xmat   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)
+        self.tdry   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)          # time of drying start of the larger of each fuel component pair
+        self.tign   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # ignition time for the larger of each fuel component pair
+        self.tout   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)          # burnout time of larger component of pairs
+        self.WOO    = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # initial dry loading by interaction pairs
+        self.wodot  = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # dry loading loss rate for larger of pair
+        self.diam   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # initial diameter , m [ by interaction pairs ]
+        self.ddot   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # diameter reduction rate , larger of pair , m / s
+        self.qcum   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # cumulative heat input to larger of pair , J / sq m
+        self.tcum   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # cumulative temp integral for qcum ( drying )
+        self.acum   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # heat pulse area for historical rate averaging
+        self.qdot   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
+
+    def __str__(self):
+        return f'xmat:{str(self.xmat):s}\ntdry:{str(self.tdry):s}tign{str(self.tign):s}\ntout:{str(self.tout):s}\nWOO:{str(self.WOO):s}:\nwodot:{str(self.wodot):s}\ndiam:{str(self.diam):s}\nddot:{str(self.ddot):s}\nqcum:{str(self.qcum):s}\ntcum:{str(self.tcum):s}\nacum:{str(self.acum):s}\nqdot:{str(self.qdot):s}'
     
                                             
 class SigmaVals:
     # surface area to volume ratios for different woody fuel sizes and litter,
     # default values provided
     def __init__(self):
-        self.e_SURat_Lit = 8200.0
-        self.e_SURat_DW1 = 1480.0
-        self.e_SURat_DW10 = 394.0
-        self.e_SURat_DW100 = 105.0
-        self.e_SURat_DWk_3_6 = 39.4
-        self.e_SURat_DWk_6_9 = 21.9
+        self.e_SURat_Lit      = 8200
+        self.e_SURat_DW1      = 1480.0
+        self.e_SURat_DW10     = 394.0
+        self.e_SURat_DW100    = 105.0
+        self.e_SURat_DWk_3_6  = 39.4
+        self.e_SURat_DWk_6_9  = 21.9
         self.e_SURat_DWk_9_20 = 12.7
-        self.e_SURat_DWk_20 = 5.91
+        self.e_SURat_DWk_20   = 5.91
 
 
 class EmissionFactor:
@@ -366,15 +365,15 @@ class PointDynamic:
         self.f_MoistDW100 = 0                                           # moisture of 100h down woody fuel
         self.f_MoistDW10 = 0                                            # mositure of 10h down woody fuel
         self.f_MoistDW1 = 0                                             # moisture of 1h down woody fuel
-        self.fi = 0.0                                                   # fire intensity
+        self.fi = 50                                                    # fire intensity
         self.ti = 0.0                                                   # time of ignition
         self.u = 0.0                                                    # mean horizontal windspeed
         self.d = 0.0                                                    # fuelbed depth
         self.tamb = 0.0                                                 # ambient temperature
         self.wdf = 0.0                                                  # Duff Dry Weight kilograms per cubic meter
         self.dfm = 0.0                                                  # Duff Moisture - decial percent, 0 -> 1.96 
-        self.r0 = 0.0                                                   # minimum value of mixing parameter
-        self.dr = 0.0                                                   # max - min value of mixing parameter
+        self.r0 = 1.83                                                  # minimum value of mixing parameter
+        self.dr = 0.40                                                  # max - min value of mixing parameter
         self.f_Pc_CroBrn = 0                                            # Percent of Crown that burns 0 -> 100 whole num
 
     def set_duff_moisture(self, value):
@@ -452,6 +451,11 @@ class Consumption:
         self.d_SmoCon = 0  # smoldering total for timestep
         self.f_pcSmo = 0  # percent smoldering
         self.ad_Duf_ConTot = 0  # running total of duff availible for consumption
+        self.dr_Lst = 0
+        self.dr_Cur = 0
+        self.dr_Dif = 0
+        self.dr_Done = 0
+        self.dr_DD = 0
 
 class HSFBDCon:
     def __init__(self):

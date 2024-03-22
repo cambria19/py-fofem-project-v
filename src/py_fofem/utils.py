@@ -13,7 +13,7 @@ def Mega_To_Ton(M):
 
 
 def loc(k, l):
-    return ((k * (k + 1)) / 2 )+ l - 1
+    return int(((k * (k + 1)) / 2 )+ l - 1)
 
 
 """
