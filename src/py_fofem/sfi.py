@@ -1,6 +1,7 @@
 # %%
-from .datatypes import ConOutput, FuelloadInput
+from .datatypes import ConOutput, FuelloadInput, Consumption
 import numpy as np
+from .utils import tpa_to_kisq
 
 # %%
 # Name: Brn_SFI.cpp        Soil Fire Intensity
@@ -18,35 +19,34 @@ e_MaxLoa15 = e_MaxLoa60 / 4.0
 # These fire intensity values are used to do the non-duff soil
 # so we only store the fire intensity for wood liter herb shrub
 eC_SFI = 6000  # Soil Heating fire intensity array
-
+fr_SFI = [-1.0] * eC_SFI
+fr_SFIhs = [-1.0] * eC_SFI
 
 # %%
-def HSBI_Next(f_LWfi, af_Con, af_FI):
-    fr_SFI = np.zeros(shape = (0, eC_SFI + 1))
-    fr_SFIhs = np.zeros(shape = (0, eC_SFI + 1))
-
+def HSBI_Next(f_HS, f_LWfi, Con: Consumption):
+    iX_SFI = 4
+    fr_SFI = np.zeros(eC_SFI + 1)
+    fr_SFIhs = np.zeros(eC_SFI + 1)
+    HSBI_FirstMinute(f_HS, f_LWfi, Con)
     #fix f_Con
     # Conditionally execute Put()
-    if gf_Box <= 0:
-        fr_SFIhs[iX_SFI] = f_FI  # Herb Shrub fire intensity
+    if Con.SFI_gfbox <= 0:
+        fr_SFIhs[iX_SFI] = Con.SFI_HSFI  # Herb Shrub fire intensity
         # TODO: what is f_LWfi? should be an input?
         fr_SFI[iX_SFI] = f_LWfi  # Litter wood fire intensity
         iX_SFI = iX_SFI + 1
         if iX_SFI > eC_SFI:
             iX_SFI = eC_SFI
 
-        # TODO: what is af_Con? af_FI? should be an input?
-        af_Con[0] = f_Con
-        af_FI[0] = f_FI
-        return 1
-    elif gf_Box < e_MaxLoa15:
-        f_Con = gf_Box
-        gf_Box = 0
+    elif Con.SFI_gfbox < e_MaxLoa15:
+        f_Con = Con.SFI_gfbox
+        Con.SFI_gfbox = 0
     else:
         f_Con = e_MaxLoa15
-        gf_Box = gf_Box - f_Con
+        Con.SFI_gfbox = Con.SFI_gfbox - f_Con
 
-    f_FI = xBRN_Intensity(f_Con, 15.0)
+    Con.SFI_conN = f_Con
+    Con.SFI_HSFI = xBRN_Intensity(f_Con, 15.0)
     return 1
 
 
@@ -66,9 +66,9 @@ def HSBI_Next(f_LWfi, af_Con, af_FI):
 # f_LWfi..Litter Wood fire intensity,
 # Out: af_Con...amount of Herb Shrub consumed
 # af_FI....fire intenstiy from Herb Shrub
-def HSBI_FirstMinute(f_HS, f_LWfi, af_Con, af_FI):
-    fr_SFI = np.zeros(shape = (0, eC_SFI + 1))
-    fr_SFIhs = np.zeros(shape = (0, eC_SFI + 1))
+def HSBI_FirstMinute(f_HS, f_LWfi, Cons: Consumption):
+    # fr_SFI = np.zeros(shape = (0, eC_SFI + 1))
+    # fr_SFIhs = np.zeros(shape = (0, eC_SFI + 1))
 
     x = e_MaxLoa60 / 2.0
 
@@ -87,16 +87,16 @@ def HSBI_FirstMinute(f_HS, f_LWfi, af_Con, af_FI):
         
         iX_SFI = 4
 
-        gf_Box = f_HS - f_TotCon
-
-        if gf_Box < 0:
-            gf_Box = 0
-
         # Fire intensity for entire load for 1 minute
         fi = xBRN_Intensity(f_TotCon, 60.0)
 
-        af_Con[0] = f_TotCon
-        af_FI[0] = fi
+        Cons.SFI_conFM = f_TotCon
+        af_FI = fi
+
+        Cons.SFI_gfbox = f_HS - f_TotCon
+
+        if Cons.SFI_gfbox < 0:
+            Cons.SFI_gfbox = 0
 
     else:
         f = e_MaxLoa15
@@ -109,6 +109,14 @@ def HSBI_FirstMinute(f_HS, f_LWfi, af_Con, af_FI):
         for i, element in enumerate(multiplying_factors):
             g += f * multiplying_factors[element]
             A = x - g
+
+        f_TotCon = g + A
+        Cons.SFI_conFM = f_TotCon
+
+        Cons.SFI_gfbox = f_HS - f_TotCon
+
+        if Cons.SFI_gfbox < 0:
+            Cons.SFI_gfbox = 0
 
     # Store the Litter Wood fire intensity           */
     # fire intenstiy = 1 watt = 1 joule per second   */
@@ -143,15 +151,16 @@ def xBRN_Intensity(f_Con, f_Seconds):
 #The amount consumed is calculated based on a linear decay function
 #Getting consumed amounts from previous herb/shrub calcs in HSF
 #in: f_Seconds
-#Con: The sum of consumed output for herb and shrub (from previous FOFEM calcs), later denoted "HerShr"
-def HSB_Get(Con: ConOutput, f_Seconds):
+#Con: The sum of consumed output for herb and shrub for a timestep, d_HSt in cpp and burnup
+def HSB_Get(Con: ConOutput, Cons: Consumption, f_Seconds):
     HerShr = Con.f_ShrCon + Con.f_HerCon #sum of consumed amounts for herb and shrub
     def calc_HS_consumed(HerShr, f_Seconds):
         if f_Seconds >= 60.0:
             return HerShr #full consumed amount since Herb/Shrub is depleted after 60 seconds
         else:
             HSremain = HerShr * (1 - f_Seconds / 60.0) #remaining amount that has yet to be consumed
-            return HerShr - HSremain #total amount that has been consumed
+            Cons.d_HSt = HerShr - HSremain #total amount that has been consumed
+            return Cons.d_HSt
     calc_HS_consumed(HerShr, f_Seconds)
 
         

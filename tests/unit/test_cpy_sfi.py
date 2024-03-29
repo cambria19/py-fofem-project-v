@@ -4,7 +4,7 @@ import math
 import pytest
 
 import py_fofem.sfi as sfi
-from py_fofem.datatypes import e_Covergroup, e_Region, e_Season, e_FuelCat, FuelloadInput, PointDynamic, SigmaVals, HSFBDCon, ConOutput
+from py_fofem.datatypes import e_Covergroup, e_Region, e_Season, e_FuelCat, FuelloadInput, PointDynamic, SigmaVals, HSFBDCon, ConOutput, Consumption
 
 #make an FFI object
 ffi = FFI()
@@ -21,46 +21,59 @@ c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib
 
 
 
-@pytest.mark.parametrize("consumed, seconds", [
+@pytest.mark.parametrize("f_Con, f_Seconds", [
                   (200, 50,),
                   (200, 50,),
                   (200, 50,),
                   (200, 50,)
                    ])
-def test_x_BRN_Intensity(consumed, seconds):
-      f_Con_cfloat = ffi.new('float *')
-      f_Seconds_cfloat = ffi.new('float *')
-
-      f_Con = consumed
-      f_Seconds = seconds
-
+def test_x_BRN_Intensity(f_Con, f_Seconds):
       py_out = sfi.xBRN_Intensity(f_Con, f_Seconds)
-      c_out = c_fofem_lib.xBRN_Intensity(f_Con_cfloat, f_Seconds_cfloat)
+      c_out = c_fofem_lib.do_xBRN_Intensity(f_Con, f_Seconds)
 
-      assert py_out == c_out
+      assert py_out == pytest.approx(c_out)
+      
 
-@pytest.mark.parametrize("hsload, lwfireint, consumed, fireint", [
-                  (200, 50,),
-                  (200, 50,),
-                  (200, 50,),
-                  (200, 50,)
+
+@pytest.mark.parametrize("f_HS, f_LWFI", [
+                  (4, 50,), #Tests FireInt, f_HS < x
+                  (20, 50,),
+                  (3, 50,), #Tests FireInt, f_HS < x
+                  (20, 50,)
                    ])
-def test_HSBI_FirstMinute(hsload, lwfireint, consumed, fireint):
-      f_HS_cfloat = ffi.new('float *')
-      f_LWFI_cfloat = ffi.new('float *')
+def test_HSBI_FirstMinute(f_HS, f_LWFI):
+      Con = Consumption()
+      
       af_Con_cdouble = ffi.new('double *')
       af_FI_cdouble = ffi.new('double *')
 
-      f_HS = hsload
+     
+      sfi.HSBI_FirstMinute(f_HS, f_LWFI, Con)
+
+      c_fofem_lib.do_HSBI_FirstMinute(f_HS, f_LWFI, af_Con_cdouble, af_FI_cdouble)
+
+      assert Con.SFI_conFM == af_Con_cdouble[0]
+
+
+@pytest.mark.parametrize("lwfireint, f_HS", [
+                  (1.2, 50),
+                  (0.80, 50),
+                  (5, 30),
+                  (6, 8),
+                  (5, 20)
+                   ])
+def test_HSBI_Next(lwfireint, f_HS):
+      Con = Consumption()
+      # f_HS_cfloat = ffi.new('float *')
+      # f_LWFI_cfloat = ffi.new('float *')
+      af_Con_cdouble = ffi.new('double *')
+      af_FI_cdouble = ffi.new('double *')
+
       f_LWFI = lwfireint
-      af_Con = consumed
-      af_FI = fireint
+     
+      sfi.HSBI_Next(f_HS,f_LWFI, Con)
+      c_fofem_lib.do_HSBI_Next(f_LWFI, af_Con_cdouble, af_FI_cdouble)
 
-      py_out = sfi.HSBI_FirstMinute(f_HS, f_LWFI, af_Con, af_FI)
-      c_out = c_fofem_lib.HSBI_FirstMinute(f_HS_cfloat, f_LWFI_cfloat, af_Con_cdouble, af_FI_cdouble)
-
-      assert py_out == c_out
-
-
+      assert Con.SFI_conN == af_Con_cdouble[0]
 
 

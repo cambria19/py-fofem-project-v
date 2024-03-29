@@ -65,6 +65,12 @@ def test_tpa_to_mtph():
 #     py_out = ut.GramSqMt_To_Pounds(f_Gram)
 #     c_out = fofem_lib.GramSqMt_To_Pounds(f_Gram)
 #     assert py_out == c_out
+    
+def test_mtph_to_tpa():
+    mtph = 4
+    py_out = ut.mtph_to_tpa(mtph)
+    c_out = fofem_lib.MTPH_To_TPA(mtph)
+    assert py_out == pytest.approx(c_out)
 
 def test_calc_scorch():
     f_flame = 2

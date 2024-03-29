@@ -2,6 +2,7 @@ import logging
 import geopandas as gpd
 from enum import Enum
 import numpy as np
+from shapely.geometry import Point
 
 # data structure for consumption inputs:
 class e_Covergroup(Enum):
@@ -414,6 +415,11 @@ class Consumption:
         self.timestep = 0
         self.dN_count = 0
         self.d_DuffCon = 0  # duff consumed per timestep
+        self.d_HSt = 0  #  before being converted: herb, shrub, foliage consumed per timestep 
+        self.SFI_conFM = 0 # for SFI, amount herb/shrub comsumed in first minute (HSBI_FirstMinute)
+        self.SFI_conN = 0  # for SFI, amount herb/shrub consumed next (HSBI_Next)
+        self.SFI_HSFI = 0  #FI for herb/shrub in SFI (HSBI_Next)
+        self.SFI_gfbox = 0  #gf_box in SFI
         self.d_HSFBCon = 0  # herb, shrub, foliage consumed per timestep
         self.d_cn_Lit = 0  # litter consumed per timestep
         self.d_cn_1Hr = 0  # 1h woody fuels consumed per timestep
