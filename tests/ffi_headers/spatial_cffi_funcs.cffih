@@ -475,3 +475,6 @@ void set_tpig(double* tpig);
 void set_condry(double* condry); 
 void set_cheat(double* cheat);
 void set_tchar(double* tchar);
+int HSBI_Next (float f_LWfi, double *af_Con, double *af_FI);
+int  HSBI_FirstMinute (float f_HS, float f_LWfi, double *af_Con, double *af_FI);
+float xBRN_Intensity (float f_Con, float f_Seconds);

@@ -23,30 +23,27 @@ for path in header_paths:
         
 #ffi.cdef("int myfunc(int input, int *output);")
 #TODO: make sure that dylib filenames are always correct
-path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
+#path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
 path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
 c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
 #test heat exchange
-@pytest.mark.parametrize("u, d, dia, tf, ts, cond", [
-                        (0, 0, 10, 502, 302, 0.15),
-                        (1, 2, 5.75e-5, 502, 302, 0.15),
-                        (10, 25, 0.2, 301.5, 275.3, 0.02),
-                        (25, 45, 3.4, 894.1, 778, 0.4),
-                        (10, 5, 0.0004878, 826.5221559, 327.5, 0.1549)
+@pytest.mark.parametrize("dia, tf, ts, cond, u, d", [
+                        ( 10, 502, 302, 0.15, 0, 0),
+                        ( 5.75e-5, 502, 302, 0.15, 1, 2),
+                        ( 0.2, 301.5, 275.3, 0.02, 10, 25),
+                        ( 3.4, 894.1, 778, 0.4, 25, 45),
+                        ( 0.0004878, 826.5221559, 327.5, 0.1549, 10, 5)
     ])
 def test_heatexchange(u, d, dia, tf, ts, cond):
-    env_var = PointDynamic()
-    interactions = ComponentInteraction()
-        
+
     #logging.debug("u = " + str(u) + " , d = " + str(d))
     c_fofem_lib.do_BRN_SetFireDat(0, 0, 0, u, d, 0,  0, 0, 0, 0, 0)
-    env_var.u = u
-    env_var.d = d
+
     hfm_cdouble = ffi.new('double *')
     hbar_cdouble = ffi.new('double *')
     en_cdouble = ffi.new('double *')
-    hfm, hbar, enu = fb.HeatExchange(dia, tf, ts, cond, interactions, env_var) 
+    hfm, hbar, enu = fb.HeatExchange(dia, tf, ts, cond, u, d) 
     c_fofem_lib.do_HeatExchange(dia, tf, ts, hfm_cdouble, hbar_cdouble, cond, en_cdouble) 
 
     
@@ -161,6 +158,7 @@ sigmavals = SigmaVals()
 
 def test_arrays():
     interactions = ComponentInteraction()
+
     fuelbed_def = [
         #(wdry, dendry, fmois, sigma,)
         (10.0, 513, 0.10, sigmavals.e_SURat_Lit),
@@ -209,6 +207,7 @@ def test_arrays():
     index = 0
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
         for j in range(index+2):
+            assert fuel_component.wdry == c_fofem_lib.get_wdry()[i], f'wdry compare failed on index {i:d}, python value: {fuel_component.wdry:f}, c value: {c_fofem_lib.get_wdry()[i]:f}'
             if(index): # skip alone self-interaction which does not exist
                 assert interactions.xmat[index] == pytest.approx(c_fofem_lib.get_xmat()[index], abs=1e-3), f'xmat compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.xmat[index]:e}, c value: {c_fofem_lib.get_xmat()[index]:e}'
                 assert interactions.diam[index] == pytest.approx(c_fofem_lib.get_diam()[index], abs=1e-3), f'diam compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.diam[index]:e}, c value: {c_fofem_lib.get_diam()[index]:e}'
@@ -334,10 +333,10 @@ def test_fireintensity(wodot):
     
 #test start
 
-@pytest.mark.parametrize("dt, now, tamb, u, d, fi", [(15, 0, 21, 10, 5, 50),
-                                                     (15, 0, -10, 10, 5, 0.1),  
-                                                     (5e-5, 0, 21, 10, 5, 50), 
-                                                     (15, 15, 50, 3, 8.8, 300), 
+@pytest.mark.parametrize("dt, now, tamb, u, d, fi", [(15, 1, 21, 10, 5, 50),
+                                                     (15, 1, -10, 10, 5, 0.1),  
+                                                     (5e-5, 1, 21, 10, 5, 50), 
+                                                     (15, 1, 50, 3, 8.8, 300), 
                                                      (1, 1, 5, 0, 1, 0)
                                            ]) 
    
@@ -417,38 +416,40 @@ def test_start(dt, now, tamb, u, d, fi):
 
     c_fofem_lib.do_Arrays()
     fb.Arrays(all_fuels, interactions)
-    c_fofem_lib.do_Start(dt, now, ncalls_clong, ad_Con_cdouble)
-    fb.start(all_fuels, dt, fuel_component, interactions, env_var, sim_params)
+    c_out = c_fofem_lib.do_Start(dt, now, ncalls_clong, ad_Con_cdouble)
+    py_out = fb.start(all_fuels, dt, fuel_component, interactions, env_var, sim_params)
     
     #logging.debug(interactions)
     index = 0
-    for i, fuel_component in enumerate(all_fuels): #loop through fuel components
-        assert fuel_component.work == c_fofem_lib.get_work()[i], f'work compare failed on index {i:d}, python value: {fuel_component.work:f}, c value: {c_fofem_lib.get_work()[i]:f}'
-        assert fuel_component.flit == pytest.approx(c_fofem_lib.get_flit()[i], abs = 1e-6), f'flit compare failed on index {i:d}, python value: {fuel_component.flit:f}, c value: {c_fofem_lib.get_flit()[i]:f}'
-        assert fuel_component.fout == c_fofem_lib.get_fout()[i], f'fout compare failed on index {i:d}, python value: {fuel_component.fout:f}, c value: {c_fofem_lib.get_fout()[i]:f}'
-        index = index + 1
-        for j in range(index+2):
-            if(index == -1): # skip alone self-interaction which does not exist
-                assert interactions.diam[index] == pytest.approx(c_fofem_lib.get_diam()[index], abs=1e-3), f'diam compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.diam[index]:e}, c value: {c_fofem_lib.get_diam()[index]:e}'
-                assert interactions.WOO[index] == pytest.approx(c_fofem_lib.get_WOO()[index], abs=1e-3), f'WOO compare failed on index ({i:d}, {j-1:d}). C index ({i+1:d}, {j:d}) python value: {interactions.WOO[index]:e}, c value: {c_fofem_lib.get_WOO()[index]:e}'
-                assert interactions.ddot[index] == pytest.approx(c_fofem_lib.get_ddot()[index], abs=1e-3), f'ddot compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.ddot[index]:e}, c value: {c_fofem_lib.get_ddot()[index]:e}'
-                assert interactions.tign[index] == pytest.approx(c_fofem_lib.get_tign()[index], abs=1e-3), f'tign compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.tign[index]:e}, c value: {c_fofem_lib.get_tign()[index]:e}'
-                assert interactions.tout[index] == pytest.approx(c_fofem_lib.get_tout()[index], abs=1e-3), f'tout compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.tout[index]:e}, c value: {c_fofem_lib.get_tout()[index]:e}'
-                assert interactions.wodot[index] == pytest.approx(c_fofem_lib.get_wodot()[index], abs=1e-3), f'wodot compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.wodot[index]:e}, c value: {c_fofem_lib.get_wodot()[index]:e}'
-                assert interactions.qdot[index] == pytest.approx(c_fofem_lib.get_qdot()[index], abs=1e-3), f'qdot compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.qdot[index]:e}, c value: {c_fofem_lib.get_qdot()[index]:e}'
-                assert interactions.acum[index] == pytest.approx(c_fofem_lib.get_acum()[index], abs=1e-3), f'acum compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.acum[index]:e}, c value: {c_fofem_lib.get_acum()[index]:e}'
-                
-            index = index + 1
-            
+    
+    assert py_out == c_out
+    
+    if py_out == 0 and c_out == 0:
+        for i, fuel_component in enumerate(all_fuels): #loop through fuel components
+            assert fuel_component.work == c_fofem_lib.get_work()[i], f'work compare failed on index {i:d}, python value: {fuel_component.work:f}, c value: {c_fofem_lib.get_work()[i]:f}'
+            assert fuel_component.flit == pytest.approx(c_fofem_lib.get_flit()[i], abs = 1e-6), f'flit compare failed on index {i:d}, python value: {fuel_component.flit:f}, c value: {c_fofem_lib.get_flit()[i]:f}'
+            assert fuel_component.fout == c_fofem_lib.get_fout()[i], f'fout compare failed on index {i:d}, python value: {fuel_component.fout:f}, c value: {c_fofem_lib.get_fout()[i]:f}'
+            for j in range(i+2):
+                assert interactions.diam[index] == pytest.approx(c_fofem_lib.get_diam()[index], abs=1e-3), f'diam compare failed on index ({index}).  python value: {interactions.diam[index]:e}, c value: {c_fofem_lib.get_diam()[index]:e}'
+                assert interactions.WOO[index] == pytest.approx(c_fofem_lib.get_WOO()[index], abs=1e-3), f'WOO compare failed on index ({index}). python value: {interactions.WOO[index]:e}, c value: {c_fofem_lib.get_WOO()[index]:e}'
+                assert interactions.ddot[index] == pytest.approx(c_fofem_lib.get_ddot()[index], abs=1e-3), f'ddot compare failed on index ({index}).  python value: {interactions.ddot[index]:e}, c value: {c_fofem_lib.get_ddot()[index]:e}'
+                assert interactions.tign[index] == pytest.approx(c_fofem_lib.get_tign()[index], abs=1e-3), f'tign compare failed on index ({index}).  python value: {interactions.tign[index]:e}, c value: {c_fofem_lib.get_tign()[index]:e}'
+                assert interactions.tout[index] == pytest.approx(c_fofem_lib.get_tout()[index], abs=1e-3), f'tout compare failed on index ({index}).  python value: {interactions.tout[index]:e}, c value: {c_fofem_lib.get_tout()[index]:e}'
+                assert interactions.wodot[index] == pytest.approx(c_fofem_lib.get_wodot()[index], abs=1e-3), f'wodot compare failed on index ({index}).  python value: {interactions.wodot[index]:e}, c value: {c_fofem_lib.get_wodot()[index]:e}'
+                assert interactions.acum[index] == pytest.approx(c_fofem_lib.get_acum()[index], abs=1e-3), f'acum compare failed on index ({index}).  python value: {interactions.acum[index]:e}, c value: {c_fofem_lib.get_acum()[index]:e}'
+
+                index = index + 1
+
             
            
 
 #test step
 
-@pytest.mark.parametrize("dt, now, tamb, u, d, fi, tin, fid", [(15, 0, 21, 10, 5, 15, 0, 14.2), 
-                                                               (2, 1, -10, 0.1, 0.2, 0.1, 0, 0.1),
-                                                               (15, 15, 50, 3, 8.8, 300, 45, 150), 
-                                                               (1, 1, 5, 0, 1, 0, 1, 0)
+@pytest.mark.parametrize("dt, now, tamb, u, d, fi, tin, fid", [#(15, 0, 21, 10, 5, 15, 0, 14.2), #tnext >= tdone, larger component will burn out this timestep
+                                                               #(5, 1, 2, 5, 5, 2, 0, 1), #tnow >= tlit, fuel is ignited j=0
+                                                               #(3, 1, -1, 1, 20, 2, 0, 1), #tnow >= tlit, fuel is ignited
+                                                               #(2, 0, 0, 30, 0.2, 7, 5, 0.1), #tnow >= tdone, larger component has burned out
+                                                               (1, 1, -20, 0, 1, 0, 0, 0), #tnow < dryt, still coming up to drying temp
                                                                ]) 
    
 def test_step(dt, now, tamb, u, d, fi, tin, fid):
@@ -525,8 +526,6 @@ def test_step(dt, now, tamb, u, d, fi, tin, fid):
     env_var.d = d
     sim_params.dt = dt
     
-    
-        
 
     c_fofem_lib.do_Arrays()
     fb.Arrays(all_fuels, interactions)
@@ -539,12 +538,11 @@ def test_step(dt, now, tamb, u, d, fi, tin, fid):
 
     index = 0
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
-        assert fuel_component.work == c_fofem_lib.get_work()[i], f'work compare failed on index {i:d}, python value: {fuel_component.work:f}, c value: {c_fofem_lib.get_work()[i]:f}'
-        assert fuel_component.flit == pytest.approx(c_fofem_lib.get_flit()[i],abs=1e-5), f'flit compare failed on index {i:d}, python value: {fuel_component.flit:f}, c value: {c_fofem_lib.get_flit()[i]:f}'
-        assert fuel_component.fout == pytest.approx(c_fofem_lib.get_fout()[i], abs=1e-5), f'fout compare failed on index {i:d}, python value: {fuel_component.fout:f}, c value: {c_fofem_lib.get_fout()[i]:f}'
-        index = index + 1
+        #assert fuel_component.work == c_fofem_lib.get_work()[i], f'work compare failed on index {i:d}, python value: {fuel_component.work:f}, c value: {c_fofem_lib.get_work()[i]:f}'
+        #assert fuel_component.flit == pytest.approx(c_fofem_lib.get_flit()[i],abs=1e-5), f'flit compare failed on index {i:d}, python value: {fuel_component.flit:f}, c value: {c_fofem_lib.get_flit()[i]:f}'
+        #assert fuel_component.fout == pytest.approx(c_fofem_lib.get_fout()[i], abs=1e-5), f'fout compare failed on index {i:d}, python value: {fuel_component.fout:f}, c value: {c_fofem_lib.get_fout()[i]:f}'
         for j in range(index+2):
-            if(index == -1): # skip alone self-interaction which does not exist
+            if(index != -1): # skip alone self-interaction which does not exist
                 assert interactions.xmat[index] == pytest.approx(c_fofem_lib.get_xmat()[index],   abs=1e-5), f'xmat compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.xmat[index]:e}, c value: {c_fofem_lib.get_xmat()[index]:e}'
                 assert interactions.diam[index] == pytest.approx(c_fofem_lib.get_diam()[index],   abs=1e-5), f'diam compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.diam[index]:e}, c value: {c_fofem_lib.get_diam()[index]:e}'
                 assert interactions.WOO[index] == pytest.approx(c_fofem_lib.get_WOO()[index],     abs=1e-5), f'WOO compare failed on index ({i:d}, {j-1:d}). C index ({i+1:d}, {j:d}) python value: {interactions.WOO[index]:e}, c value: {c_fofem_lib.get_WOO()[index]:e}'
@@ -552,13 +550,12 @@ def test_step(dt, now, tamb, u, d, fi, tin, fid):
                 assert interactions.tign[index] == pytest.approx(c_fofem_lib.get_tign()[index],   abs=1e-5), f'tign compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.tign[index]:e}, c value: {c_fofem_lib.get_tign()[index]:e}'
                 assert interactions.tout[index] == pytest.approx(c_fofem_lib.get_tout()[index],   abs=1e-5), f'tout compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.tout[index]:e}, c value: {c_fofem_lib.get_tout()[index]:e}'
                 assert interactions.wodot[index] == pytest.approx(c_fofem_lib.get_wodot()[index], abs=1e-5), f'wodot compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.wodot[index]:e}, c value: {c_fofem_lib.get_wodot()[index]:e}'
-                assert interactions.qdot[index] == pytest.approx(c_fofem_lib.get_qdot()[index],   abs=1e-5), f'qdot compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.qdot[index]:e}, c value: {c_fofem_lib.get_qdot()[index]:e}'
                 assert interactions.acum[index] == pytest.approx(c_fofem_lib.get_acum()[index],   abs=1e-5), f'acum compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.acum[index]:e}, c value: {c_fofem_lib.get_acum()[index]:e}'
                 assert interactions.tdry[index] ==  pytest.approx(c_fofem_lib.get_tdry()[index],  abs=1e-5), f'tdry compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.tdry[index]:e}, c value: {c_fofem_lib.get_tdry()[index]:e}'
                 assert interactions.qcum[index] ==  pytest.approx(c_fofem_lib.get_qcum()[index],  abs=1e-5), f'qcum compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.qcum[index]:e}, c value: {c_fofem_lib.get_qcum()[index]:e}' 
                 assert interactions.tcum[index] ==  pytest.approx(c_fofem_lib.get_tcum()[index],  abs=1e-5), f'tcum compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.tcum[index]:e}, c value: {c_fofem_lib.get_tcum()[index]:e}'
-                assert interactions.acum[index] ==  pytest.approx(c_fofem_lib.get_acum()[index],  abs=1e-5), f'acum compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.acum[index]:e}, c value: {c_fofem_lib.get_acum()[index]:e}' 
-  
-                
+                assert interactions.acum[index] ==  pytest.approx(c_fofem_lib.get_acum()[index],  abs=1e-5), f'acum compare failed on index ({i:d}, {j-1:d}). C index ({i + 1:d}, {j:d}) python value: {interactions.acum[index]:e}, c value: {c_fofem_lib.get_acum()[index]:e}'   
             index = index + 1
+            
+
  

@@ -463,9 +463,7 @@ def duff_manager(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynam
         
     hsfbdcon.f_DufCon = calc_duff_consumed(hsfbdcon, flinput)
     hsfbdcon.f_DufPost = flinput.f_Duff - hsfbdcon.f_DufCon
-    
-    
-    return hsfbdcon.f_DufCon
+
 
     logging.info("Percent duff calculated based on equation number " + str(hsfbdcon.i_DufPerEqu))
     logging.debug("duff percent consumed is: " + str(hsfbdcon.f_DufPer))
