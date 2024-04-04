@@ -31,9 +31,8 @@ from .datatypes import (
 # Out: a_CO.....Output values
 
 
-def HSF_Mngr(
-    #TODO add coastal plains litter
-    flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon, env_var:PointDynamic):
+def HSF_Mngr(flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon, env_var:PointDynamic):
+        #TODO add coastal plains litter
     # DUF_Init(s_Duf)
 
     # Duff

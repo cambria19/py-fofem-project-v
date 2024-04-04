@@ -475,3 +475,9 @@ void set_tpig(double* tpig);
 void set_condry(double* condry); 
 void set_cheat(double* cheat);
 void set_tchar(double* tchar);
+int HSBI_Next (float f_LWfi, double *af_Con, double *af_FI);
+int  HSBI_FirstMinute (float f_HS, float f_LWfi, double *af_Con, double *af_FI);
+float xBRN_Intensity (float f_Con, float f_Seconds);
+float   _FireInt_DuffType  (double Rm, char cr_DuffType[]);
+void   DuffBurn (double wdf, double dfm, double *dfi, double *tdf,
+                  float f_DufConPerCent, double *ad_Duf_CPTS, char cr_DuffType[]);
