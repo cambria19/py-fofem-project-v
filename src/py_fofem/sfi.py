@@ -67,9 +67,6 @@ def HSBI_Next(f_HS, f_LWfi, Con: Consumption):
 # Out: af_Con...amount of Herb Shrub consumed
 # af_FI....fire intenstiy from Herb Shrub
 def HSBI_FirstMinute(f_HS, f_LWfi, Cons: Consumption):
-    # fr_SFI = np.zeros(shape = (0, eC_SFI + 1))
-    # fr_SFIhs = np.zeros(shape = (0, eC_SFI + 1))
-
     x = e_MaxLoa60 / 2.0
 
     if f_HS < x :
@@ -91,7 +88,7 @@ def HSBI_FirstMinute(f_HS, f_LWfi, Cons: Consumption):
         fi = xBRN_Intensity(f_TotCon, 60.0)
 
         Cons.SFI_conFM = f_TotCon
-        af_FI = fi
+        Cons.SFI_HSFI = fi
 
         Cons.SFI_gfbox = f_HS - f_TotCon
 
@@ -114,6 +111,9 @@ def HSBI_FirstMinute(f_HS, f_LWfi, Cons: Consumption):
         Cons.SFI_conFM = f_TotCon
 
         Cons.SFI_gfbox = f_HS - f_TotCon
+        
+        fi = xBRN_Intensity(f_TotCon, 60.0)
+        Cons.SFI_HSFI = fi
 
         if Cons.SFI_gfbox < 0:
             Cons.SFI_gfbox = 0
@@ -158,15 +158,7 @@ def HSB_Get(Con: ConOutput, Cons: Consumption, f_Seconds):
         if f_Seconds >= 60.0:
             return HerShr #full consumed amount since Herb/Shrub is depleted after 60 seconds
         else:
-            HSremain = HerShr * (1 - f_Seconds / 60.0) #remaining amount that has yet to be consumed
+            HSremain = HerShr * (1 - (f_Seconds / 60.0)) #remaining amount that has yet to be consumed
             Cons.d_HSt = HerShr - HSremain #total amount that has been consumed
             return Cons.d_HSt
     calc_HS_consumed(HerShr, f_Seconds)
-
-        
-      
-  
-
-
-
-

@@ -20,7 +20,7 @@ path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
 c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
 
-
+#Testing x_BRN_Intensity function
 @pytest.mark.parametrize("f_Con, f_Seconds", [
                   (200, 50,),
                   (200, 50,),
@@ -35,11 +35,12 @@ def test_x_BRN_Intensity(f_Con, f_Seconds):
       
 
 
+#Testing HSBI_FirstMinute function
 @pytest.mark.parametrize("f_HS, f_LWFI", [
                   (4, 50,), #Tests FireInt, f_HS < x
                   (20, 50,),
                   (3, 50,), #Tests FireInt, f_HS < x
-                  (20, 50,)
+                  (290, 50,)
                    ])
 def test_HSBI_FirstMinute(f_HS, f_LWFI):
       Con = Consumption()
@@ -53,8 +54,9 @@ def test_HSBI_FirstMinute(f_HS, f_LWFI):
       c_fofem_lib.do_HSBI_FirstMinute(f_HS, f_LWFI, af_Con_cdouble, af_FI_cdouble)
 
       assert Con.SFI_conFM == af_Con_cdouble[0]
+      assert Con.SFI_HSFI == pytest.approx(af_FI_cdouble[0])
 
-
+#Testing HSBI_Next function
 @pytest.mark.parametrize("lwfireint, f_HS", [
                   (1.2, 50),
                   (0.80, 50),
@@ -75,5 +77,44 @@ def test_HSBI_Next(lwfireint, f_HS):
       c_fofem_lib.do_HSBI_Next(f_LWFI, af_Con_cdouble, af_FI_cdouble)
 
       assert Con.SFI_conN == af_Con_cdouble[0]
+      assert Con.SFI_HSFI == pytest.approx(af_FI_cdouble[0])
+
+#Testing HSB_Get Function when f_Seconds < 60
+@pytest.mark.parametrize("f_ShrCon, f_HerCon, f_seconds", [
+                  (0.80, 1.20, 50),
+                  (0.80, 5.0, 20),
+                  (1.8, 2.2, 30),
+                  (3.4, 8.4, 10)
+                   ])
+def test_HSB_Get(f_ShrCon, f_HerCon, f_seconds):
+     Con = ConOutput()
+     Cons = Consumption()
+
+     Con.f_ShrCon = f_ShrCon
+     Con.f_HerCon = f_HerCon
+     sfi.HSB_Get(Con, Cons, f_seconds)
+
+     assert Cons.d_HSt == pytest.approx(Con.f_ShrCon + Con.f_HerCon-((Con.f_ShrCon + Con.f_HerCon)*(1-(f_seconds/60.0))))
 
 
+#Testing HSB_Get Function when f_Seconds >= 60
+@pytest.mark.parametrize("f_ShrCon, f_HerCon, f_seconds", [
+                  (0.80, 1.20, 60),
+                  (0.80, 5.0, 80),
+                  (2.4, 4.0, 120)
+                   ])
+def test_HSB_Get_allconsumed(f_ShrCon, f_HerCon, f_seconds):
+     Con = ConOutput()
+     Cons = Consumption()
+
+     Con.f_ShrCon = f_ShrCon
+     Con.f_HerCon = f_HerCon
+     sfi.HSB_Get(Con, Cons, f_seconds)
+
+     assert Cons.d_HSt == 0
+
+
+
+
+
+                  
