@@ -915,10 +915,10 @@ def Arrays(all_fuels, interactions:ComponentInteraction):
 
 
 def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic, interactions:ComponentInteraction, fuel_component:FuelComponent, sim_params:GlobalStatic, dufftype:e_DuffType):
-
+    #TODO break first 60s up
     if sim_params.ntimes == 0 or sim_params.number == 0:
         logging.critical("ntimes = 0 or number = 0, can't run")
-        return 0
+        return 1
         
     Arrays(all_fuel)
     now = 1

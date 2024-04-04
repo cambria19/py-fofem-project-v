@@ -157,6 +157,38 @@ class FuelloadInput: #PointStatic
         string = "ID: " + self.s_ID + "\n"
 
         return string
+    
+class PointDynamic:
+    def __init__(self):
+         #TODO what fuel moisture do we want
+        self.fuel_moisture = 0
+        self.duff_moisture = 0                                          # Duff moisture, Limits 10 -> 197.2 
+        self.f_MoistDW1000 = 0                                          # moisture of 1000h down woody fuel
+        self.f_MoistDW100 = 0                                           # moisture of 100h down woody fuel
+        self.f_MoistDW10 = 0                                            # mositure of 10h down woody fuel
+        self.f_MoistDW1 = 0                                             # moisture of 1h down woody fuel
+        self.fi = 50                                                    # fire intensity
+        self.ti = 0.0                                                   # time of ignition
+        self.u = 0.0                                                    # mean horizontal windspeed
+        self.d = 0.0                                                    # fuelbed depth
+        self.tamb = 0.0                                                 # ambient temperature
+        self.wdf = 0.0                                                  # Duff Dry Weight kilograms per cubic meter
+        self.dfm = 0.0                                                  # Duff Moisture - decial percent, 0 -> 1.96 
+        self.r0 = 1.83                                                  # minimum value of mixing parameter
+        self.dr = 0.40                                                  # max - min value of mixing parameter
+        self.f_Pc_CroBrn = 0  
+        
+    def set_fuel_moisture(self, value):
+        self.fuel_moisture = value
+    
+    def set_u(self, value):
+        self.u = value
+        
+    def set_tamb(self, value):
+        self.tamb = value
+        
+    def set_f_Pc_CroBrn(self, value):
+        self.f_Pc_CroBrn = value
 
 
     
@@ -191,7 +223,9 @@ class GlobalStatic:
         self.ComEffSmo = 0.67                                           # combustion efficiency, smoldering
         self.tpig_adj = 273                                             # adjustment factor for tpig
         self.tchar_adj = 273                                            # adjustment factor for tchar
-        self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K  
+        self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K 
+        
+    def set_number 
         
         
 class FuelComponent: 
@@ -329,25 +363,7 @@ class EmissionFactor:
     def set_d_so2s(self, value):
         self.d_so2s = 1.0
                                                  
-                                                    
-
-class PointDynamic:
-    def __init__(self):
-        self.duff_moisture = 0                                          # Duff moisture, Limits 10 -> 197.2 
-        self.f_MoistDW1000 = 0                                          # moisture of 1000h down woody fuel
-        self.f_MoistDW100 = 0                                           # moisture of 100h down woody fuel
-        self.f_MoistDW10 = 0                                            # mositure of 10h down woody fuel
-        self.f_MoistDW1 = 0                                             # moisture of 1h down woody fuel
-        self.fi = 50                                                    # fire intensity
-        self.ti = 0.0                                                   # time of ignition
-        self.u = 0.0                                                    # mean horizontal windspeed
-        self.d = 0.0                                                    # fuelbed depth
-        self.tamb = 0.0                                                 # ambient temperature
-        self.wdf = 0.0                                                  # Duff Dry Weight kilograms per cubic meter
-        self.dfm = 0.0                                                  # Duff Moisture - decial percent, 0 -> 1.96 
-        self.r0 = 1.83                                                  # minimum value of mixing parameter
-        self.dr = 0.40                                                  # max - min value of mixing parameter
-        self.f_Pc_CroBrn = 0                                            # Percent of Crown that burns 0 -> 100 whole num
+                                                                                              # Percent of Crown that burns 0 -> 100 whole num
 
 
 # data structure for intermidiary/per time step consumption data
