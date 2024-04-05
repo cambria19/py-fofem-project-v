@@ -55,6 +55,7 @@ class e_DuffType(Enum):
 class FuelloadInput: #PointStatic
     def __init__(self):
         # fuel load inputs for burnup from the FCCS fuelbed data
+        self.fuelbed_index = 0
         self.s_ID = ""  # Fuelbed num-name
         self.f_Lit = 0  # Litter
         self.f_DW1 = 0  # 1 Hr, 0->1/4 inch
@@ -225,7 +226,15 @@ class GlobalStatic:
         self.tchar_adj = 273                                            # adjustment factor for tchar
         self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K 
         
-    def set_number 
+    def set_number(self, value):
+        self.number = value
+    
+    def set_f_TIMESTEP(self, value):
+        self.f_TIMESTEP = value
+        
+    def set_ntimes(self, value):
+        self.ntimes = value
+        
         
         
 class FuelComponent: 

@@ -2,22 +2,6 @@ import csv
 import pkg_resources
 import numpy as np
 import matplotlib.pyplot as plt
-import logging
-#from .datatypes import FuelloadInput, EmissionFactor, HSFBDCon, ConOutput, HSFBCon, PointDynamic
-#from .heatflux import heatflux_mngr
-#from .herb_shrub_foliage import HSF_Mngr
-
-import py_fofem.herb_shrub_foliage as hf
-import logging
-import py_fofem.duff as fd
-from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, HSFBDCon, PointDynamic, e_Region, e_Season
-
-
-
-import csv
-import pkg_resources
-import numpy as np
-import matplotlib.pyplot as plt
 import py_fofem.herb_shrub_foliage as hf
 import logging
 import py_fofem.duff as fd
@@ -55,7 +39,7 @@ def row_to_flinput(row: list) -> FuelloadInput:
     input.set_covergroup(row[22])
     return input
 
-def load_fuel_data(location):
+def load_fuel_data(location, fuelbed_name:str, flinput:FuelloadInput):
     fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
     
     #select_region(location)
@@ -66,6 +50,10 @@ def load_fuel_data(location):
         next(fuelload_reader)  # skip header row
         for row in fuelload_reader:
             fccs_data.append(row_to_flinput(row))
+            if flinput == fuelbed_name:
+                flinput.fuelbed_index == row
+    return fccs_data
+
             
 def set_env_var(fuel_moisture, ambient_temp, windspeed, percent_crown_burn):
     env_var = PointDynamic()
@@ -74,21 +62,26 @@ def set_env_var(fuel_moisture, ambient_temp, windspeed, percent_crown_burn):
     env_var.set_u = windspeed
     env_var.set_f_Pc_CroBrn = percent_crown_burn
     
-def set_sim_params():
+def set_sim_params(fuelbed, timestep):
+    sim_params = GlobalStatic()
+    sim_params.set_number = len(fuelbed)
+    sim_params.set_f_TIMESTEP = timestep
     
     
             
-def main(location, fuel_moisture, ambient_temp, windspeed, percent_crown_burn):
+def main(location, timestep, fuelbed_name, fuel_moisture, ambient_temp, windspeed, percent_crown_burn):
     flinput = FuelloadInput()
     Con = ConOutput()
     hsfbdcon = HSFBDCon()
     env_var = PointDynamic()
     
-    load_fuel_data()
-    set_env_var(fuel_moisture, ambient_temp, windspeed, percent_crown_burn)
-    set_sim_params()
     
-    #bcm_mngr()
+    fccs_data = load_fuel_data(location, fuelbed_name, flinput)
+    fuelbed = fccs_data[flinput.fuelbed_index]
+    set_env_var(fuel_moisture, ambient_temp, windspeed, percent_crown_burn)
+    set_sim_params(fuelbed, timestep)
+    
+    #bcm_mngr(fuelbed)
     hf.HSF_Mngr(flinput, Con, hsfbdcon, env_var)
     #cm_tot
     return
