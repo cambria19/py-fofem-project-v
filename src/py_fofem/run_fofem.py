@@ -51,7 +51,6 @@ def row_to_flinput(row: list) -> FuelloadInput:
     input.set_f_Shrub(row[9])
     input.set_f_Duff(row[7])
     input.set_f_Depth(row[8])
-    input.set_region(row[0])
     input.set_covergroup(row[22])
     return input
 
@@ -66,6 +65,11 @@ def load_fuel_data(location):
         next(fuelload_reader)  # skip header row
         for row in fuelload_reader:
             fccs_data.append(row_to_flinput(row))
+
+def region_flinput(lat,lon):
+    input = FuelloadInput()
+    input.set_region(lat,lon)
+
             
 def set_env_var(fuel_moisture, ambient_temp, windspeed, percent_crown_burn):
     env_var = PointDynamic()
@@ -74,7 +78,7 @@ def set_env_var(fuel_moisture, ambient_temp, windspeed, percent_crown_burn):
     env_var.set_u = windspeed
     env_var.set_f_Pc_CroBrn = percent_crown_burn
     
-def set_sim_params():
+# def set_sim_params():
     
     
             

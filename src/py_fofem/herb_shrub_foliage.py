@@ -37,7 +37,8 @@ def HSF_Mngr(flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon, env_var
 
     # Duff
     Con.f_DufPre = flinput.f_Duff
-    Con.f_DufCon = duff_manager(hsfbdcon, flinput, env_var)
+    duff_manager(hsfbdcon, flinput, env_var)
+    Con.f_DufCon = hsfbdcon.f_DufCon
     Con.i_DufEqu = hsfbdcon.i_DufPerEqu
     Con.f_DufPos = hsfbdcon.f_DufPost
     Con.f_DufPer = hsfbdcon.f_DufPer

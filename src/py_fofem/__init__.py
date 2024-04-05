@@ -10,9 +10,9 @@ Documentation
 How to access the documentation
 """
 
-from .bcm import (
-    BCM_Mngr,
-)
+# from .bcm import (
+#     BCM_Mngr,
+# )
 from .burnup import (
     brn_run,
 )
