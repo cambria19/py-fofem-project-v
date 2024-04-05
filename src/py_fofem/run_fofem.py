@@ -35,7 +35,6 @@ def row_to_flinput(row: list) -> FuelloadInput:
     input.set_f_Shrub(row[9])
     input.set_f_Duff(row[7])
     input.set_f_Depth(row[8])
-    input.set_region(row[0])
     input.set_covergroup(row[22])
     return input
 
@@ -53,6 +52,11 @@ def load_fuel_data(location, fuelbed_name:str, flinput:FuelloadInput):
             if flinput == fuelbed_name:
                 flinput.fuelbed_index == row
     return fccs_data
+
+
+def region_flinput(lat,lon):
+    input = FuelloadInput()
+    input.set_region(lat,lon)
 
             
 def set_env_var(fuel_moisture, ambient_temp, windspeed, percent_crown_burn):

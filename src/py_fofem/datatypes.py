@@ -1,6 +1,8 @@
 import logging
+import geopandas as gpd
 from enum import Enum
 import numpy as np
+from shapely.geometry import Point
 
 # data structure for consumption inputs:
 class e_Covergroup(Enum):
@@ -31,10 +33,10 @@ class e_Season(Enum):
 class e_Region(Enum):
     # regions
     No_Region = ""
-    SouthEast = "S"
-    InteriorWest = "I"
-    PacificWest = "P"
-    NorthEast = "N"
+    SouthEast = "South East"
+    InteriorWest = "Interior West"
+    PacificWest = "Pacific West"
+    NorthEast = "North East"
 
 
 class e_FuelCat(Enum):
@@ -94,16 +96,28 @@ class FuelloadInput: #PointStatic
         self.f_Lit = float(value)
 
     def set_f_DW1(self, value):
-        self.f_DW1 = float(value)
+        if 0 <= float(value) <= 0.25:
+            self.f_DW1 = float(value)
+        else:
+            logging.warning("f_DW1 must be between 0 and 0.25")
 
     def set_f_DW10(self, value):
-        self.f_DW10 = float(value)
-
-    def set_f_DW100(self, value):
-        self.f_DW100 = float(value)
+        if 0.25 <= float(value) <= 1.0:
+            self.f_DW10 = float(value)
+        else:
+            logging.warning("f_DW10 must be between 0.25 and 1")
     
+    def set_f_DW100(self, value):
+        if 1 <= float(value) <= 3.0:
+            self.f_DW100 = float(value)
+        else:
+            logging.warning("f_DW100 must be between 1 and 3")
+
     def set_f_LitMoi(self, value):
-        self.f_LitMoi = float(value)
+        if 1.0 <= float(value) <= 100.0:
+            self.f_LitMoi = float(value)
+        else:
+            logging.warning("f_LitMoi must be between 1.0 and 100.0")
 
     def set_f_Snd_DW6(self, value):
         self.f_Snd_DW6 = float(value)
@@ -136,15 +150,29 @@ class FuelloadInput: #PointStatic
         self.f_Shrub = float(value)
 
     def set_f_Duff(self, value):
-        self.f_Duff = float(value)
+        if 0.446 <= float(value) <= 356.78:
+            self.f_Duff = float(value)
+        else:
+            logging.warning("f_Duff must be between 0.446 and 356.78")
 
     def set_f_Depth(self, value):  # 0-999
-        self.f_Depth = float(value)
+        if 0 <= float(value) <= 999:
+            self.f_Depth = float(value)
+        else:
+            logging.warning("f_Depth must be between 0 and 999")
 
-    # TODO solve issue with multiple regions
-    def set_region(self, value):
+    def set_region(self, lat, lon):
+        fofem_regions_shp = 'tests/SpatialFOFEM/FOFEMregions/FOFEM_regions-polygon.shp'
+        regions = gpd.read_file(fofem_regions_shp)
+
+        def identify_region(lat,lon, regions):
+            point = Point(lon, lat)
+            for index, row in regions.iterrows():
+                if point.within(row['geometry']):
+                    return row['Name']
+        value = identify_region(lat, lon, regions)
         self.region = e_Region(value)
-
+        
     def set_covergroup(self, value):
         try:
             self.covergroup = e_Covergroup(value)
@@ -374,7 +402,36 @@ class EmissionFactor:
                                                  
                                                                                               # Percent of Crown that burns 0 -> 100 whole num
 
+    def set_duff_moisture(self, value):
+        if 10 <= float(value) <= 197.2:
+            self.duff_moisture = float(value)
+        else:
+            logging.warning("duff_moisture must be between 10 and 197.2")
 
+    def set_f_MoistDW10(self, value):
+        if 3 <= float(value) <= 298:
+            self.f_MoistDW10 = float(value)
+        else:
+            logging.warning("f_MoistDW10 must be between 3 and 298")
+
+    def set_f_MoistDW1000(self, value):
+        if 1 <= float(value) <= 300:
+            self.f_MoistDW1000 = float(value)
+        else:
+            logging.warning("f_MoistDW1000 must be between 1 and 300")
+
+    def set_f_Pc_CroBrn(self, value):
+        if 0 <= float(value) <= 100:
+            self.f_Pc_CroBrn = float(value)
+        else:
+            logging.warning("f_Pc_CroBrn must be between 0 and 100")
+ 
+    def set_dfm(self, value):
+        if 0 <= float(value) <= 1.96:
+            self.dfm = float(value)
+        else:
+            logging.warning("dfm must be between 0 and 1.96")
+  
 # data structure for intermidiary/per time step consumption data
 # the python version of the cpp ES structure
 class Consumption:
@@ -383,6 +440,11 @@ class Consumption:
         self.timestep = 0
         self.dN_count = 0
         self.d_DuffCon = 0  # duff consumed per timestep
+        self.d_HSt = 0  #  before being converted: herb, shrub, foliage consumed per timestep 
+        self.SFI_conFM = 0 # for SFI, amount herb/shrub comsumed in first minute (HSBI_FirstMinute)
+        self.SFI_conN = 0  # for SFI, amount herb/shrub consumed next (HSBI_Next)
+        self.SFI_HSFI = 0  #FI for herb/shrub in SFI (HSBI_Next)
+        self.SFI_gfbox = 0  #gf_box in SFI
         self.d_HSFBCon = 0  # herb, shrub, foliage consumed per timestep
         self.d_cn_Lit = 0  # litter consumed per timestep
         self.d_cn_1Hr = 0  # 1h woody fuels consumed per timestep

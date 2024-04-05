@@ -280,8 +280,11 @@ def test_Equ_CP_Per(duff_depth, lit, litmoi):
     (e_Covergroup.GrassGroup, e_Region.InteriorWest, e_FuelCat.Natural, 2, 197.2, 1, 0.90, 1.1), #interior west, grass, high dfm
     (e_Covergroup.SageBrush, e_Region.PacificWest, e_FuelCat.Natural, 10, 20, 1, 0.80, 1.2), #pacificwest, sage, low dfm
     (e_Covergroup.ShrubGroup, e_Region.InteriorWest, e_FuelCat.Natural, 20, 197.2, 1, 1.1, 1.4), #interior west, shrub, high dfm
-    (e_Covergroup.CoastPlain, e_Region.SouthEast, e_FuelCat.Natural, 80, 20, 20, 1.2, 2.1) #southeast coastal plain
+    (e_Covergroup.CoastPlain, e_Region.SouthEast, e_FuelCat.Natural, 80, 20, 20, 1.2, 2.1), #southeast coastal plain
+    (e_Covergroup.CoastPlain, e_Region.SouthEast, e_FuelCat.Natural, 1.2, 20, 2.142, -1.2, 2.1), #southeast coastal plain
+    (e_Covergroup.CoastPlain, e_Region.SouthEast, e_FuelCat.Natural, .2, 20, 2.142, .2, .3) #southeast coastal plain
     ]) 
+
         
 def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit, lit_moi):
     env_var = PointDynamic()
@@ -318,4 +321,5 @@ def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit,
     assert hsfbdcon.i_DufPerEqu == duff_cstruct.i_PerEqu
     print(hsfbdcon.i_DufPerEqu)
     assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
+
     
