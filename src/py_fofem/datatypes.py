@@ -253,7 +253,7 @@ class GlobalStatic:
         self.tchar_adj = 273                                            # adjustment factor for tchar
         self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K 
         
-    def set_number 
+        # def set_number 
         
         
 class FuelComponent: 
