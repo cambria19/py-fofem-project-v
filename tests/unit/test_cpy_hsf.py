@@ -54,14 +54,14 @@ def test_shrub_eq236(season, f_Shrub):
     
 #test hsf manager with c
 @pytest.mark.parametrize("cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture, lit_moi, f_DW1, f_DW10", [
-                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 10.0, 1.2, 0.20, 0.80),
-                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Summer, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 10.0, 1.2, 0.20, 0.80),  
-                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 10.0, 0.80, 0.20, 0.80),
-                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 50., 1.2, 0.20, 0.80),
-                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Fall, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 50., 1.2, 0.20, 0.80),
-                  (e_Covergroup.RedJacPin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 50., 1.2, 0.20, 0.80),
-                  (e_Covergroup.CoastPlain, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 50., 1.2, 0.20, 0.80),
-                  (e_Covergroup.ShrubGroup, e_Region.NorthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 50., 1.2, 0.20, 0.80)
+                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 0.100, 1.2, 0.20, 0.80),
+                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Summer, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 0.100, 1.2, 0.20, 0.80),  
+                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 0.100, 0.80, 0.20, 0.80),
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Fall, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.RedJacPin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.CoastPlain, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.ShrubGroup, e_Region.NorthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 100, 0.50, 1.2, 0.20, 0.80)
                   ])
 def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture, lit_moi, f_DW1, f_DW10):
     #add cases that test lines 118, 125, 184, 216, 349
@@ -82,10 +82,10 @@ def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb
     flinput.f_Lit = f_Lit
     flinput.f_Duff = f_Duff
     flinput.f_DuffDepth = f_DuffDepth
-    flinput.f_LitMoi = lit_moi
+    env_var.f_LitMoi = lit_moi
     flinput.f_DW1 = f_DW1
     flinput.f_DW10 = f_DW10
-    env_var.duff_moisture = duff_moisture
+    env_var.dfm = duff_moisture
     
     
     cons_input_cstruct.cr_CoverGroup = str(cover_group)[13:].encode('ascii')
@@ -100,7 +100,7 @@ def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb
     cons_input_cstruct.f_LitMoi = lit_moi
     cons_input_cstruct.f_DW1 = f_DW1
     cons_input_cstruct.f_DW10 = f_DW10
-    cons_input_cstruct.f_MoistDuff = duff_moisture
+    cons_input_cstruct.f_MoistDuff = duff_moisture*100
     cons_input_cstruct.cr_DufMoiMet = b'Entire'
 
     

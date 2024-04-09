@@ -92,7 +92,7 @@ def FireIntensity(all_fuels, interactions:ComponentInteraction):
         noduffterm = (1.0 - sim_params.ash) * fuel_component.htval * wnoduff * 1e-03 #non ash fuel * heat of combustion * comsumption rate * 1e-3
         
         
-        if fuel_component.area > sim_params.e_small: 
+        if fuel_component.area > 1e-8: 
             fuel_component.fint = term / fuel_component.area - term  # fint = correction to fi to compute local intensity that may be different due to k burning
         else: 
             fuel_component.fint = 0
@@ -188,7 +188,7 @@ def TIgnite(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar, tamb, sim_params:Glo
         xav = 0.5 * (xlo + xhi)
         fav = ff(xav, tpfi, tpig, tamb)
 
-        if abs(fav) > sim_params.e_small:
+        if abs(fav) > 1e-8:
             if fav < 0.0:
                 xlo = xav
             if fav > 0.0:
@@ -914,9 +914,9 @@ def Arrays(all_fuels, interactions:ComponentInteraction):
 #all fuel is a list of all fuel components
 
 
-def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic, interactions:ComponentInteraction, fuel_component:FuelComponent, sim_params:GlobalStatic, dufftype:e_DuffType):
+def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, fuel_component:FuelComponent, sim_params:GlobalStatic, dufftype:e_DuffType):
     #TODO break first 60s up
-    if sim_params.ntimes == 0 or sim_params.number == 0:
+    if con.ntimes == 0:
         logging.critical("ntimes = 0 or number = 0, can't run")
         return 1
         
@@ -943,20 +943,20 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
     #es_calc()
 
     # do timesteps (15s default)
-    while now <= sim_params.ntimes:  # max time steps to do
+    while now <= con.ntimes:  # max time steps to do
         d_ConWooLit = step(all_fuel, dt, now, d_Time, d_dfi, fuel_component, interactions, env_var, sim_params)
         fi = FireIntensity(all_fuel, interactions)  # fire intensity wood litter
         d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 15)  # duff that burns this time step
         #es_calc()
         
         now = now + 1
-        d_Time = d_Time + sim_params.dt
+        d_Time = d_Time + dt
 
-        if fi <= sim_params.fimin:  # minimum fire intensity needed to maintain burning
+        if fi <= 0.1:  # minimum fire intensity needed to maintain burning
             if d_Duf_Tot != 0:
                 continue
             break
 
-    return
+    return d_ConWooLit, d_DuffCon
 
     
