@@ -52,6 +52,7 @@ class e_DuffType(Enum):
     PeatHigh = "PeatHigh"
     DuffLow = "DuffLow"
     DuffHigh = "DuffHigh"
+    none = "none"
 
 
 class FuelloadInput: #PointStatic
@@ -169,8 +170,10 @@ class FuelloadInput: #PointStatic
             for index, row in regions.iterrows():
                 if point.within(row['geometry']):
                     return row['Name']
+    
         value = identify_region(lat, lon, regions)
-        self.region = e_Region(value)
+        #self.region = e_Region(value)
+        self.region = "Pacific West"
         
     def set_covergroup(self, value):
         try:
@@ -283,7 +286,7 @@ class FuelComponent:
         self.ak =     0.0                                               # dimensionless parameter that scales the planform area of a particle to its area of influence
         self.wdry =   0.0                                               # ovendry mass loading , kg / sq m
         self.fmois =  0.0                                               # moisture content , fraction dry mass
-        self.dendry = 0.0                                                  # ovendry mass density , kg / cu m
+        self.dendry = 0.0                                               # ovendry mass density , kg / cu m
         self.sigma =  0.0                                               # surface to volume ratio , 1 / m                                            
         self.alfa =   0.0                                               # dry thermal diffusivity of component , sq m / s
         self.tpig =   0.0                                               # ignition temperature , K
@@ -294,6 +297,10 @@ class FuelComponent:
         self.work =   0.0                                               # workspace array
         self.htval =  0.0                                               # heat of combustion J/kg
         self.condry = 0.133                                             # thermal conductivity W / m  K , ovendry 
+        
+
+        
+        
           
                                   
 sim_params = GlobalStatic()
@@ -364,6 +371,12 @@ class Consumption:
         self.SFI_conN = 0  # for SFI, amount herb/shrub consumed next (HSBI_Next)
         self.SFI_HSFI = 0  #FI for herb/shrub in SFI (HSBI_Next)
         self.SFI_gfbox = 0  #gf_box in SFI
+        
+        self.dr_Lst = 0
+        self.dr_Cur = 0
+        self.dr_Dif = 0
+        self.dr_Done = 0
+        self.dr_DD = 0
 
 
 
@@ -400,11 +413,7 @@ class HSFBDCon:
 # Kilowatts per square meter
 class Emission:
     def __init__(self):
-        self.dr_Lst = 0
-        self.dr_Cur = 0
-        self.dr_Dif = 0
-        self.dr_Done = 0
-        self.dr_DD = 0
+
 
         # amounts at each timestep
         self.f_PM25 = 0
@@ -542,14 +551,14 @@ class EmiOutput:
         self.f_COF = 0
         self.f_CO2F = 0
         self.f_NOXF = 0
-        self.f_SO2
+        self.f_SO2 = 0
         self.f_PM10S = 0  # Smoldering
         self.f_PM25S = 0
         self.f_CH4S = 0
         self.f_COS = 0
         self.f_CO2S = 0
         self.f_NOXS = 0
-        self.f_SO2S
+        self.f_SO2S =0
         self.f_PM10S_Duff = 0  # Smoldering
         self.f_PM25S_Duff = 0
         self.f_CH4S_Duff = 0

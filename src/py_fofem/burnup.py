@@ -3,7 +3,7 @@ import math
 import numpy as np
 
 
-from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, GlobalStatic, PointDynamic, Consumption, HSFBDCon, ConOutput, e_DuffType
+from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, GlobalStatic, PointDynamic, Consumption, HSFBDCon, ConOutput, e_DuffType, SigmaVals
 from .duff import duff_manager
 from .es_calc import es_calc
 from .utils import loc, tpa_to_kisq
@@ -74,7 +74,7 @@ def Duff_CPTS(con, d_Duf_CPT, d_timeSec):
 
 
 def FireIntensity(all_fuels, interactions:ComponentInteraction):
-    #TODO check how moisture is handled, latent heat?
+    #TODO check how moisture is handled, latent heat?, 
     sim_params = GlobalStatic()
     con = Consumption()
     d_TotFla = 0
@@ -880,6 +880,10 @@ def Arrays(all_fuels, interactions:ComponentInteraction):
             interactions.diam[interaction_index] = componant_diam
             interaction_index = interaction_index + 1
             interactions.WOO[interaction_index]  = fuel_component.wdry * interactions.xmat[interaction_index]
+            
+            
+
+    
 
 #def es_calc(sim_params:GlobalStatic):
 #    if sim_params.gf_CriInt < 0:
@@ -913,21 +917,17 @@ def Arrays(all_fuels, interactions:ComponentInteraction):
 
 #all fuel is a list of all fuel components
 
-
-def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, fuel_component:FuelComponent, sim_params:GlobalStatic, dufftype:e_DuffType):
+def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, fuel_component:FuelComponent, sim_params:GlobalStatic, dufftype:e_DuffType, sigma_vals:SigmaVals):
     #TODO break first 60s up
-    if con.ntimes == 0:
-        logging.critical("ntimes = 0 or number = 0, can't run")
-        return 1
-        
-    Arrays(all_fuel)
+         
+    Arrays(all_fuel, interactions)
     now = 1
     d_Time = env_var.ti
 
     # Consume duff
     duff_manager(hsfbdcon, flinput, sim_params)  # percent duff consumed
 
-    d_tdf, ad_Duf_CPTS, d_dfi = DuffBurn(env_var.wdf, env_var.dfm, hsfbdcon.f_DufPer, dufftype)
+    d_tdf, ad_Duf_CPTS, d_dfi = DuffBurn(flinput.f_Duff, env_var.dfm, hsfbdcon.f_DufPer, dufftype)
     if d_Time > d_tdf:  # after this time duff will burn out
             d_dfi = 0
             
@@ -941,6 +941,8 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
     d_FBfi = BRN_Intensity(f_ConBraFol, 60)
     fi = fi +d_FBfi + d_dfi # + d_HSFI ,fire intensity for all fuels
     #es_calc()
+    save_consumed_amounts(all_fuel, interactions, con, sigma_vals, flinput)
+    con.ntimes = con.ntimes + 60/dt
 
     # do timesteps (15s default)
     while now <= con.ntimes:  # max time steps to do
@@ -948,6 +950,7 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
         fi = FireIntensity(all_fuel, interactions)  # fire intensity wood litter
         d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 15)  # duff that burns this time step
         #es_calc()
+        save_consumed_amounts(all_fuel, interactions, con, sigma_vals, flinput)
         
         now = now + 1
         d_Time = d_Time + dt
@@ -956,7 +959,9 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
             if d_Duf_Tot != 0:
                 continue
             break
+        
+        con.ntimes = con.ntimes + 1
 
-    return d_ConWooLit, d_DuffCon
+    return 0
 
     
