@@ -161,7 +161,7 @@ class FuelloadInput: #PointStatic
             logging.warning("f_Depth must be between 0 and 999")
 
     def set_region(self, lat, lon):
-        fofem_regions_shp = 'tests/SpatialFOFEM/FOFEMregions/FOFEM_regions-polygon.shp'
+        fofem_regions_shp = 'data/FOFEMregions/FOFEM_regions-polygon.shp'
         regions = gpd.read_file(fofem_regions_shp)
 
         def identify_region(lat,lon, regions):

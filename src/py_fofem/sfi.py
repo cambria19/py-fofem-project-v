@@ -19,8 +19,8 @@ e_MaxLoa15 = e_MaxLoa60 / 4.0
 # These fire intensity values are used to do the non-duff soil
 # so we only store the fire intensity for wood liter herb shrub
 eC_SFI = 6000  # Soil Heating fire intensity array
-fr_SFI = [-1.0] * eC_SFI
-fr_SFIhs = [-1.0] * eC_SFI
+fr_SFI = np.zeros(eC_SFI + 1)
+fr_SFIhs = np.zeros(eC_SFI + 1)
 
 # %%
 def HSBI_Next(f_HS, f_LWfi, Con: Consumption):
