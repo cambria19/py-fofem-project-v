@@ -52,18 +52,18 @@ class e_DuffType(Enum):
     PeatHigh = "PeatHigh"
     DuffLow = "DuffLow"
     DuffHigh = "DuffHigh"
+    none = "none"
 
 
 class FuelloadInput: #PointStatic
     def __init__(self):
         # fuel load inputs for burnup from the FCCS fuelbed data
+        self.fuelbed_index = 0
         self.s_ID = ""  # Fuelbed num-name
         self.f_Lit = 0  # Litter
         self.f_DW1 = 0  # 1 Hr, 0->1/4 inch
         self.f_DW10 = 0  # 10 Hr, 1/4 -> 1 inch
         self.f_DW100 = 0  # 100 Hr, 1 -> 3 inch
-
-        self.f_LitMoi = 0  # Lit Moist, only use for Cov Typ Grp CoastPln
 
         self.f_Snd_DW6 = 0  # Large Wood Sound 1000 Hr ,6,9 & 20+ size classes
         self.f_Snd_DW9 = 0
@@ -71,6 +71,7 @@ class FuelloadInput: #PointStatic
         self.f_Rot_DW6 = 0  # Large Wood Rotten 1000 Hr
         self.f_Rot_DW9 = 0
         self.f_Rot_DW20 = 0
+        
         # fuel load inputs for non burnup calc
         self.f_CroFol = 0  # Crown Foliage Load
         self.f_CroBra = 0  # Crown Branch Load
@@ -169,8 +170,10 @@ class FuelloadInput: #PointStatic
             for index, row in regions.iterrows():
                 if point.within(row['geometry']):
                     return row['Name']
+    
         value = identify_region(lat, lon, regions)
-        self.region = e_Region(value)
+        #self.region = e_Region(value)
+        self.region = "Pacific West"
         
     def set_covergroup(self, value):
         try:
@@ -189,55 +192,78 @@ class FuelloadInput: #PointStatic
 class PointDynamic:
     def __init__(self):
          #TODO what fuel moisture do we want
-        self.fuel_moisture = 0
-        self.duff_moisture = 0                                          # Duff moisture, Limits 10 -> 197.2 
+
         self.f_MoistDW1000 = 0                                          # moisture of 1000h down woody fuel
         self.f_MoistDW100 = 0                                           # moisture of 100h down woody fuel
         self.f_MoistDW10 = 0                                            # mositure of 10h down woody fuel
         self.f_MoistDW1 = 0                                             # moisture of 1h down woody fuel
+        self.f_LitMoi = 0                                               # Lit Moist, only use for Cov Typ Grp CoastPln
+        self.dfm = 0.0                                                  # Duff Moisture - decial percent, 0.1 -> 1.96 
         self.fi = 50                                                    # fire intensity
-        self.ti = 0.0                                                   # time of ignition
+        self.ti = 60                                                    # time of ignition
         self.u = 0.0                                                    # mean horizontal windspeed
-        self.d = 0.0                                                    # fuelbed depth
-        self.tamb = 0.0                                                 # ambient temperature
-        self.wdf = 0.0                                                  # Duff Dry Weight kilograms per cubic meter
-        self.dfm = 0.0                                                  # Duff Moisture - decial percent, 0 -> 1.96 
+        self.d = 0.3                                                    # fuelbed height
+        self.tamb = 21                                                  # ambient temperature
+        self.dfm = 0.0                                                  # Duff Moisture - decial percent, 0.1 -> 1.96 
         self.r0 = 1.83                                                  # minimum value of mixing parameter
         self.dr = 0.40                                                  # max - min value of mixing parameter
         self.f_Pc_CroBrn = 0  
         
-    def set_fuel_moisture(self, value):
-        self.fuel_moisture = value
+        
+    def set_f_MoisDW1000(self, value):
+        if 1 <= float(value) <= 300:
+            self.f_MoistDW1000 = float(value)
+        else:
+            logging.warning("f_MoistDW1000 must be between 1 and 300")
+        
+    def set_f_MoisDW100(self, value):
+        if 1 <= float(value) <= 300:
+            self.f_MoistDW1000 = float(value)
+        else:
+            logging.warning("f_MoistDW1000 must be between 1 and 300")
+        
+    def set_f_MoisDW10(self, value):
+        if 3 <= float(value) <= 298:
+            self.f_MoistDW10 = float(value)
+        else:
+            logging.warning("f_MoistDW10 must be between 3 and 298")
+        
+    def set_f_MoisDW1(self, value):
+        self.f_MoisDW1 = value
+        
+    def set_f_LitMoi(self, value):
+        self.f_LitMoi = value
     
+    def set_dfm(self, value):
+        if 0 <= float(value) <= 1.96:
+            self.dfm = float(value)
+        else:
+            logging.warning("dfm must be between 0 and 1.96")
+        
+    def set_d(self, value):
+        self.d = value
+        
     def set_u(self, value):
-        self.u = value
+        self.u_wind = value
         
     def set_tamb(self, value):
         self.tamb = value
         
     def set_f_Pc_CroBrn(self, value):
-        self.f_Pc_CroBrn = value
+        if 0 <= float(value) <= 100:
+            self.f_Pc_CroBrn = float(value)
+        else:
+            logging.warning("f_Pc_CroBrn must be between 0 and 100")
 
 
     
 class GlobalStatic:
     def __init__(self):
         #simulation parameters
-        self.MAXNO = 20  # Max number of fuel loadings allowed
-        self.l_MAX_TIMES = 3000                                         # maximum number iterations burnup does, default 3000  
-        self.f_TIMESTEP = 15                                            # time step for integration of burning rates.                 
-        self.MAXKL = round(self.MAXNO * (self.MAXNO + 1) / 2 + self.MAXNO)
-        self.MXSTEP = 20                                                # max dimension of historical sequences
-        self.number = 0                                                 # number of fuel componants
-        self.ntimes = 0                                                 # number of iterations
-        self.dt = 0.0                                                   # change in time
+        self.MAXNO = 20   # Max number of fuel loadings allowed           
+        self.MXSTEP = 20  # max dimension of historical sequences
         self.tpdry = 353.0                                              # temperature ( all components ) start drying ( K )
         self.gf_CriInt = 15                                             # fire intensity that decides smoldering vs flaming
-        
-        self.e_small = 1e-8                                             # lower fuel load limit
-        self.e_big = 1e6
-        self.fimin = 0.1 
-        
         self.htval = 18600.0                                            # low heat of combustion , J / kg
         self.Snd_dendry = 513.0                                         # ovendry mass density, kg/cum Sound
         self.Rot_dendry = 224.0                                         # ovendry mass density, kg/cum Rotten
@@ -253,7 +279,6 @@ class GlobalStatic:
         self.tchar_adj = 273                                            # adjustment factor for tchar
         self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K 
         
-        # def set_number 
         
         
 class FuelComponent: 
@@ -272,6 +297,10 @@ class FuelComponent:
         self.work =   0.0                                               # workspace array
         self.htval =  0.0                                               # heat of combustion J/kg
         self.condry = 0.133                                             # thermal conductivity W / m  K , ovendry 
+        
+
+        
+        
           
                                   
 sim_params = GlobalStatic()
@@ -292,7 +321,7 @@ class ComponentInteraction:
         self.qdot   = np.zeros((sim_params.MAXNO*(sim_params.MAXNO +1)//2, sim_params.MXSTEP))           # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
 
     def __str__(self):
-        return f'xmat:{str(self.xmat):s}\ntdry:{str(self.tdry):s}tign{str(self.tign):s}\ntout:{str(self.tout):s}\nWOO:{str(self.WOO):s}:\nwodot:{str(self.wodot):s}\ndiam:{str(self.diam):s}\nddot:{str(self.ddot):s}\nqcum:{str(self.qcum):s}\ntcum:{str(self.tcum):s}\nacum:{str(self.acum):s}\nqdot:{str(self.qdot):s}'
+        return f'xmat:{str(self.xmat):s}\ntdry:{str(self.tdry):s}tign{str(self.tign):s}\ntout:{str(self.tout):s}\nWOO:{str(self.WOO):s}:\nwodot:{str(self.con_rate):s}\ndiam:{str(self.diam):s}\nddot:{str(self.ddot):s}\nqcum:{str(self.qcum):s}\ntcum:{str(self.tcum):s}\nacum:{str(self.acum):s}\nqdot:{str(self.qdot):s}'
     
                                             
 class SigmaVals:
@@ -307,8 +336,237 @@ class SigmaVals:
         self.e_SURat_DWk_6_9  = 21.9
         self.e_SURat_DWk_9_20 = 12.7
         self.e_SURat_DWk_20   = 5.91
+                                                 
+                                                                                             
+  
+# data structure for intermidiary/per time step consumption data
+# the python version of the cpp ES structure
+class Consumption:
+    def __init__(self):
+        self.ntimes = 0                 # number of iterations so far
+        self.cr_BrnIg = ""              # YES or NO, is the model ignited under current conditions
+        
+        self.d_cd_duff = 0              # duff consumed per timestep
+        self.d_cn_canopy = 0            # canopy fuels consumed per timestep,
+        self.d_cn_HS = 0                # herb, shrub consumed per timestep
+        self.d_cn_Lit = 0               # litter consumed per timestep
+        self.d_cn_1Hr = 0               # 1h woody fuels consumed per timestep
+        self.d_cn_10Hr = 0              # 10h woody fuels consumed per timestep
+        self.d_cn_100Hr = 0             # 100h woody fueld consumed per timestep
+        self.d_cn_1kHr = 0              # 1000h woody fuels consumed per timestep, smolder and flame
+        self.d_cn_canopy = 0            # 1000h woody fuels consumed per timestep, smolder and flame
+        
+        self.d_cn_LitSmoPerCent =  0    # percent of litter that was smoldering this timestep, 0 or 1)
+        self.d_cn_1HrSmoPerCent = 0     # percent of 1h that was smoldering this timestep, 0 or 1)
+        self.d_cn_10HrSmoPerCent = 0    # percent of 10h that was smoldering this timestep, 0 or 1)
+        self.d_cn_100HrSmoPerCent = 0   # percent of 100h that was smoldering this timestep, 0 or 1)
+        self.d_cn_1kSmoPerCent = 0      # percent of 1000h that was smoldering this timestep, 0 to 100)
+        self.d_cn_SmoConPC = 0          # percent of all woody and litter consumed by smoldering this timestep
+        self.d_cn_1kHrFla = 0           # percent of 1k h fuels consumed by flaming this timestep
+        self.dN_FlaCon = 0              # flaming consumed total
+        self.dN_SmoCon = 0              # smoldering consumed total
+
+        
+        self.SFI_conFM = 0 # for SFI, amount herb/shrub comsumed in first minute (HSBI_FirstMinute)
+        self.SFI_conN = 0  # for SFI, amount herb/shrub consumed next (HSBI_Next)
+        self.SFI_HSFI = 0  #FI for herb/shrub in SFI (HSBI_Next)
+        self.SFI_gfbox = 0  #gf_box in SFI
+        
+        self.dr_Lst = 0
+        self.dr_Cur = 0
+        self.dr_Dif = 0
+        self.dr_Done = 0
+        self.dr_DD = 0
 
 
+
+class HSFBDCon:
+    def __init__(self):
+        self.f_HerPer = 0  # Percent Amount Herb Consumed
+        self.i_HerPerEqu = 0
+        self.f_HerPost = 0
+        self.f_HerCon = 0
+        self.f_ShrPer = 0  # Percent Amount Shrub Consumed
+        self.i_ShrPerEqu = 0
+        self.f_ShrPost = 0
+        self.f_ShrCon = 0
+        self.f_BraPer = 0  # Percent Amount Branch Consumed
+        self.f_BraPost = 0
+        self.f_BraCon = 0
+        self.f_FolPer = 0  # Percent Amount Foliage Consumed
+        self.f_FolPost = 0
+        self.f_FolCon = 0
+        self.f_DufPer = 0  # Percent Amount Consumed
+        self.i_DufPerEqu = 0
+        self.f_DufRed = 0  # How many inches of duff get removed
+        self.f_DufPost = 0
+        self.f_DufCon = 0
+        self.i_RedEqu = 0 
+        self.i_LitEqu = 0
+        self.f_PerLit = 0 #Percent Litter Consumed
+        self.f_MSEPer = 0
+        self.i_MSEEqu = 0
+
+
+# data structure for Emissions that gets updated every timestep
+# Emission are in g/sq m, Gram per Square meter
+# Kilowatts per square meter
+class Emission:
+    def __init__(self):
+
+
+        # amounts at each timestep
+        self.f_PM25 = 0
+        self.f_PM10 = 0
+        self.f_CH4 = 0
+        self.f_CO2 = 0
+        self.f_CO = 0
+        self.f_NOX = 0
+        self.f_SO2 = 0
+
+        self.f_PM25F = 0  # Flame Totals
+        self.f_CH4F = 0
+        self.f_COF = 0
+        self.f_CO2F = 0
+        self.f_PM10F = 0
+        self.f_NOXF = 0
+        self.f_SO2F = 0
+
+        self.f_PM25S = 0  # Smoldering Totals
+        self.f_CH4S = 0  # THIS INCLUDES DUFF
+        self.f_COS = 0
+        self.f_CO2S = 0
+        self.f_PM10S = 0
+        self.f_NOXS = 0
+        self.f_SO2S = 0
+
+        self.f_PM25S_Duff = 0  # Smoldering Duff - Only
+        self.f_CH4S_Duff = 0
+        self.f_COS_Duff = 0
+        self.f_CO2S_Duff = 0
+        self.f_PM10S_Duff = 0
+        self.f_NOXS_Duff = 0
+        self.f_SO2S_Duff = 0
+
+        # running totals
+        self.dN_PM25F = 0  # Flame Totals
+        self.dN_CH4F = 0
+        self.dN_COF = 0
+        self.dN_CO2F = 0
+        self.dN_PM10F = 0
+        self.dN_NOXF = 0
+        self.dN_SO2F = 0
+
+        self.dN_PM25S = 0  # Smoldering Totals
+        self.dN_CH4S = 0
+        self.dN_COS = 0
+        self.dN_CO2S = 0
+        self.dN_PM10S = 0
+        self.dN_NOXS = 0
+        self.dN_SO2S = 0
+
+        self.dN_PM25S_Duff = 0  # Smoldering Duff - Only
+        self.dN_CH4S_Duff = 0
+        self.dN_COS_Duff = 0
+        self.dN_CO2S_Duff = 0
+        self.dN_PM10S_Duff = 0
+        self.dN_NOXS_Duff = 0
+        self.dN_SO2S_Duff = 0
+
+
+# data structure for consumption outputs
+class ConOutput:
+    def __init__(self):
+        # All fuel loads are in Tons Per Acre
+
+        self.f_LitPre = 0  # Preburn loading
+        self.f_LitCon = 0  # Consumed amount
+        self.f_LitPos = 0  # Post burn loading (remaining load)
+        self.f_LitPer = 0  # percent of load consumed
+
+        self.f_DW1Pre = 0
+        self.f_DW1Con = 0
+        self.f_DW1Pos = 0
+        self.f_DW1Per = 0
+
+        self.f_DW10Pre = 0
+        self.f_DW10Con = 0
+        self.f_DW10Pos = 0
+        self.f_DW10Per = 0
+
+        self.f_DW100Pre = 0
+        self.f_DW100Con = 0
+        self.f_DW100Pos = 0
+        self.f_DW100Per = 0
+
+        self.f_DW1kPre = 0  # Pre fire load
+        self.f_DW1kCon = 0  # Consumed amount
+        self.f_DW1kPos = 0  # Post Fire Remaining load
+        self.f_DW1kPer = 0  # Percent Pre Load was reduced by
+
+        # Duff
+        self.f_DufPre = 0
+        self.f_DufCon = 0
+        self.f_DufPos = 0
+        self.f_DufPer = 0
+        #herb
+        self.f_HerPre = 0
+        self.f_HerCon = 0
+        self.f_HerPos = 0
+        self.f_HerPer = 0
+        # Shrub
+        self.f_ShrPre = 0
+        self.f_ShrCon = 0
+        self.f_ShrPos = 0
+        self.f_ShrPer = 0
+        # Foliage
+        self.f_FolPre = 0
+        self.f_FolCon = 0
+        self.f_FolPos = 0
+        self.f_FolPer = 0
+        # Branch
+        self.f_BraPre = 0
+        self.f_BraCon = 0
+        self.f_BraPos = 0
+        self.f_BraPer = 0
+        #Canopy
+        self.f_CanPre = 0
+        self.f_CanCon = 0
+        self.f_CanPos = 0 
+
+        # Flame & Smoldering Duration, which is the time step in which the emissions stop (last one) (s).
+        self.f_FlaDur = 0
+        self.f_SmoDur = 0
+        # Total loads consumed in Flaming and Smoldering (Ton/acre)
+        self.f_FlaCon = 0  # Total Flame Consumed
+        self.f_SmoCon = 0  # Total Smold Consumed
+
+
+# data struct for emmission outputs
+class EmiOutput:
+    def __init__(self):
+        self.f_PM10F = 0  # Flaming
+        self.f_PM25F = 0
+        self.f_CH4F = 0
+        self.f_COF = 0
+        self.f_CO2F = 0
+        self.f_NOXF = 0
+        self.f_SO2 = 0
+        self.f_PM10S = 0  # Smoldering
+        self.f_PM25S = 0
+        self.f_CH4S = 0
+        self.f_COS = 0
+        self.f_CO2S = 0
+        self.f_NOXS = 0
+        self.f_SO2S =0
+        self.f_PM10S_Duff = 0  # Smoldering
+        self.f_PM25S_Duff = 0
+        self.f_CH4S_Duff = 0
+        self.f_COS_Duff = 0
+        self.f_CO2S_Duff = 0
+        self.f_NOXS_Duff = 0
+        self.f_SO2S_Duff = 0
+        
 class EmissionFactor:
     # emission factors
     def __init__(self):
@@ -390,329 +648,6 @@ class EmissionFactor:
 
     def set_d_so2s(self, value):
         self.d_so2s = 1.0
-                                                 
-                                                                                              # Percent of Crown that burns 0 -> 100 whole num
-
-    def set_duff_moisture(self, value):
-        if 10 <= float(value) <= 197.2:
-            self.duff_moisture = float(value)
-        else:
-            logging.warning("duff_moisture must be between 10 and 197.2")
-
-    def set_f_MoistDW10(self, value):
-        if 3 <= float(value) <= 298:
-            self.f_MoistDW10 = float(value)
-        else:
-            logging.warning("f_MoistDW10 must be between 3 and 298")
-
-    def set_f_MoistDW1000(self, value):
-        if 1 <= float(value) <= 300:
-            self.f_MoistDW1000 = float(value)
-        else:
-            logging.warning("f_MoistDW1000 must be between 1 and 300")
-
-    def set_f_Pc_CroBrn(self, value):
-        if 0 <= float(value) <= 100:
-            self.f_Pc_CroBrn = float(value)
-        else:
-            logging.warning("f_Pc_CroBrn must be between 0 and 100")
- 
-    def set_dfm(self, value):
-        if 0 <= float(value) <= 1.96:
-            self.dfm = float(value)
-        else:
-            logging.warning("dfm must be between 0 and 1.96")
-  
-# data structure for intermidiary/per time step consumption data
-# the python version of the cpp ES structure
-class Consumption:
-    def __init__(self):
-        self.cr_BrnIg = ""  # YES or NO, is the model ignited under current conditions
-        self.timestep = 0
-        self.dN_count = 0
-        self.d_DuffCon = 0  # duff consumed per timestep
-        self.d_HSt = 0  #  before being converted: herb, shrub, foliage consumed per timestep 
-        self.SFI_conFM = 0 # for SFI, amount herb/shrub comsumed in first minute (HSBI_FirstMinute)
-        self.SFI_conN = 0  # for SFI, amount herb/shrub consumed next (HSBI_Next)
-        self.SFI_HSFI = 0  #FI for herb/shrub in SFI (HSBI_Next)
-        self.SFI_gfbox = 0  #gf_box in SFI
-        self.d_HSFBCon = 0  # herb, shrub, foliage consumed per timestep
-        self.d_cn_Lit = 0  # litter consumed per timestep
-        self.d_cn_1Hr = 0  # 1h woody fuels consumed per timestep
-        self.d_cn_10Hr = 0  # 10h woody fuels consumed per timestep
-        self.d_cn_100Hr = 0  # 100h woody fueld consumed per timestep
-        self.d_cn_1kHr = 0  # 1000h woody fuels consumed per timestep, smolder and flame
-        self.d_cn_LitSmoPerCent = (
-            0  # percent of above consumed fuel that was smoldering this timestep, 0 or 1
-        )
-        self.d_cn_1HrSmoPerCent = (
-            0  # percent of above consumed fuel that was smoldering this timestep, 0 or 1
-        )
-        self.d_cn_10HrSmoPerCent = (
-            0  # percent of above consumed fuel that was smoldering this timestep, 0 or 1
-        )
-        self.d_cn_100HrSmoPerCent = (
-            0  # percent of above consumed fuel that was smoldering this timestep, 0 or 1
-        )
-        self.d_cn_1kSmoPerCent = (
-            0  # percent of above consumed fuel that was smoldering this timestep, 0 to 100
-        )
-        self.d_cn_SmoConPC = 0  # percent of all woody and litter consumed by smoldering this timestep
-        self.d_cn_1kHrFla = 0  # percent of 1k h fuels consumed by flaming this timestep
-        self.d_cn_1kHrSmo = 0  # percent of 1k h fuels consumed by smoldering this timestep
-        self.d_rm_Lit = 0  # remaining litter fuel load at this time step
-        self.d_rm_1Hr = 0  # remaining 1 h fuel load at this time step
-        self.d_rm_10Hr = 0  # remaining 10h fuel load at this time step
-        self.d_rm_100Hr = 0  # remaining 100h fuel load at this time step
-        self.d_rm_1kHr = 0  # remaining 1000h fuel load at this time step
-        self.dN_FlaCon = 0  # flaming consumed total
-        self.dN_SmoCon = 0  # smoldering consumed total
-        self.dN_DuffCon = 0  # duff consumption total
-        self.dN_HSFBCon = 0  # herb shr fol bra consumption total
-        self.d_FlaCon = 0  # flaming total for timestep
-        self.d_SmoCon = 0  # smoldering total for timestep
-        self.f_pcSmo = 0  # percent smoldering
-        self.ad_Duf_ConTot = 0  # running total of duff availible for consumption
-        self.dr_Lst = 0
-        self.dr_Cur = 0
-        self.dr_Dif = 0
-        self.dr_Done = 0
-        self.dr_DD = 0
-
-class HSFBDCon:
-    def __init__(self):
-        self.f_HerPer = 0  # Percent Amount Herb Consumed
-        self.i_HerPerEqu = 0
-        self.f_HerPost = 0
-        self.f_HerCon = 0
-        self.f_ShrPer = 0  # Percent Amount Shrub Consumed
-        self.i_ShrPerEqu = 0
-        self.f_ShrPost = 0
-        self.f_ShrCon = 0
-        self.f_BraPer = 0  # Percent Amount Branch Consumed
-        self.f_BraPost = 0
-        self.f_BraCon = 0
-        self.f_FolPer = 0  # Percent Amount Foliage Consumed
-        self.f_FolPost = 0
-        self.f_FolCon = 0
-        self.f_DufPer = 0  # Percent Amount Consumed
-        self.i_DufPerEqu = 0
-        self.f_DufRed = 0  # How many inches of duff get removed
-        self.f_DufPost = 0
-        self.f_DufCon = 0
-        self.i_RedEqu = 0 
-        self.i_LitEqu = 0
-        self.f_PerLit = 0 #Percent Litter Consumed
-        self.f_MSEPer = 0
-        self.i_MSEEqu = 0
-
-
-# data structure for Emissions that gets updated every timestep
-# Emission are in g/sq m, Gram per Square meter
-# Kilowatts per square meter
-class Emission:
-    def __init__(self):
-        self.dN_Cnt = 0  # count
-
-        # amounts at each timestep
-        self.f_PM25 = 0
-        self.f_PM10 = 0
-        self.f_CH4 = 0
-        self.f_CO2 = 0
-        self.f_CO = 0
-        self.f_NOX = 0
-        self.f_SO2 = 0
-
-        self.f_PM25F = 0  # Flame Totals
-        self.f_CH4F = 0
-        self.f_COF = 0
-        self.f_CO2F = 0
-        self.f_PM10F = 0
-        self.f_NOXF = 0
-        self.f_SO2F = 0
-
-        self.f_PM25S = 0  # Smoldering Totals
-        self.f_CH4S = 0  # THIS INCLUDES DUFF
-        self.f_COS = 0
-        self.f_CO2S = 0
-        self.f_PM10S = 0
-        self.f_NOXS = 0
-        self.f_SO2S = 0
-
-        self.f_PM25S_Duff = 0  # Smoldering Duff - Only
-        self.f_CH4S_Duff = 0
-        self.f_COS_Duff = 0
-        self.f_CO2S_Duff = 0
-        self.f_PM10S_Duff = 0
-        self.f_NOXS_Duff = 0
-        self.f_SO2S_Duff = 0
-
-        # running totals
-        self.dN_PM25F = 0  # Flame Totals
-        self.dN_CH4F = 0
-        self.dN_COF = 0
-        self.dN_CO2F = 0
-        self.dN_PM10F = 0
-        self.dN_NOXF = 0
-        self.dN_SO2F = 0
-
-        self.dN_PM25S = 0  # Smoldering Totals
-        self.dN_CH4S = 0
-        self.dN_COS = 0
-        self.dN_CO2S = 0
-        self.dN_PM10S = 0
-        self.dN_NOXS = 0
-        self.dN_SO2S = 0
-
-        self.dN_PM25S_Duff = 0  # Smoldering Duff - Only
-        self.dN_CH4S_Duff = 0
-        self.dN_COS_Duff = 0
-        self.dN_CO2S_Duff = 0
-        self.dN_PM10S_Duff = 0
-        self.dN_NOXS_Duff = 0
-        self.dN_SO2S_Duff = 0
-
-
-# data structure for consumption outputs
-class ConOutput:
-    def __init__(self):
-        # All fuel loads are in Tons Per Acre
-        self.i_LitEqu = 0  # Litter   -   Equation used to perform calc
-        self.f_LitPre = 0  # Preburn loading
-        self.f_LitCon = 0  # Consumed amount
-        self.f_LitPos = 0  # Post burn loading (remaining load)
-        self.f_LitPer = 0  # percent of load consumed
-        self.i_DW1Equ = 0  # 1 Hour  0->1/4 inch
-        self.f_DW1Pre = 0
-        self.f_DW1Con = 0
-        self.f_DW1Pos = 0
-        self.f_DW1Per = 0
-        self.i_DW10Equ = 0  # 0 Hour  1/4 -> 1 inch
-        self.f_DW10Pre = 0
-        self.f_DW10Con = 0
-        self.f_DW10Pos = 0
-        self.f_DW10Per = 0
-        self.i_DW100Equ = 0  # 100 Hour 1 -> 3 inch
-        self.f_DW100Pre = 0
-        self.f_DW100Con = 0
-        self.f_DW100Pos = 0
-        self.f_DW100Per = 0
-        # 3+ Down wood combined totals
-        self.i_Snd_DW1kEqu = 0  # Equation number
-        self.f_Snd_DW1kPre = 0  # Pre fire load
-        self.f_Snd_DW1kCon = 0  # Consumed amount
-        self.f_Snd_DW1kPos = 0  # Post Fire Remaining load
-        self._Snd_DW1kPer = 0  # Percent Pre Load was reduced by
-        self._Rot_DW1kEqu = 0
-        self._Rot_DW1kPre = 0
-        self._Rot_DW1kCon = 0
-        self._Rot_DW1kPos = 0
-        self._Rot_DW1kPer = 0
-        # Duff
-        self.i_DufEqu = 0
-        self.f_DufPre = 0
-        self.f_DufCon = 0
-        self.f_DufPos = 0
-        self.f_DufPer = 0
-        self.i_DufDepEqu = 0  # Duff Depth Reduction
-        self.f_DufDepPre = 0  # Prefire depth in inches
-        self.f_DufDepCon = 0  # inches of depth consumed
-        self.f_DufDepPos = 0  # Postfire depth
-        self.f_DufDepPer = 0  # what percent was consumed
-        self.f_MSEPer = 0  # Mineral Soil Exposer percent
-        self.i_MSEEqu = 0  # Equation
-        self.i_HerEqu = 0  # Herbaceous
-        self.f_HerPre = 0
-        self.f_HerCon = 0
-        self.f_HerPos = 0
-        self.f_HerPer = 0
-        # Shrub
-        self.i_ShrEqu = 0
-        self.f_ShrPre = 0
-        self.f_ShrCon = 0
-        self.f_ShrPos = 0
-        self.f_ShrPer = 0
-        # Foliage
-        self.i_FolEqu = 0
-        self.f_FolPre = 0
-        self.f_FolCon = 0
-        self.f_FolPos = 0
-        self.f_FolPer = 0
-        # Branch
-        self.i_BraEqu = 0
-        self.f_BraPre = 0
-        self.f_BraCon = 0
-        self.f_BraPos = 0
-        self.f_BraPer = 0
-        #Canopy
-        self.f_CanPre = 0
-        self.f_CanCon = 0
-        self.f_CanPos = 0
-        # totals
-        self.f_TotPre = 0
-        self.f_TotCon = 0
-        self.f_TotPos = 0
-        self.f_TotPer = 0
-        # 3+ inch wood individual size clasees,
-        # for equation nmber see above combined totals
-        self.f_S6Pos = 0  # Post burn load
-        self.f_S6Con = 0  # Amount Consumed
-        self.f_S6Pre = 0  # Pre burn load
-        self.f_S6Per = 0  # Percent consumed
-        self.f_S9Pos = 0
-        self.f_S9Con = 0
-        self.f_S9Pre = 0
-        self.f_S9Per = 0
-        self.f_S20Pos = 0
-        self.f_S20Con = 0
-        self.f_S20Pre = 0
-        self.f_S20Per = 0
-        self.f_R6Pos = 0
-        self.f_R6Con = 0
-        self.f_R6Pre = 0
-        self.f_R6Per = 0
-        self.f_R9Pos = 0
-        self.f_R9Con = 0
-        self.f_R9Pre = 0
-        self.f_R9Per = 0
-        self.f_R20Pos = 0
-        self.f_R20Con = 0
-        self.f_R20Pre = 0
-        self.f_R20Per = 0
-        # Flame & Smoldering Duration, which is the time step in which the emission finally stop (last one).
-        # These are reported back in total seconds
-        self.f_FlaDur = 0
-        self.f_SmoDur = 0
-        # Total loads consumed in Flaming and Smoldering
-        # Tons Per Acre
-        self.f_FlaCon = 0  # Total Flame Consumed
-        self.f_SmoCon = 0  # Total Smold Consumed
-
-
-# data struct for emmission outputs
-class EmiOutput:
-    def __init__(self):
-        self.f_PM10F = 0  # Flaming
-        self.f_PM25F = 0
-        self.f_CH4F = 0
-        self.f_COF = 0
-        self.f_CO2F = 0
-        self.f_NOXF = 0
-        self.f_SO2
-        self.f_PM10S = 0  # Smoldering
-        self.f_PM25S = 0
-        self.f_CH4S = 0
-        self.f_COS = 0
-        self.f_CO2S = 0
-        self.f_NOXS = 0
-        self.f_SO2S
-        self.f_PM10S_Duff = 0  # Smoldering
-        self.f_PM25S_Duff = 0
-        self.f_CH4S_Duff = 0
-        self.f_COS_Duff = 0
-        self.f_CO2S_Duff = 0
-        self.f_NOXS_Duff = 0
-        self.f_SO2S_Duff = 0
         
         
 

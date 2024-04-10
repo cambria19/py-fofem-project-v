@@ -32,7 +32,7 @@ from .datatypes import HSFBDCon, FuelloadInput, e_Covergroup, e_FuelCat, e_Regio
 
 
 def duff_eq2(hsfbdcon: HSFBDCon, env_var: PointDynamic):
-    hsfbdcon.f_DufPer = max(83.7 - (0.426 * env_var.duff_moisture), 0)
+    hsfbdcon.f_DufPer = max(83.7 - (0.426 * env_var.dfm*100), 0)
     return hsfbdcon.f_DufPer
 
 # Equation 3:
@@ -117,7 +117,7 @@ def duff_eq15(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynamic)
         pine = 0
         logging.debug("pine = 0")
 
-    residual_duff_depth = -0.791 + (0.004 * env_var.duff_moisture) + (0.8 * flinput.f_DuffDepth) + (0.56 * pine)
+    residual_duff_depth = -0.791 + (0.004 * env_var.dfm*100) + (0.8 * flinput.f_DuffDepth) + (0.56 * pine)
 
     hsfbdcon.f_DufRed = flinput.f_DuffDepth - residual_duff_depth
 
@@ -149,7 +149,7 @@ def duff_eq16(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynamic)
     f_WPRE = flinput.f_Lit + flinput.f_Duff
 
     if f_WPRE > 0:
-        f_W = 3.4958 + (0.3833 * f_WPRE) - (0.0237 * env_var.duff_moisture) - (5.6075 / f_WPRE)
+        f_W = 3.4958 + (0.3833 * f_WPRE) - (0.0237 * env_var.dfm*100) - (5.6075 / f_WPRE)
     else:
         f_W = 0
 
@@ -212,7 +212,7 @@ def duff_eq20(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynamic)
 
     depth_remaining = flinput.f_DuffDepth
     duff_remaining = flinput.f_Duff
-    mc_layer = env_var.duff_moisture  # moisture content of layer, increases with depth
+    mc_layer = env_var.dfm*100  # moisture content of layer, increases with depth
 
     moisture_increment = 0
     total_duff_consumed = 0
@@ -325,7 +325,7 @@ def Equ_CP_Red(flinput: FuelloadInput, hsfbdcon: HSFBDCon):
 #    In:  a_CI.....see below
 #   Out:  a_DUF....see below this return Litter and Duff percents
     
-def Equ_CP_Per(flinput: FuelloadInput, hsfbdcon: HSFBDCon):
+def Equ_CP_Per(flinput: FuelloadInput, hsfbdcon: HSFBDCon, env_var:PointDynamic):
 
     hsfbdcon.i_DufPerEqu = 30  #the equations number 
     hsfbdcon.i_LitEqu = 30  #the equations number 
@@ -336,7 +336,7 @@ def Equ_CP_Per(flinput: FuelloadInput, hsfbdcon: HSFBDCon):
     Dl = tpa_to_mtph(flinput.f_Duff)  #Lit Load and Duff Load
 
     X1_Load = Ll + Dl
-    X2_LitMoi = flinput.f_LitMoi
+    X2_LitMoi = env_var.f_LitMoi
 
 #Total amount consumed, includes litter and duff                         
     Tc = -3.893 + ( (0.944*X1_Load) - (0.078*X2_LitMoi))
@@ -428,7 +428,7 @@ def call_duff_eq(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynam
     elif hsfbdcon.i_DufPerEqu == 20:
         duff_eq20(hsfbdcon, flinput, env_var)
     elif hsfbdcon.i_DufPerEqu == 30:
-        Equ_CP_Per(flinput, hsfbdcon)
+        Equ_CP_Per(flinput, hsfbdcon, env_var)
         Equ_CP_Red(flinput, hsfbdcon)
         Equ_CP_MSE(hsfbdcon)
     elif hsfbdcon.i_DufPerEqu == 0:
@@ -457,7 +457,7 @@ def duff_manager(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynam
             logging.warning("Duff equation not set")
     call_duff_eq(hsfbdcon, flinput, env_var)
 
-    if env_var.duff_moisture <= 10:
+    if env_var.dfm <= 0.1:
         hsfbdcon.f_DufPer = 100
 
     if hsfbdcon.f_DufPer < 0:

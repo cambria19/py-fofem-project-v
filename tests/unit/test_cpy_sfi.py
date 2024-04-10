@@ -111,7 +111,7 @@ def test_HSB_Get_allconsumed(f_ShrCon, f_HerCon, f_seconds):
      Con.f_HerCon = f_HerCon
      sfi.HSB_Get(Con, Cons, f_seconds)
 
-     assert Cons.d_HSt == 0
+     assert Cons.d_cn_HS == 0
 
 
 
