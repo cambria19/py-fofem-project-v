@@ -222,14 +222,14 @@ def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic, hsfbdcon: HSFBDCon
     f_ShrReg = max(flinput.f_Shrub, 0)
 
     if f_WPRE > 0: #TODO maybe shold be 1e-9
-        return min(max((((3.2484 + 0.4322 * f_WPRE + 0.6765 * f_ShrReg - 0.0276 * env_var.duff_moisture - 5.0796 / f_WPRE) - f_W) / f_ShrReg), 0),100)
+        return min(max((((3.2484 + 0.4322 * f_WPRE + 0.6765 * f_ShrReg - 0.0276 * env_var.dfm*100 - 5.0796 / f_WPRE) - f_W) / f_ShrReg), 0),100)
     return 0
 
 def Equation_16(flinput: FuelloadInput, env_var: PointDynamic):
     f_WPRE = flinput.f_Lit + flinput.f_Duff + flinput.f_DW10 + flinput.f_DW1
     if f_WPRE == 0:
         return 0
-    f_W = 3.4958 + (.3833 * f_WPRE) - (.0237 * env_var.duff_moisture) - (5.6075 / f_WPRE)
+    f_W = 3.4958 + (.3833 * f_WPRE) - (.0237 * env_var.dfm*100) - (5.6075 / f_WPRE)
     return f_W
 
 
