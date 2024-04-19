@@ -188,14 +188,13 @@ Name: SetComponents
 """
 
     
-def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Consumption, sigma_vals:SigmaVals, flinput:FuelloadInput):
+def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Consumption, conout:ConOutput, sigma_vals:SigmaVals, flinput:FuelloadInput):
     interaction_index = 0
     d_Coarse = 0
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
         row_length = i + 2  #each 'row' contains i+2 elements (i+1 elements plus 'alone' element)
         
-        component_remaining = sum(interactions.WOO[interaction_index : interaction_index + row_length])
-        con.dr_Cur[i] = component_remaining
+        con.dr_Cur[i] = sum(interactions.WOO[interaction_index : interaction_index + row_length])
         d_Con = con.dr_Lst[i] - con.dr_Cur[i]
         
         if d_Con > 0:
@@ -209,33 +208,32 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
         d_SURat_DWk_3_6 = sigma_vals.e_SURat_DWk_3_6 + 1.0
         
 
-        if fuel_component[i].sigma <= d_SURat_DWk_3_6:
-            flinput.f_Rot_DW20 += component_remaining
+        if fuel_component.sigma <= d_SURat_DWk_3_6:
+            flinput.f_Rot_DW20 += con.dr_Cur[i]
             con.d_cn_1kHr += d_Con
             #con.d_cn_1kSmoPerCent = FIC_1kSmoPercent()
 
-        elif fuel_component[i].sigma <= d_SURat_DW100:
-            flinput.f_DW1 += component_remaining
+        elif fuel_component.sigma <= d_SURat_DW100:
+            flinput.f_DW1 += con.dr_Cur[i]
             con.d_cn_100Hr += d_Con
             #con.d_cn_100HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW100)
 
-        elif fuel_component[i].sigma <= d_SURat_DW10:
-            flinput.f_DW10 += component_remaining
+        elif fuel_component.sigma <= d_SURat_DW10:
+            flinput.f_DW10 += con.dr_Cur[i]
             con.d_cn_10Hr += d_Con
             #con.d_cn_10HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW10)
 
-        elif fuel_component[i].sigma <= d_SURat_DW1:
-            flinput.f_DW100 += component_remaining
+        elif fuel_component.sigma <= d_SURat_DW1:
+            flinput.f_DW100 += con.dr_Cur[i]
             con.d_cn_1Hr += d_Con
             #con.d_cn_1HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW1)
 
         else:
-            flinput.f_Lit += component_remaining
+            flinput.f_Lit += con.dr_Cur[i]
             con.d_cn_Lit += d_Con
             #con.d_cn_LitSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_Lit)
             
-        s = fuel_component.sigma[i]
-        if s <= d_SAV:
+        if fuel_component.sigma <= sigma_vals.e_SURat_DWk_3_6 + 1.0:
             d_Coarse += con.dr_Dif[i]
 
         #calc total wood lit consumed in smoldering
@@ -244,9 +242,8 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
         con.dr_Lst[i] = con.dr_Cur[i]
         interaction_index = interaction_index + row_length
 
-    d_SAV = sigma_vals.e_SURat_DWk_3_6 + 1.0
 
-    return d_Coarse, d_Time
+    return d_Coarse
 
  
 

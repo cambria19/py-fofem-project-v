@@ -262,6 +262,8 @@ double  d_co2f,  d_co2s;
 double  d_noxf,  d_noxs; 
 double  d_so2f, d_so2s;
 
+double  all_consumption[3000][20];
+
  } d_ES;
 
 typedef struct {

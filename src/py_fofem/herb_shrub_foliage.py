@@ -31,58 +31,58 @@ from .datatypes import (
 # Out: a_CO.....Output values
 
 
-def HSF_Mngr(flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon, env_var:PointDynamic):
+def HSF_Mngr(flinput: FuelloadInput, con_out: ConOutput, hsfbdcon: HSFBDCon, env_var:PointDynamic):
         #TODO add coastal plains litter
     # DUF_Init(s_Duf)
 
     # Duff
-    Con.f_DufPre = flinput.f_Duff
+    con_out.f_DufPre = flinput.f_Duff
     duff_manager(hsfbdcon, flinput, env_var)
-    Con.f_DufCon = hsfbdcon.f_DufCon
-    Con.i_DufEqu = hsfbdcon.i_DufPerEqu
-    Con.f_DufPos = hsfbdcon.f_DufPost
-    Con.f_DufPer = hsfbdcon.f_DufPer
+    con_out.f_DufCon = hsfbdcon.f_DufCon
+    con_out.i_DufEqu = hsfbdcon.i_DufPerEqu
+    con_out.f_DufPos = hsfbdcon.f_DufPost
+    con_out.f_DufPer = hsfbdcon.f_DufPer
 
     # Duff Depth
-    Con.f_DufDepPre = flinput.f_DuffDepth
-    # Con.f_DufDepPos, Con.f_DufDepPer = DUF_GetDepRed(a_CI, s_Duf)
-    Con.f_DufDepCon = hsfbdcon.f_DufRed
-    # Con.i_DufDepEqu = hsfbdcon.i_RedEqu
-    #Con.f_MSEPer = Con.f_MSEPer
-    #Con.i_MSEEqu = Con.i_MSEEqu
+    con_out.f_DufDepPre = flinput.f_DuffDepth
+    # con_out.f_DufDepPos, con_out.f_DufDepPer = DUF_GetDepRed(a_CI, s_Duf)
+    con_out.f_DufDepCon = hsfbdcon.f_DufRed
+    # con_out.i_DufDepEqu = hsfbdcon.i_RedEqu
+    #con_out.f_MSEPer = con_out.f_MSEPer
+    #con_out.i_MSEEqu = con_out.i_MSEEqu
 
     # Herb
-    Con.f_HerPre = flinput.f_Herb
-    Con.i_HerEqu = Calc_Herb(flinput, hsfbdcon)
-    Con.f_HerCon = hsfbdcon.f_HerCon
-    Con.f_HerPos = hsfbdcon.f_HerPost
-    Con.f_HerPer = hsfbdcon.f_HerPer
+    con_out.f_HerPre = flinput.f_Herb
+    con_out.i_HerEqu = Calc_Herb(flinput, hsfbdcon)
+    con_out.f_HerCon = hsfbdcon.f_HerCon
+    con_out.f_HerPos = hsfbdcon.f_HerPost
+    con_out.f_HerPer = hsfbdcon.f_HerPer
 
     # Shrub
-    Con.f_ShrPre = flinput.f_Shrub
-    Con.i_ShrEqu = Calc_Shrub(flinput, env_var, hsfbdcon)
-    Con.f_ShrCon = hsfbdcon.f_ShrCon
-    Con.f_ShrPos = hsfbdcon.f_ShrPost
-    Con.f_ShrPer = hsfbdcon.f_ShrPer
+    con_out.f_ShrPre = flinput.f_Shrub
+    con_out.i_ShrEqu = Calc_Shrub(flinput, env_var, hsfbdcon)
+    con_out.f_ShrCon = hsfbdcon.f_ShrCon
+    con_out.f_ShrPos = hsfbdcon.f_ShrPost
+    con_out.f_ShrPer = hsfbdcon.f_ShrPer
 
     # Foliage
-    Con.f_FolPre = flinput.f_CroFol
-    Con.i_FolEqu = Calc_CrownFoliage(flinput, hsfbdcon, env_var)
-    Con.f_FolCon = hsfbdcon.f_FolCon
-    Con.f_FolPos = hsfbdcon.f_FolPost
-    Con.f_FolPer = hsfbdcon.f_FolPer
+    con_out.f_FolPre = flinput.f_CroFol
+    con_out.i_FolEqu = Calc_CrownFoliage(flinput, hsfbdcon, env_var)
+    con_out.f_FolCon = hsfbdcon.f_FolCon
+    con_out.f_FolPos = hsfbdcon.f_FolPost
+    con_out.f_FolPer = hsfbdcon.f_FolPer
 
     # Branch
-    Con.f_BraPre = flinput.f_CroBra
-    Con.i_BraEqu = Calc_CrownBranch(flinput, hsfbdcon, env_var)
-    Con.f_BraCon = hsfbdcon.f_BraCon
-    Con.f_BraPos = hsfbdcon.f_BraPost
-    Con.f_BraPer = hsfbdcon.f_BraPer
+    con_out.f_BraPre = flinput.f_CroBra
+    con_out.i_BraEqu = Calc_CrownBranch(flinput, hsfbdcon, env_var)
+    con_out.f_BraCon = hsfbdcon.f_BraCon
+    con_out.f_BraPos = hsfbdcon.f_BraPost
+    con_out.f_BraPer = hsfbdcon.f_BraPer
     
     #Canopy
-    Con.f_CanCon = Con.f_BraCon + Con.f_FolCon    
-    Con.f_CanPos = Con.f_BraPos + Con.f_FolPos
-    Con.f_CanPre = Con.f_BraPre + Con.f_FolPer  
+    con_out.f_CanCon = con_out.f_BraCon + con_out.f_FolCon    
+    con_out.f_CanPos = con_out.f_BraPos + con_out.f_FolPos
+    con_out.f_CanPre = con_out.f_BraPre + con_out.f_FolPer  
 
     # Coastal Plain Litter
     #We only need to deal with litter here if the Coastal Plain Duff eq did    */
@@ -99,14 +99,14 @@ def HSF_Mngr(flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon, env_var
 #        NORMALLY litter is done in Burnup
 # * NOTE: See the fof_bcm.c BCM_Mngr() where we deal with this again
         
-def _CalcCP_Lit(flinput: FuelloadInput, Con: ConOutput, hsfbdcon: HSFBDCon):
+def _CalcCP_Lit(flinput: FuelloadInput, con_out: ConOutput, hsfbdcon: HSFBDCon):
     if hsfbdcon.i_LitEqu != 30:
         return
-    Con.i_LitEqu = hsfbdcon.i_LitEqu
-    Con.f_LitPre = flinput.f_Lit
-    Con.f_LitCon = (hsfbdcon.f_PerLit * flinput.f_Lit) / 100
-    Con.f_LitPos = Con.f_LitPre - Con.f_LitCon
-    Con.f_LitPer = hsfbdcon.f_PerLit
+    con_out.i_LitEqu = hsfbdcon.i_LitEqu
+    con_out.f_LitPre = flinput.f_Lit
+    con_out.f_LitCon = (hsfbdcon.f_PerLit * flinput.f_Lit) / 100
+    con_out.f_LitPos = con_out.f_LitPre - con_out.f_LitCon
+    con_out.f_LitPer = hsfbdcon.f_PerLit
 
 # In[4]:
 
