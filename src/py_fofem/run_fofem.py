@@ -20,29 +20,34 @@ def row_to_emifactor(row: list) -> EmissionFactor:
 
 def row_to_flinput(input:FuelloadInput,row: list) -> FuelloadInput:
     #TODO figure out if depth is fuelbed or duff depth
+
     input.set_s_ID(row[4])
-    input.set_f_Lit(row[6])
-    input.set_f_DW1(row[11])
-    input.set_f_DW10(row[12])
-    input.set_f_DW100(row[13])
-    input.set_f_Snd_DW3_9(row[14])
-    input.set_f_Snd_DW9_20(row[15])
-    input.set_f_Snd_DW20(row[16])
-    input.set_f_Rot_DW3_9(row[17])
-    input.set_f_Rot_DW9_20(row[18])
-    input.set_f_Rot_DW20(row[19])
-    input.set_f_CroFol(row[20])
-    input.set_f_CroBra(row[21])
-    input.set_f_Herb(row[10])
-    input.set_f_Shrub(row[9])
-    input.set_f_Duff(row[7])
-    input.set_f_Depth(row[8])
+    input.set_f_Lit(utils.tpa_to_kisq(float(row[6])))
+    input.set_f_DW1(utils.tpa_to_kisq(float(row[11])))
+    input.set_f_DW10(utils.tpa_to_kisq(float(row[12])))
+    input.set_f_DW100(utils.tpa_to_kisq(float(row[13])))
+    input.set_f_Snd_DW3_9(utils.tpa_to_kisq(float(row[14])))
+    input.set_f_Snd_DW9_20(utils.tpa_to_kisq(float(row[15])))
+    input.set_f_Snd_DW20(utils.tpa_to_kisq(float(row[16])))
+    input.set_f_Rot_DW3_9(utils.tpa_to_kisq(float(row[17])))
+    input.set_f_Rot_DW9_20(utils.tpa_to_kisq(float(row[18])))
+    input.set_f_Rot_DW20(utils.tpa_to_kisq(float(row[19])))
+    input.set_f_CroFol(utils.tpa_to_kisq(float(row[20])))
+    input.set_f_CroBra(utils.tpa_to_kisq(float(row[21])))
+    input.set_f_Herb(utils.tpa_to_kisq(float(row[10])))
+    input.set_f_Shrub(utils.tpa_to_kisq(float(row[9])))
+    input.set_f_Duff(utils.tpa_to_kisq(float(row[7])))
+    input.set_f_Depth(float(row[8]))
     input.set_covergroup(row[22])
     return input
 
-def load_fuel_data(lat, lon, fuelbed_name):
+
+def load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, flinput:FuelloadInput):
     fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
-    region_flinput(lat,lon)
+    region_flinput(flinput, lat,lon)
+    season_flinput(flinput, date)
+    flinput.fuelcat = fuelcat 
+    flinput.dufftype = dufftype
     
     with open(fccs_data_path, newline="") as fccs_csv:
         fuelload_reader = csv.reader(fccs_csv, delimiter=",")
@@ -51,13 +56,17 @@ def load_fuel_data(lat, lon, fuelbed_name):
         for i, row in enumerate(fuelload_reader):
             if row[4] == fuelbed_name:
                 print(f'{i}, {row[4]}')
-                row_to_flinput(row)
+                row_to_flinput(flinput, row)
                 break
 
 
 def region_flinput(input:FuelloadInput, lat,lon):
     #TODO get full fccs fuelbed map
     input.set_region(lat,lon)
+    
+def season_flinput(input:FuelloadInput, date:str): #date format YYYY-MM-DD_HH:MM:SS
+    #TODO get full fccs fuelbed map
+    input.set_season(date)
 
             
 def set_env_var(env_var, fuel_moistures:list, ambient_temp, windspeed, percent_crown_burn):
@@ -69,7 +78,7 @@ def set_env_var(env_var, fuel_moistures:list, ambient_temp, windspeed, percent_c
     env_var.set_dfm(fuel_moistures[5])
     env_var.set_tamb(ambient_temp + 273) #TODO confirm what is ambient temp
     env_var.set_u(windspeed) #TODO confirm what is wind speed, height, direction
-    env_var.set_f_Pc_CroBrn(percent_crown_burn) 
+    env_var.set_f_Pc_CroBrn(percent_crown_burn)
     
 def save_inital_load(con_out:ConOutput, fuelload:FuelloadInput):
     con_out.f_LitPre = fuelload.f_Lit 
@@ -95,7 +104,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
     all_fuels = []
     if(flinput.f_Lit):
         component = FuelComponent()
-        component.wdry = utils.tpa_to_kisq(flinput.f_Lit)
+        component.wdry = flinput.f_Lit
         component.fmois = fuel_moistures[3]
         component.sigma = sigma_vals.e_SURat_Lit
         component.tpig = sim_params.Snd_tpig
@@ -103,7 +112,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         all_fuels.append(component)        
     if(flinput.f_DW1):
         component = FuelComponent()
-        component.wdry = utils.tpa_to_kisq(flinput.f_DW1)
+        component.wdry = flinput.f_DW1
         component.fmois = fuel_moistures[3]
         component.sigma = sigma_vals.e_SURat_DW1
         component.tpig = sim_params.Snd_tpig
@@ -111,7 +120,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         all_fuels.append(component)
     if(flinput.f_DW10):
         component = FuelComponent()
-        component.wdry = utils.tpa_to_kisq(flinput.f_DW10)
+        component.wdry = flinput.f_DW10
         component.fmois = fuel_moistures[2]
         component.sigma = sigma_vals.e_SURat_DW10
         component.tpig = sim_params.Snd_tpig
@@ -119,7 +128,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         all_fuels.append(component)
     if(flinput.f_DW100):
         component = FuelComponent()
-        component.wdry = utils.tpa_to_kisq(flinput.f_DW100)
+        component.wdry = flinput.f_DW100
         component.fmois = fuel_moistures[1]
         component.sigma = sigma_vals.e_SURat_DW100
         component.tpig = sim_params.Snd_tpig
@@ -127,7 +136,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         all_fuels.append(component)
     if(flinput.f_Snd_DW3_9):
         component = FuelComponent()
-        component.wdry = utils.tpa_to_kisq(flinput.f_Snd_DW3_9)
+        component.wdry = flinput.f_Snd_DW3_9
         component.fmois = fuel_moistures[0]
         component.sigma = sigma_vals.e_SURat_DWk_3_6
         component.tpig = sim_params.Snd_tpig
@@ -135,7 +144,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         all_fuels.append(component)
     if(flinput.f_Rot_DW3_9):
         component = FuelComponent()
-        component.wdry = utils.tpa_to_kisq(flinput.f_Rot_DW3_9)
+        component.wdry = flinput.f_Rot_DW3_9
         component.fmois = adjust_fmois_rot(fuel_moistures[0])
         component.sigma = sigma_vals.e_SURat_DWk_6_9
         component.tpig = sim_params.Rot_tpig
@@ -143,7 +152,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         all_fuels.append(component)
     if(flinput.f_Snd_DW9_20):
         component = FuelComponent()
-        component.wdry = utils.tpa_to_kisq(flinput.f_Snd_DW9_20)
+        component.wdry = flinput.f_Snd_DW9_20
         component.fmois = fuel_moistures[0]
         component.sigma = sigma_vals.e_SURat_DWk_3_6
         component.tpig = sim_params.Snd_tpig
@@ -151,7 +160,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         all_fuels.append(component)
     if(flinput.f_Rot_DW9_20):
         component = FuelComponent()
-        component.wdry = utils.tpa_to_kisq(flinput.f_Rot_DW9_20)
+        component.wdry = flinput.f_Rot_DW9_20
         component.fmois = adjust_fmois_rot(fuel_moistures[0])
         component.sigma = sigma_vals.e_SURat_DWk_20
         component.tpig = sim_params.Rot_tpig
@@ -159,7 +168,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         all_fuels.append(component)
     if(flinput.f_Snd_DW20):
         component = FuelComponent()
-        component.wdry = utils.tpa_to_kisq(flinput.f_Snd_DW20)
+        component.wdry = flinput.f_Snd_DW20
         component.fmois = fuel_moistures[0]
         component.sigma = sigma_vals.e_SURat_DWk_6_9
         component.tpig = sim_params.Snd_tpig
@@ -167,7 +176,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         all_fuels.append(component)
     if(flinput.f_Rot_DW20):
         component = FuelComponent()
-        component.wdry = utils.tpa_to_kisq(flinput.f_Rot_DW20)
+        component.wdry = flinput.f_Rot_DW20
         component.fmois = adjust_fmois_rot(fuel_moistures[0])
         component.sigma = sigma_vals.e_SURat_DWk_20
         component.tpig = sim_params.Rot_tpig
@@ -178,7 +187,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
     
       
             
-def main(lat, lon, fuelbed_name, timestep, fuel_moistures:list, ambient_temp, windspeed, percent_crown_burn):
+def main(lat, lon, date, fuelbed_name, timestep, fuel_moistures:list, ambient_temp, windspeed, percent_crown_burn, fuelcat, dufftype):
     flinput = FuelloadInput()
     con_out = ConOutput()
     hsfbdcon = HSFBDCon()
@@ -188,17 +197,8 @@ def main(lat, lon, fuelbed_name, timestep, fuel_moistures:list, ambient_temp, wi
     fuel_component = FuelComponent()
     sim_params = GlobalStatic()
     sigma_vals = SigmaVals()
-    
-#    def set_data_for_non_fccs(flinput, region, fuelcat, covergroup, season, dufftype):
-#        flinput.set_region()
-#        flinput.set_fuelcat()
-#        flinput.set_covergroup()
-#        flinput.set_season()
-#        flinput.set_dufftype()
-#        
-        
-    fuel_moistures = fuel_moistures #(1k, 100, 10, 1, lit, duff)
-    #load_fuel_data(lat, lon, fuelbed_name) 
+         
+    load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, flinput) 
     component_list = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     save_inital_load(con_out, flinput)
     set_env_var(env_var,fuel_moistures, ambient_temp, windspeed, percent_crown_burn)
@@ -206,30 +206,94 @@ def main(lat, lon, fuelbed_name, timestep, fuel_moistures:list, ambient_temp, wi
     #brn run includes timeloop
     brn.brn_run(component_list, timestep, hsfbdcon, flinput, con_out, con, env_var, interactions, fuel_component, sim_params, "Duff_High", sigma_vals)
     
-    return con.all_consumption
+    logging.debug(f"season = {flinput.season}, region = {flinput.region}, fuelcat = {fuelcat}")
+    return con.all_consumption, flinput.season, flinput.region, con.gf_TotConTPA
     
 
 #plotting
 
+#component_list = ("Litter", "1 Hour", "10 Hour", "100 Hour")
+#fuelbed_namelist = ["003 Douglas-fir forest", "014 California black oak woodland", "023 Lodgepole pine forest", "012 Red fir -- mountain hemlock -- lodgepole pine -- western", "001 Black cottonwood -- Douglas-fir -- quaking aspen riparia"]
+#fuel_moistures = [0.15000000596046448,  0.12000000476837158,  0.10000000149011612,  0.079999998211860657, 0.1, 0.40]
+#timesteps_list = [5, 50, 100, 200]
+#
+##dw1k_sum = np.sum([con_data[:, 5], con_data[:, 6], con_data[:, 7], con_data[:, 8], con_data[:, 9], con_data[:, 10]], axis = 0)
+##litter_data = con_data[:,1]
+##dw1_data = con_data[:,2]
+##dw10_data = con_data[:,3]
+##dw100_data = con_data[:,4]
+#
+#
+#con_data_list = []
+#for fuelbed_name in fuelbed_namelist:
+#    con_data = main(0, 0, fuelbed_name, 15, fuel_moistures, 21, 0.5, 0) 
+#    con_data_list.append(con_data)
+    
+        
 
-#fuel_moistures = [0.15000000596046448,  0.12000000476837158,  0.10000000149011612,  0.079999998211860657, 0.1, 0.40] #(1k, 100, 10, 1, lit, duff)
-#con_data = main(0, 0, "003 Douglas-fir forest", 15, fuel_moistures, 21, 0.5, 0) 
-#print(con_data)
-#dw1k_sum = np.sum([con_data[:, 4], con_data[:, 5], con_data[:, 6], con_data[:, 7], con_data[:, 8], con_data[:, 9]], axis = 0)
-#
-#
-#plt.plot(con_data[:,0], label = "litter")
-#plt.plot(con_data[:,1], label = "DW1h")
-#plt.plot(con_data[:,2], label = "DW10h")
-#plt.plot(con_data[:,3], label = "DW100h")
-#plt.plot(dw1k_sum, label = "DW1kh")
-#
-## Add labels and legend
-#plt.xlabel('Time')
-#plt.ylabel('Value')
-#plt.title('Time Series for Each component')
-#plt.legend()
-##plt.show()
+#for i in range(0, len(component_list) + 1):
+#    index = 1
+#    fig, ax = plt.subplots(figsize = (10, 10))
+#    timesteps = np.arange(timesteps_list[i]) * 15 / 60
+#    for j, fuelbed_data in enumerate(con_data_list):
+#        plt.plot(timesteps, fuelbed_data[:timesteps_list[i],index], label = fuelbed_namelist[j])
+#    # Add labels and legend
+#    plt.xlabel('Time (min)')
+#    plt.ylabel('Fuel Load (Kg/m^2)')
+#    plt.title(component_list[i])
+#    plt.legend()
+#    index = index + 1
+
+    
+#for fuelbed_name in fuelbed_namelist:
+#    last_con = 1500   
+#    con_data = main(0, 0, fuelbed_name, 15, fuel_moistures, 21, 0.5, 0) 
+#    fig, ax = plt.subplots(figsize = (10, 10))
+#    timesteps = np.arange(last_con) * 15 / (60*60)
+#    dw1k_sum = np.sum([con_data[:last_con, 5], con_data[:last_con, 6], con_data[:last_con, 7], con_data[:last_con, 8], con_data[:last_con, 9], con_data[:last_con, 10]], axis = 0)
+#    
+#    lit_norm =  con_data[:last_con,1]/max(con_data[:last_con,1])*100
+#    dw1_norm =  con_data[:last_con,2]/max(con_data[:last_con,2])*100
+#    dw10_norm =  con_data[:last_con,3]/max(con_data[:last_con,3])*100
+#    dw100_norm =  con_data[:last_con,4]/max(con_data[:last_con,4])*100
+#    dw1k_norm =  dw1k_sum/max(dw1k_sum)*100
+#    
+#    plt.plot(timesteps, lit_norm, label = "Litter")
+#    plt.plot(timesteps, dw1_norm, label = "1 Hour Woody Fuels")
+#    plt.plot(timesteps, dw10_norm, label = "10 Hour Woody Fuels")
+#    plt.plot(timesteps, dw100_norm, label = "100 Hour Woody Fuels")
+#    plt.plot(timesteps, dw1k_norm, label = "1000 Hour Woody Fuels")
+#    # Add labels and legend
+#    plt.xlabel('Time (hour)', fontsize=18)
+#    plt.ylabel('Percent of Fuelload Availible for Consumption', fontsize=18)
+#    plt.title(fuelbed_name, fontsize=20)
+#    plt.legend(fontsize=18)
+#    plt.show()
+
+#fuel_moistures1 = [0.15,  0.12,  0.10,  0.079, 0.1, 0.40]
+#fuel_moistures2 = [0.1,  0.1,  0.1,  0.05, 0.05, 0.10]
+#fuel_moistures3 = [0.4,  0.3,  0.2,  0.1, 0.1, 0.80]
+#env_conditions_list = [#[fuel_moistures1, 21],
+#                       [fuel_moistures2, 30],
+#                       [fuel_moistures3, 15]]
+#    
+#for moistures, temp in env_conditions_list: 
+#    last_con = 800  
+#    con_data = main(0, 0, "003 Douglas-fir forest", 15, moistures, temp, 0.5, 0) 
+#    dw1k_sum = np.sum([con_data[:last_con, 5], con_data[:last_con, 6], con_data[:last_con, 7], con_data[:last_con, 8], con_data[:last_con, 9], con_data[:last_con, 10]], axis = 0)
+#    fig, ax = plt.subplots(figsize = (10, 10))
+#    timesteps = np.arange(last_con) * 15 / 60
+#    plt.plot(timesteps, con_data[:last_con,1], label = "Litter")
+#    plt.plot(timesteps, con_data[:last_con,2], label = "1 Hour Woody Fuels")
+#    plt.plot(timesteps, con_data[:last_con,3], label = "10 Hour Woody Fuels")
+#    plt.plot(timesteps, con_data[:last_con,4], label = "100 Hour Woody Fuels")
+#    plt.plot(timesteps, dw1k_sum, label = "1000 Hour Woody Fuels")
+#    # Add labels and legend
+#    plt.xlabel('Time (min)', fontsize = 18)
+#    plt.ylabel('Fuel Load (Kg/m^2)', fontsize = 18)
+#    plt.title(f"003 Douglas-fir forest \n Fuel Moistures = {moistures[:4]} \n Temperature = {temp} °C", fontsize = 20)
+#    plt.legend(fontsize = 18)
+#    plt.show()
 
 '''
 #plots for NASA presentation

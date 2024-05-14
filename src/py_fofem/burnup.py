@@ -389,7 +389,7 @@ def calc_dw_burning_rates(dt, tf, rindef, all_fuels:list, fuel_component:FuelCom
         
     return ad_Con
     
-def start(all_fuels, dt, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic, con:Consumption):
+def start(all_fuels, dt, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic, con:Consumption):
     rindef = 1.0e30
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
         heatk =  empirical_burn_rate_factor(fuel_component, sim_params)
@@ -524,7 +524,7 @@ def start(all_fuels, dt, fuel_component:FuelComponent, interactions:ComponentInt
 #       ch2o =          specific heat capacity of water , J / kg K
 #       hvap =          heat of vaporization of water , J / kg
 
-def get_preignite_params(i, j, fid, env_var:PointDynamic, fuel_component:FuelComponent):
+def get_preignite_params(i, j, fid, env_var:PointDynamic, interacting_component:FuelComponent):
     if j == 0: #alone case
        r = env_var.r0
        gi = env_var.fi + fid
@@ -532,8 +532,8 @@ def get_preignite_params(i, j, fid, env_var:PointDynamic, fuel_component:FuelCom
        r = env_var.r0
        gi = env_var.fi
     else:  
-       r = env_var.r0 + 0.5 * fuel_component.flit * env_var.dr
-       gi = env_var.fi + fuel_component.flit * fuel_component.fint
+       r = env_var.r0 + 0.5 * interacting_component.flit * env_var.dr
+       gi = env_var.fi + interacting_component.flit * interacting_component.fint
     return r, gi
 
 def calc_avg_heat_per_sec(interaction_index, tnext, dt, gi, r, tamb, diameter, ts, tlit, tifi, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
@@ -602,7 +602,7 @@ def drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, en
                 
 
 
-def step(all_fuels, dt, now, tin, fid, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
+def step(all_fuels, dt, now, tin, fid, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
     
     tnow = tin #run time in seconds
     tnext = tnow + dt 
@@ -636,9 +636,12 @@ def step(all_fuels, dt, now, tin, fid, fuel_component:FuelComponent, interaction
                 if j == 0:
                     r = env_var.r0 + 0.5 * env_var.dr #mixing ratio for alone case
                     gi = env_var.fi + fid
+                elif j == (i + 1):
+                    r = env_var.r0 + 0.5 * (1.0 + fuel_component.flit) * env_var.dr
+                    gi = env_var.fi + fuel_component.flit * fuel_component.fint
                 else:                                      
                     r = env_var.r0 + 0.5 * (1.0 + interacting_component.flit) * env_var.dr #mixing ratio
-                    gi = env_var.fi + interacting_component.fint + interacting_component.flit * interacting_component.fint
+                    gi = env_var.fi + fuel_component.fint + interacting_component.flit * interacting_component.fint
                     
                 qdavg = calc_avg_heat_per_sec(interaction_index, tnext, dt, gi, r, env_var.tamb, interactions.diam[interaction_index], ts, tlit, tifi, fuel_component, interactions, env_var, sim_params)
                 interactions.ddot[interaction_index] = qdavg * fuel_component.work #diameter reduction rate
@@ -734,6 +737,9 @@ def step(all_fuels, dt, now, tin, fid, fuel_component:FuelComponent, interaction
             if tnext > interactions.tout[interaction_index]:
                 fuel_component.fout = fuel_component.fout + interactions.xmat[interaction_index]
             interaction_index = interaction_index + 1
+            
+
+            
 
 
 # Name: DuffBurn
@@ -818,7 +824,7 @@ def get_area_of_influence(fuel_component:FuelComponent, interacting_component:Fu
 #def get_interaction_baseindex(i:int): # i is 0-indexed
 #    return int(0.5 * (i+1) * (i+2))
 
-def OverLaps(all_fuels:list, fuel_component:FuelComponent, interactions:ComponentInteraction):
+def OverLaps(all_fuels:list, interactions:ComponentInteraction):
     interaction_index = 0 #start at the unused element of the matrix (see doc)
     
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
@@ -865,6 +871,41 @@ def OverLaps(all_fuels:list, fuel_component:FuelComponent, interactions:Componen
 
 def Sorter(fuel_components:list):
     fuel_components.sort(key = lambda component: (-component.sigma, component.fmois, component.dendry))
+    
+
+    
+def c_sorter(all_fuels:list):
+    #for testing only
+     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
+        #for j, interacting_component in enumerate([FuelComponent()] + all_fuels[:i+1]):
+        fuel_component.key = i
+        
+     for j in range(2,len(all_fuels)+1):
+        current_component = all_fuels[j-1]
+        s = 1.0 / current_component.sigma
+        fm = current_component.fmois
+        de = current_component.dendry
+        earlyout = False
+
+        for i in range(j-2, -1, -1):
+            earlyout = True
+            usi = 1.0 / all_fuels[i].sigma
+            if usi < s:
+                break 
+            if usi == s:
+                if all_fuels[i].fmois < fm:
+                    break
+                if all_fuels[i].fmois == fm:
+                    if all_fuels[i].dendry <= de:
+                        break 
+
+            all_fuels[i+1] = all_fuels[i]
+            earlyout = False
+            
+        if not earlyout:
+            i = 0
+        all_fuels[i+1] = current_component
+
  
 
 
@@ -896,12 +937,12 @@ def Sorter(fuel_components:list):
 #       wo              initial dry loading by interaction pairs
 
 
-def Arrays(all_fuels, fuel_component:FuelComponent, interactions:ComponentInteraction):
+def Arrays(all_fuels, interactions:ComponentInteraction):
     
 
-    Sorter(all_fuels)  # call SORTER( maxno , number , sigma , fmois , dendry , key 
+    c_sorter(all_fuels)  # call SORTER( maxno , number , sigma , fmois , dendry , key 
         
-    OverLaps(all_fuels, fuel_component, interactions)  # call OVLAPS( wdry , sigma , dendry , ak , number , maxno , maxkl , xmat , elam , alone )
+    OverLaps(all_fuels, interactions)  # call OVLAPS( wdry , sigma , dendry , ak , number , maxno , maxkl , xmat , elam , alone )
         
     interaction_index = 0
     
@@ -972,7 +1013,6 @@ def save_con_per_dt(is_init, now, all_fuel, interactions:ComponentInteraction, c
 
 def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, fuel_component:FuelComponent, sim_params:GlobalStatic, dufftype:e_DuffType, sigma_vals:SigmaVals):
     #TODO break first 60s up
-    
     nruns = 0  
     d_HerShr = hsfbdcon.f_HerCon + hsfbdcon.f_ShrCon
     if  d_HerShr != 0:
@@ -981,21 +1021,19 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
      f_ShrPercent = 0; 
      
     if (sim_params.ntimes & len(all_fuel) == 0):
-        logging.warning("ntimes = {sim_params.ntimes}, fuelbed size = {len(all_fuel)}") 
+        logging.info(f"ntimes = {sim_params.ntimes}, fuelbed size = {len(all_fuel)}") 
         
-    Arrays(all_fuel, fuel_component, interactions)
+    Arrays(all_fuel, interactions)
     now = 1
     d_Time = env_var.ti
 
     d_tdf, ad_Duf_CPTS, d_dfi = DuffBurn(flinput.f_Duff, env_var.dfm, hsfbdcon.f_DufPer, dufftype)
-    if d_Time > d_tdf:  # after this time duff will burn out
-        d_dfi = 0      
     d_Duf_Tot = ad_Duf_CPTS * d_tdf
     
     save_con_per_dt(1, now, all_fuel, interactions, con)
 
     # do the first time step (60 seconds)
-    d_ConWooLit = start(all_fuel, d_Time, fuel_component, interactions, env_var, sim_params, con)
+    d_ConWooLit = start(all_fuel, d_Time, interactions, env_var, sim_params, con)
     env_var.fi = FireIntensity(all_fuel, interactions, con, sim_params)
     d_DuffCon = Duff_CPTS(flinput, ad_Duf_CPTS, 60)
     f_ConBraFol = con_out.f_BraCon + con_out.f_FolCon
@@ -1004,23 +1042,28 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
     env_var.fi = env_var.fi + con.SFI_HSFI ##+ d_dfi  ,fire intensity for all fuels
     save_con_per_dt(0, now, all_fuel, interactions, con)
     
+    start_con = np.empty(sim_params.MAXNO)
+    for i in range (len(all_fuel)): #loop through fuel components
+        con.all_consumption[0][i] = round(max(con.dr_Cur[i], 0), 5) #now is 1-indexed
 
+    
     #es_calc()
     #save_consumed_amounts(all_fuel, interactions, con, con_out, sigma_vals, flinput)
     #sim_params.ntimes = sim_params.ntimes + 60/dt
 
     # do timesteps (15s default)
     while now <= sim_params.ntimes:  # max time steps to do
-        logging.debug(f"now = {now}")
-        d_ConWooLit = step(all_fuel, dt, now, d_Time, d_dfi, fuel_component, interactions, env_var, sim_params)
+        #logging.debug(f"now = {now}")
+        d_ConWooLit = step(all_fuel, dt, now, d_Time, d_dfi, interactions, env_var, sim_params)
         env_var.fi = FireIntensity(all_fuel, interactions, con, sim_params)  # fire intensity wood litter
         d_HSFI = HSBI_FirstMinute(d_HerShr, env_var.fi, con)
         env_var.fi = env_var.fi + con.SFI_HSFI
         d_DuffCon = Duff_CPTS(flinput, ad_Duf_CPTS, 15)  # duff that burns this time step
         #es_calc()
         save_con_per_dt(0, now, all_fuel, interactions, con)
-        for i, fuel_component in enumerate(all_fuel): #loop through fuel components
-            con.all_consumption[now-1][i] = round(max(con.dr_Cur[i], 0), 5) #now is 1-indexed
+        
+        for i in range (len(all_fuel)): #loop through fuel components
+            con.all_consumption[now][i] = round(max(con.dr_Cur[i], 0), 5) #now is 1-indexed
             
         now = now + 1
         d_Time = d_Time + dt
@@ -1030,8 +1073,6 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
                 continue
             break
         
-
-
     return 0
 
     

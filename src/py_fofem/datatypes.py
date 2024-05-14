@@ -80,11 +80,12 @@ class FuelloadInput: #PointStatic
         self.f_Duff = 0  # Duff Load
         self.f_DuffDepth = 0  # Depth
 
-        # these fields are populated by HSF_Mng
+
         self.region = e_Region.No_Region  # region
         self.season = e_Season.No_Season  # season
         self.fuelcat = e_FuelCat.No_Cat
         self.covergroup = e_Covergroup.CGNone  # covergroup
+        self.dufftype = e_DuffType.none
 
     # class methods
     # check if value is valid and if so set as self.inputname, otherwise log error code
@@ -96,8 +97,10 @@ class FuelloadInput: #PointStatic
         self.f_Lit = float(value)
 
     def set_f_DW1(self, value):
-        self.f_DW1 = float(value)
-
+        if value == 0:
+            self.f_DW1 = 0.0000001
+        else:
+            self.f_DW1 = float(value)
 
     def set_f_DW10(self, value):
         self.f_DW10 = float(value)
@@ -114,19 +117,19 @@ class FuelloadInput: #PointStatic
             logging.warning("f_LitMoi must be between 1.0 and 100.0")
 
     def set_f_Snd_DW3_9(self, value):
-        self.f_Snd_DW6 = float(value)
+        self.f_Snd_DW3_9 = float(value)
 
     def set_f_Snd_DW9_20(self, value):
-        self.f_Snd_DW9 = float(value)
+        self.f_Snd_DW9_20 = float(value)
 
     def set_f_Snd_DW20(self, value):
         self.f_Snd_DW20 = float(value)
 
     def set_f_Rot_DW3_9(self, value):
-        self.f_Rot_DW6 = float(value)
+        self.f_Rot_DW3_9 = float(value)
 
     def set_f_Rot_DW9_20(self, value):
-        self.f_Rot_DW9 = float(value)
+        self.f_Rot_DW9_20 = float(value)
 
     def set_f_Rot_DW20(self, value):
         self.f_Rot_DW20 = float(value)
@@ -144,39 +147,44 @@ class FuelloadInput: #PointStatic
         self.f_Shrub = float(value)
 
     def set_f_Duff(self, value):
-        if 0.446 <= float(value) <= 356.78:
-            self.f_Duff = float(value)
-        else:
-            logging.warning("f_Duff must be between 0.446 and 356.78")
+        self.f_Duff = float(value)
+
+
 
     def set_f_Depth(self, value):  # 0-999
         if 0 <= float(value) <= 999:
             self.f_Depth = float(value)
         else:
             logging.warning("f_Depth must be between 0 and 999")
-    
-    def set_region(self, value):
-        self.region = value
         
-    def set_season(self, value):
-        self.region = value
+    def set_season(self, date:str): #date format YYYY-MM-DD_HH:MM:SS
+        if int(str(date)[5:7]) < 6 and int(str(date)[5:7]) >= 3:
+            value = "Spring"
+        elif int(str(date)[5:7]) < 9:
+            value = "Summer"
+        elif int(str(date)[5:7]) < 12:
+            value = "Fall"
+        else:
+            value = "Winter"
+        self.season = e_Season(value)
+
         
     def set_fuelcat(self, value):
-        self.region = value
+        self.fuelcat = e_FuelCat(value)
 
-    #def set_region(self, lat, lon): #TODO fix path
-    #    fofem_regions_shp = 'tests/SpatialFOFEM/FOFEMregions/FOFEM_regions-polygon.shp'
-    #    regions = gpd.read_file(fofem_regions_shp)
-#
-    #    def identify_region(lat,lon, regions):
-    #        point = Point(lon, lat)
-    #        for index, row in regions.iterrows():
-    #            if point.within(row['geometry']):
-    #                return row['Name']
-    #
-    #    value = identify_region(lat, lon, regions)
-    #    #self.region = e_Region(value)
-    #    self.region = "Pacific West"
+    def set_region(self, lat, lon): #TODO fix path
+        fofem_regions_shp = 'tests/SpatialFOFEM/FOFEMregions/FOFEM_regions-polygon.shp'
+        regions = gpd.read_file(fofem_regions_shp)
+
+        def identify_region(lat,lon, regions):
+            point = Point(lon, lat)
+            for index, row in regions.iterrows():
+                if point.within(row['geometry']):
+                    return row['Name']
+    
+        value = identify_region(lat, lon, regions)
+        self.region = e_Region(value)
+
         
     def set_covergroup(self, value):
         try:
@@ -297,6 +305,7 @@ class FuelComponent:
         self.fint =   0.0                                               # correction to fi to compute local intensity that may be different due to k burning
         self.area =   0.0                                               # surface area of larger component
         self.work =   0.0                                               # workspace array
+        self.key = 0
                                              
 
         
@@ -381,7 +390,7 @@ class Consumption:
         self.dr_Dif = np.zeros(sim_params.MAXNO)
         self.dr_Done = np.zeros(sim_params.MAXNO)
         self.dr_DD = np.zeros(sim_params.MAXNO)
-        self.all_consumption = np.empty((3000,sim_params.MAXNO))
+        self.all_consumption = np.empty((3001,sim_params.MAXNO))
 
 
 

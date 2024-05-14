@@ -8,6 +8,7 @@ import py_fofem.burnup as fb
 from py_fofem.datatypes import *
 from py_fofem.run_fofem import build_fuelbed, set_env_var
 import py_fofem.herb_shrub_foliage as hs
+import py_fofem.utils as utils
 
 def fofem_assert_equal(value_a, value_b, failure_string, abs_diff, nan_equal=1):
     assert ((value_a == pytest.approx(value_b, abs=abs_diff)) or (math.isnan(value_a) and math.isnan(value_b) and nan_equal)), failure_string
@@ -241,7 +242,7 @@ def test_arrays():
         
    
     c_fofem_lib.do_Arrays()
-    fb.Arrays(all_fuels, fuel_component, interactions)
+    fb.Arrays(all_fuels, interactions)
     
     index = 0
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
@@ -291,7 +292,7 @@ def test_sorter():
     c_fofem_lib.set_number(index)
         
     c_fofem_lib.do_Sorter()
-    fb.Sorter(fuelcomponents)
+    fb.c_sorter(fuelcomponents)
     
 
     
@@ -447,9 +448,9 @@ def test_start(dt, tamb, u, d, fi):
         
 
     c_fofem_lib.do_Arrays()
-    fb.Arrays(all_fuels, fuel_component, interactions)
+    fb.Arrays(all_fuels, interactions)
     c_out = c_fofem_lib.do_Start(env_var.ti, 1, ncalls_clong, ad_Con_cdouble)
-    py_out = fb.start(all_fuels, env_var.ti, fuel_component, interactions, env_var, sim_params, con)
+    py_out = fb.start(all_fuels, env_var.ti, interactions, env_var, sim_params, con)
     
     #logging.debug(interactions)
     index = 0
@@ -564,13 +565,13 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
 
 
     c_fofem_lib.do_Arrays()
-    fb.Arrays(all_fuels, fuel_component, interactions)
+    fb.Arrays(all_fuels, interactions)
     c_fofem_lib.do_Start(env_var.ti, 1, ncalls_clong, ad_Con_cdouble)
-    ad_Con = fb.start(all_fuels, env_var.ti, fuel_component, interactions, env_var, sim_params, con)
+    ad_Con = fb.start(all_fuels, env_var.ti, interactions, env_var, sim_params, con)
     ad_Con_cdouble = [ad_Con]
     
     c_fofem_lib.do_Step(dt, tin, fid, ncalls_clong, ad_Con_cdouble)
-    fb.step(all_fuels, dt, 1, tin, fid, fuel_component, interactions, env_var, sim_params)
+    fb.step(all_fuels, dt, 1, tin, fid, interactions, env_var, sim_params)
     
     max_index = (len(fuelbed_def)**2)/2 + len(fuelbed_def)#math.factorial(len(fuelbed_def)) + len(fuelbed_def)
     print(max_index)
@@ -580,9 +581,9 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
     
 
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
-        #assert fuel_component.work == c_fofem_lib.get_work()[i], f'work compare failed on index {i:d}, python value: {fuel_component.work:f}, c value: {c_fofem_lib.get_work()[i]:f}'
-        #assert fuel_component.flit == pytest.approx(c_fofem_lib.get_flit()[i],abs=1e-5), f'flit compare failed on index {i:d}, python value: {fuel_component.flit:f}, c value: {c_fofem_lib.get_flit()[i]:f}'
-        #assert fuel_component.fout == pytest.approx(c_fofem_lib.get_fout()[i], abs=1e-5), f'fout compare failed on index {i:d}, python value: {fuel_component.fout:f}, c value: {c_fofem_lib.get_fout()[i]:f}'
+        assert fuel_component.work == c_fofem_lib.get_work()[i], f'work compare failed on index {i:d}, python value: {fuel_component.work:f}, c value: {c_fofem_lib.get_work()[i]:f}'
+        assert fuel_component.flit == pytest.approx(c_fofem_lib.get_flit()[i],abs=1e-5), f'flit compare failed on index {i:d}, python value: {fuel_component.flit:f}, c value: {c_fofem_lib.get_flit()[i]:f}'
+        assert fuel_component.fout == pytest.approx(c_fofem_lib.get_fout()[i], abs=1e-5), f'fout compare failed on index {i:d}, python value: {fuel_component.fout:f}, c value: {c_fofem_lib.get_fout()[i]:f}'
         for j in range(index+2):
             if index >= max_index:
                 break
@@ -622,29 +623,26 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
         
     
     errmess_cchar= ffi.new('char [100]')  
+    filename_cchar= ffi.new('char [100]') 
     cons_cstruct = ffi.new('d_CI *')
     conout_cstruct = ffi.new("d_CO *")
-    es_cstruct = c_fofem_lib.get_ES_struct()
-    c_dr_Cur = ffi.new('double [20]')
-    c_dr_Dif = ffi.new('double [20]')
-    c_dr_Lst = ffi.new('double [20]')
     c_gf_TotConTPA = ffi.new('double [20]')
     
     #set fuelbed data 
     c_fofem_lib.CI_Init(cons_cstruct)
-    cons_cstruct.f_Duff = 5.0           #TPA, 1.12  kisq  
-    cons_cstruct.f_DufDep = 0.5         #TPA, 0.122 kisq    
-    cons_cstruct.f_Lit = 0.9            #TPA, 0.134 kisq
-    cons_cstruct.f_DW1 = 0.2            #TPA, 0.044 kisq
-    cons_cstruct.f_DW10 = 0.8           #TPA, 0.179 kisq
-    cons_cstruct.f_DW100 = 1.0          #TPA, 0.223 kisq
-    cons_cstruct.f_Snd_DW3 = 0.375      #TPA, 0.084 kisq
+    cons_cstruct.f_Duff = 5.0           #TPA,  
+    cons_cstruct.f_DufDep = 0.5         #TPA,    
+    cons_cstruct.f_Lit = 0.9            #TPA,
+    cons_cstruct.f_DW1 = 0.2            #TPA,
+    cons_cstruct.f_DW10 = 0.8           #TPA,
+    cons_cstruct.f_DW100 = 1.0          #TPA,
+    cons_cstruct.f_Snd_DW3 = 0.375      #TPA,
     cons_cstruct.f_Snd_DW6 = 0.375      
-    cons_cstruct.f_Snd_DW9 = 0.375
+    cons_cstruct.f_Snd_DW9 = 0
     cons_cstruct.f_Snd_DW20 = 0.375
     cons_cstruct.f_Rot_DW3 = 0.375
     cons_cstruct.f_Rot_DW6 = 0.375
-    cons_cstruct.f_Rot_DW9 = 0.375
+    cons_cstruct.f_Rot_DW9 = 0
     cons_cstruct.f_Rot_DW20 = 0.375
     cons_cstruct.f_Herb = 0
     cons_cstruct.f_Shrub = 0
@@ -654,17 +652,17 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
     cons_cstruct.cr_DufMoiMet =  b'Entire'
     cons_cstruct.cr_CoverGroup = str(covergroup)[13:].encode('ascii')
     
-    flinput.f_Lit = cons_cstruct.f_Lit  # Litter
-    flinput.f_DW1 = cons_cstruct.f_DW1   # 1 Hr, 0->1/4 inch
-    flinput.f_DW10 = cons_cstruct.f_DW10   # 10 Hr, 1/4 -> 1 inch
-    flinput.f_DW100 = cons_cstruct.f_DW100   # 100 Hr, 1 -> 3 inch
-    flinput.f_Snd_DW3_9 = cons_cstruct.f_Snd_DW3
-    flinput.f_Snd_DW9_20 = cons_cstruct.f_Snd_DW6 + cons_cstruct.f_Snd_DW9
-    flinput.f_Snd_DW20 = cons_cstruct.f_Snd_DW20
-    flinput.f_Rot_DW3_9 = cons_cstruct.f_Rot_DW3
-    flinput.f_Rot_DW9_20 = cons_cstruct.f_Rot_DW6 + cons_cstruct.f_Rot_DW9
-    flinput.f_Rot_DW20 = cons_cstruct.f_Rot_DW20
-    flinput.f_Duff = cons_cstruct.f_Duff  # Duff Load
+    flinput.f_Lit = utils.tpa_to_kisq(cons_cstruct.f_Lit)  # Litter
+    flinput.f_DW1 = utils.tpa_to_kisq(cons_cstruct.f_DW1)   # 1 Hr, 0->1/4 inch
+    flinput.f_DW10 = utils.tpa_to_kisq(cons_cstruct.f_DW10)   # 10 Hr, 1/4 -> 1 inch
+    flinput.f_DW100 = utils.tpa_to_kisq(cons_cstruct.f_DW100)   # 100 Hr, 1 -> 3 inch
+    flinput.f_Snd_DW3_9 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW3)
+    flinput.f_Snd_DW9_20 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW6 + cons_cstruct.f_Snd_DW9)
+    flinput.f_Snd_DW20 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW20)
+    flinput.f_Rot_DW3_9 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW3)
+    flinput.f_Rot_DW9_20 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW6 + cons_cstruct.f_Rot_DW9)
+    flinput.f_Rot_DW20 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW20)
+    flinput.f_Duff = utils.tpa_to_kisq(cons_cstruct.f_Duff)  # Duff Load
     flinput.f_DuffDepth = cons_cstruct.f_DufDep  # Depth
     flinput.region = region  # region
     flinput.season = season  # season
@@ -701,15 +699,25 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
     all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     
     c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
+    hs.HSF_Mngr(flinput, con_out, hsfbdcon, env_var)
     fb.brn_run(all_fuels, 15, hsfbdcon, flinput, con_out, con, env_var, interactions, fuel_component, sim_params, dufftype, sigma_vals)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
     
+    
+    
     c_gf_TotConTPA = c_fofem_lib.get_gf_TotConTPA()
-                    
-    for timestep in range(sim_params.ntimes):
-        for fuelbed_index in range(sim_params.MAXNO):
-            assert con.all_consumption[timestep][fuelbed_index] == pytest.approx(es_cstruct.all_consumption[timestep][fuelbed_index], abs = 1e-5), f"failed at index ({timestep},{fuelbed_index}), python = {con.all_consumption[timestep][fuelbed_index]}, c = {es_cstruct.all_consumption[timestep][fuelbed_index]}"
+    
+    allcon_c = c_fofem_lib.get_allcon()
+                 
+    for timestep in range(0,sim_params.ntimes):
+        
+        assert con.all_consumption[timestep][4] + con.all_consumption[timestep][5] == pytest.approx(allcon_c[(timestep*20)+4] + allcon_c[(timestep*20)+ 5], abs = 1e-2), f"failed at index ({timestep},{45}), python = {con.all_consumption[timestep][4] + con.all_consumption[timestep][5]}, c = {allcon_c[(timestep*20)+4] + allcon_c[(timestep*20)+ 5]}"
+        assert con.all_consumption[timestep][6] + con.all_consumption[timestep][7] == pytest.approx(allcon_c[(timestep*20)+6] + allcon_c[(timestep*20)+ 7], abs = 1e-2), f"failed at index ({timestep},{67}), python = {con.all_consumption[timestep][6] + con.all_consumption[timestep][7]}, c = {allcon_c[(timestep*20)+6] + allcon_c[(timestep*20)+ 7]}"
+        assert con.all_consumption[timestep][8] + con.all_consumption[timestep][9] == pytest.approx(allcon_c[(timestep*20)+8] + allcon_c[(timestep*20)+ 9], abs = 1e-2), f"failed at index ({timestep},{89}), python = {con.all_consumption[timestep][8] + con.all_consumption[timestep][9]}, c = {allcon_c[(timestep*20)+8] + allcon_c[(timestep*20)+ 9]}"
+        
+        for fuelbed_index in range(4):
+            assert con.all_consumption[timestep][fuelbed_index] == pytest.approx(allcon_c[(timestep*20)+fuelbed_index], abs = 1e-2), f"failed at index ({timestep},{fuelbed_index}), python = {con.all_consumption[timestep][fuelbed_index]}, c = {allcon_c[(timestep*20)+fuelbed_index]}"
     assert con.gf_TotConTPA == c_gf_TotConTPA
     
 

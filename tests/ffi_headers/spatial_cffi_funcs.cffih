@@ -458,6 +458,7 @@ double* get_dr_Lst();
 double* get_dr_Cur();
 double* get_dr_Dif ();
 double get_gf_TotConTPA();
+double* get_allcon();
 double* get_dr_FirInt();
 double* get_dr_MaxFirInt();
 double* get_dr_TotFueCon();
@@ -488,4 +489,4 @@ float   do_xBRN_Intensity (float f_Con, float f_Seconds);
 int  do_CM_Mngr (d_CI *a_CI,  d_CO *a_CO, char cr_ErrMes[]);
 int  do_Calculate (char cr_ErrMes[]);
 int  do_EmissionFactors (char cr_Fla[], char cr_Duff[], char cr_Woody[], char cr_Pth[], char cr_ErrMes[]);
-double  all_consumption[3000][20];
+
