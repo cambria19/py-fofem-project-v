@@ -339,8 +339,8 @@ float   do_BRN_Intensity (float f_Con, float f_Seconds );
 d_ES * get_ES_struct(); 
    
 /*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
-int  do_ES_Calc (d_ES* get_ES_struct(), double d_WooLit,  double d_Duff, double d_HSFB, double d_pcSmo, double d_time);
-void  do_ES_Init (d_ES* get_ES_struct());
+int  do_ES_Calc (d_ES *a_ES, double d_WooLit,  double d_Duff, double d_HSFB, double d_pcSmo, double d_time);
+void  do_ES_Init (d_ES *a_ES);
 float do_ES_FlaDur (void);
 float do_ES_SmoDur (void);
 float do_ES_PM25F(void);
@@ -369,12 +369,12 @@ float do_ES_SO2S_Duff (void);
 void do_ES_GetEmi (const char cr[], double *flame, double *smolder); 
 float do_ES_FlaCon (void);
 float do_ES_SmoCon (void);
-void   do_Save_SGV (d_ES* get_ES_struct(), double d_time, double d_FirInt);
+void   do_Save_SGV (d_ES *a_ES, double d_time, double d_FirInt);
 double do_Get_Cons (double d_old, double d_new);
 double do_Duff_CPTS (double *ad_Duf_Tot, double d_Duf_Sec, double d_NumSec);
 int    do_Bur_ChkArgs (char cr_Line[]);
 void   do_Bur_Error   (char cr_Err[], char cr1[], char cr_Line[]);
-int    do_EFM_Write  (d_ES* get_ES_struct(), double d_Time, double d_FirInt);
+int    do_EFM_Write  (d_ES *a_ES, double d_Time, double d_FirInt);
 int    do_EFM_Open   (char cr_FN[]);
 void   do_EFM_Close  (void);
 
@@ -385,10 +385,10 @@ void do_BRN_SetEmis (float f_CriInt,
 
 
 
-int     do_ES_Calc_NEW (d_ES* get_ES_struct(), double d_WooLit,  double d_Duff, double d_HSFB, double d_time, float f_FirInt);
-double  do_ES_SetComponents (int iS_Init, float *af_TPA, double d_Time, d_ES* get_ES_struct());
-int     do_ES_SetComp (int i, double d_Rem, double d_Con, d_ES* get_ES_struct() );
-int     do_ES_FlaSmo (d_ES* get_ES_struct(), float *af_Smo, float *af_Fla, float *af_1kSmo, float *af_1kFla);
+int     do_ES_Calc_NEW (d_ES *a_ES, double d_WooLit,  double d_Duff, double d_HSFB, double d_time, float f_FirInt);
+double  do_ES_SetComponents (int iS_Init, float *af_TPA, double d_Time, d_ES *a_ES);
+int     do_ES_SetComp (int i, double d_Rem, double d_Con, d_ES *a_ES );
+int     do_ES_FlaSmo (d_ES *a, float *af_Smo, float *af_Fla, float *af_1kSmo, float *af_1kFla);
 
 double* get_alone();
 double* get_area ();   
@@ -484,3 +484,26 @@ void   DuffBurn (double wdf, double dfm, double *dfi, double *tdf,
 int     do_HSBI_Next (float f_LWfi, double *af_Con, double *af_FI);
 int     do_HSBI_FirstMinute (float f_HS, float f_LWfi, double *af_Con, double *af_FI);
 float   do_xBRN_Intensity (float f_Con, float f_Seconds);
+
+void do_InitNES();
+void do_InitNCT();
+void do_PutNCT (char cr_Name[], char cr_Code[]);
+int do_LoadNCT ();
+int do_LoadNES ();
+
+int do_LoadFile (char cr_Path[], char cr_ErrMes[]);
+
+int do_Get_Factor(char cr_GrpNum[], int ix, char cr_CovTyp[], float *af_Factor,
+            char cr_Name[],  char cr_Code[]);
+
+void do_DisplayNCT(); 
+void do_Display ();
+int  do_GetGrpCov (int ix, char cr_GrpNum[], char cr_CovTyp[], int *aiS_Def);
+int do_Get_MajFactor(char cr_GrpNum[],
+                  float *CO, float *CO2, float *CH4, float *PM25,
+                  float *PM10, float *NOX, float *SO2);
+float do_Get_CriFirInt (); 
+int do_Check_CriInt (d_CI *a_CI, char cr_ErrMes[]);
+int do_SetEF_ShortTerm_FlaSmo (const char cr_Grp[], d_CI *a_CI, char cr_ErrMes[]);
+int do_SetEF_DuffRSC          (const char cr_Grp[], d_CI *a_CI, char cr_ErrMes[]);
+int do_SetEF_CoarseWoodRSC    (const char cr_Grp[], d_CI *a_CI, char cr_ErrMes[]);
