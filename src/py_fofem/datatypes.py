@@ -390,7 +390,7 @@ class Consumption:
         self.dr_Dif = np.zeros(sim_params.MAXNO)
         self.dr_Done = np.zeros(sim_params.MAXNO)
         self.dr_DD = np.zeros(sim_params.MAXNO)
-        self.all_consumption = np.empty((3001,sim_params.MAXNO))
+        self.all_consumption = np.zeros((3001,sim_params.MAXNO))
 
 
 
