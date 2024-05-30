@@ -8,7 +8,7 @@ import py_fofem.duff as fd
 import py_fofem.burnup as brn
 import py_fofem.es_calc as es
 import py_fofem.utils as utils
-from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, HSFBDCon, PointDynamic, e_Region, e_Season, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType
+from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, HSFBDCon, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType
 
 
 def row_to_emifactor(row: list) -> EmissionFactor:
@@ -18,19 +18,19 @@ def row_to_emifactor(row: list) -> EmissionFactor:
     factor.set_d_smolder1k_ef(row[-1])
 
 
-def row_to_flinput(input:FuelloadInput,row: list) -> FuelloadInput:
+def row_to_flinput(input:FuelloadInput,row: list, covergroup, region, fuel_moistures) -> FuelloadInput:
     #TODO figure out if depth is fuelbed or duff depth
 
     input.set_s_ID(row[4])
-    input.set_f_Lit(utils.tpa_to_kisq(float(row[6])))
+    input.set_f_Lit(handle_litter_cases(float(row[6]), covergroup, region, fuel_moistures))
     input.set_f_DW1(utils.tpa_to_kisq(float(row[11])))
     input.set_f_DW10(utils.tpa_to_kisq(float(row[12])))
     input.set_f_DW100(utils.tpa_to_kisq(float(row[13])))
     input.set_f_Snd_DW3_9(utils.tpa_to_kisq(float(row[14])))
-    input.set_f_Snd_DW9_20(utils.tpa_to_kisq(float(row[15])))
-    input.set_f_Snd_DW20(utils.tpa_to_kisq(float(row[16])))
     input.set_f_Rot_DW3_9(utils.tpa_to_kisq(float(row[17])))
+    input.set_f_Snd_DW9_20(utils.tpa_to_kisq(float(row[15])))
     input.set_f_Rot_DW9_20(utils.tpa_to_kisq(float(row[18])))
+    input.set_f_Snd_DW20(utils.tpa_to_kisq(float(row[16])))
     input.set_f_Rot_DW20(utils.tpa_to_kisq(float(row[19])))
     input.set_f_CroFol(utils.tpa_to_kisq(float(row[20])))
     input.set_f_CroBra(utils.tpa_to_kisq(float(row[21])))
@@ -42,7 +42,7 @@ def row_to_flinput(input:FuelloadInput,row: list) -> FuelloadInput:
     return input
 
 
-def load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, flinput:FuelloadInput):
+def load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, fuel_moistures, flinput:FuelloadInput):
     fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
     region_flinput(flinput, lat,lon)
     season_flinput(flinput, date)
@@ -56,10 +56,24 @@ def load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, flinput:Fuel
         for i, row in enumerate(fuelload_reader):
             if row[4] == fuelbed_name:
                 print(f'{i}, {row[4]}')
-                row_to_flinput(flinput, row)
+                row_to_flinput(flinput, row, flinput.covergroup, flinput.region, fuel_moistures)
                 break
+        
 
+def handle_litter_cases(load, covergroup, region, fuel_moistures):
+    if covergroup == e_Covergroup.PinFlaWoo:
+        load_mgperha =  utils.Ton_To_Mega(load)    #Megagrams per hectare 
+        adjusted_load = (0.2871+(0.914*np.sqrt(load_mgperha))-(0.0101*fuel_moistures[4]))**2
+        new_load = max(utils.Mega_To_Ton(adjusted_load), load) #back to Tons per acre  
 
+    elif region == e_Region.SouthEast:
+        new_load = load*0.8
+    else:
+        new_load = load
+    return utils.tpa_to_kisq(new_load) #kilogram/m-2
+        
+        
+    
 def region_flinput(input:FuelloadInput, lat,lon):
     #TODO get full fccs fuelbed map
     input.set_region(lat,lon)
@@ -146,7 +160,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         component = FuelComponent()
         component.wdry = flinput.f_Rot_DW3_9
         component.fmois = adjust_fmois_rot(fuel_moistures[0])
-        component.sigma = sigma_vals.e_SURat_DWk_6_9
+        component.sigma = sigma_vals.e_SURat_DWk_3_6
         component.tpig = sim_params.Rot_tpig
         component.dendry = sim_params.Rot_dendry
         all_fuels.append(component)
@@ -154,7 +168,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         component = FuelComponent()
         component.wdry = flinput.f_Snd_DW9_20
         component.fmois = fuel_moistures[0]
-        component.sigma = sigma_vals.e_SURat_DWk_3_6
+        component.sigma = sigma_vals.e_SURat_DWk_9_20
         component.tpig = sim_params.Snd_tpig
         component.dendry = sim_params.Snd_dendry
         all_fuels.append(component)
@@ -162,7 +176,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         component = FuelComponent()
         component.wdry = flinput.f_Rot_DW9_20
         component.fmois = adjust_fmois_rot(fuel_moistures[0])
-        component.sigma = sigma_vals.e_SURat_DWk_20
+        component.sigma = sigma_vals.e_SURat_DWk_9_20
         component.tpig = sim_params.Rot_tpig
         component.dendry = sim_params.Rot_dendry
         all_fuels.append(component)
@@ -170,7 +184,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         component = FuelComponent()
         component.wdry = flinput.f_Snd_DW20
         component.fmois = fuel_moistures[0]
-        component.sigma = sigma_vals.e_SURat_DWk_6_9
+        component.sigma = sigma_vals.e_SURat_DWk_20
         component.tpig = sim_params.Snd_tpig
         component.dendry = sim_params.Snd_dendry
         all_fuels.append(component)
@@ -183,6 +197,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         component.dendry = sim_params.Rot_dendry
         all_fuels.append(component)
     return all_fuels
+
     
     
       
@@ -198,16 +213,16 @@ def main(lat, lon, date, fuelbed_name, timestep, fuel_moistures:list, ambient_te
     sim_params = GlobalStatic()
     sigma_vals = SigmaVals()
          
-    load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, flinput) 
+    load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, fuel_moistures, flinput) 
     component_list = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     save_inital_load(con_out, flinput)
     set_env_var(env_var,fuel_moistures, ambient_temp, windspeed, percent_crown_burn)
     hf.HSF_Mngr(flinput, con_out, hsfbdcon, env_var)
     #brn run includes timeloop
-    brn.brn_run(component_list, timestep, hsfbdcon, flinput, con_out, con, env_var, interactions, fuel_component, sim_params, "Duff_High", sigma_vals)
+    brn.brn_run(component_list, timestep, hsfbdcon, flinput, con_out, con, env_var, interactions, sim_params, "Duff_High")
     
     logging.debug(f"season = {flinput.season}, region = {flinput.region}, fuelcat = {fuelcat}")
-    return con.all_consumption, flinput.season, flinput.region, con.gf_TotConTPA
+    return con.all_consumption, con_out.final_dict, flinput.season, flinput.region, con.gf_TotConTPA
     
 
 #plotting

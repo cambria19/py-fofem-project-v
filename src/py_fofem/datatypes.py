@@ -66,10 +66,10 @@ class FuelloadInput: #PointStatic
         self.f_DW100 = 0  # 100 Hr, 1 -> 3 inch
         # Large Wood Sound 1000 Hr ,6,9 & 20+ size classes
         self.f_Snd_DW3_9 = 0
-        self.f_Snd_DW9_20 = 0
-        self.f_Snd_DW20 = 0
         self.f_Rot_DW3_9 = 0  # Large Wood Rotten 1000 Hr
+        self.f_Snd_DW9_20 = 0
         self.f_Rot_DW9_20 = 0
+        self.f_Snd_DW20 = 0
         self.f_Rot_DW20 = 0
         
         # fuel load inputs for non burnup calc
@@ -173,7 +173,7 @@ class FuelloadInput: #PointStatic
         self.fuelcat = e_FuelCat(value)
 
     def set_region(self, lat, lon): #TODO fix path
-        fofem_regions_shp = 'tests/SpatialFOFEM/FOFEMregions/FOFEM_regions-polygon.shp'
+        fofem_regions_shp = 'src/py_fofem/data/region_data/FOFEM_regions-polygon.shp'
         regions = gpd.read_file(fofem_regions_shp)
 
         def identify_region(lat,lon, regions):
@@ -273,6 +273,7 @@ class GlobalStatic:
         #simulation parameters
         self.ntimes = 3000              # total number of timesteps to perform - default to max of 3000
         self.MAXNO = 20   # Max number of fuel loadings allowed           
+        self.MAXKL = (self.MAXNO*(self.MAXNO +1)//2) + self.MAXNO
         self.MXSTEP = 20  # max dimension of historical sequences
         self.tpdry = 353.0                                              # temperature ( all components ) start drying ( K )
         self.gf_CriInt = 15                                             # fire intensity that decides smoldering vs flaming
@@ -308,28 +309,24 @@ class FuelComponent:
         self.key = 0
                                              
 
-        
-
-        
-        
-          
-                                  
+                               
 sim_params = GlobalStatic()
 #data associated with a fuel pairing
 class ComponentInteraction:
     def __init__(self):
-        self.xmat   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)
-        self.tdry   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)          # time of drying start of the larger of each fuel component pair
-        self.tign   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # ignition time for the larger of each fuel component pair
-        self.tout   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)          # burnout time of larger component of pairs
-        self.WOO    = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # initial dry loading by interaction pairs
-        self.wodot  = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # dry loading loss rate for larger of pair
-        self.diam   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # initial diameter , m [ by interaction pairs ]
-        self.ddot   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # diameter reduction rate , larger of pair , m / s
-        self.qcum   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # cumulative heat input to larger of pair , J / sq m
-        self.tcum   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # cumulative temp integral for qcum ( drying )
-        self.acum   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # heat pulse area for historical rate averaging
-        self.qdot   = np.zeros((sim_params.MAXNO*(sim_params.MAXNO +1)//2, sim_params.MXSTEP))           # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
+        
+        self.xmat   = np.zeros(sim_params.MAXKL)
+        self.tdry   = np.full(sim_params.MAXKL, 1.0e30)          # time of drying start of the larger of each fuel component pair
+        self.tign   = np.full(sim_params.MAXKL, 1.0e30)           # ignition time for the larger of each fuel component pair
+        self.tout   = np.full(sim_params.MAXKL, 1.0e30)          # burnout time of larger component of pairs
+        self.WOO    = np.zeros(sim_params.MAXKL)           # initial dry loading by interaction pairs
+        self.wodot  = np.zeros(sim_params.MAXKL)           # dry loading loss rate for larger of pair
+        self.diam   = np.zeros(sim_params.MAXKL)           # initial diameter , m [ by interaction pairs ]
+        self.ddot   = np.zeros(sim_params.MAXKL)           # diameter reduction rate , larger of pair , m / s
+        self.qcum   = np.zeros(sim_params.MAXKL)           # cumulative heat input to larger of pair , J / sq m
+        self.tcum   = np.zeros(sim_params.MAXKL)           # cumulative temp integral for qcum ( drying )
+        self.acum   = np.zeros(sim_params.MAXKL)           # heat pulse area for historical rate averaging
+        self.qdot   = np.zeros((sim_params.MAXKL, sim_params.MXSTEP))           # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
 
     def __str__(self):
         return f'xmat:{str(self.xmat):s}\ntdry:{str(self.tdry):s}tign{str(self.tign):s}\ntout:{str(self.tout):s}\nWOO:{str(self.WOO):s}:\nwodot:{str(self.con_rate):s}\ndiam:{str(self.diam):s}\nddot:{str(self.ddot):s}\nqcum:{str(self.qcum):s}\ntcum:{str(self.tcum):s}\nacum:{str(self.acum):s}\nqdot:{str(self.qdot):s}'
@@ -491,6 +488,8 @@ class Emission:
 # data structure for consumption outputs
 class ConOutput:
     def __init__(self):
+        
+        self.final_dict = {}
         # All fuel loads are in Tons Per Acre
 
         self.f_LitPre = 0  # Preburn loading

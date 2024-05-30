@@ -203,10 +203,10 @@ def test_arrays():
     fuelbed_def = [
         #(wdry, dendry, fmois, sigma,)
         (10.0, 513, 0.10, sigmavals.e_SURat_Lit),
-        (40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
-        (35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
-        (15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
         (0, 513, 1.50, sigmavals.e_SURat_DW1),
+        (15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
+        (35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
+        (40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
         (100, 513, 0.144, sigmavals.e_SURat_DWk_9_20)]
     
     all_fuels = []
@@ -384,10 +384,10 @@ def test_start(dt, tamb, u, d, fi):
     fuelbed_def = [
         #(tpig, wdry, dendry, fmois, sigma,)
         (302, 10.0, 513, 0.2, sigmavals.e_SURat_Lit),
-        (302, 40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
-        (327, 35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
-        (302, 15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
         (302, 0, 513, 1.50, sigmavals.e_SURat_DW1),
+        (302, 15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
+        (327, 35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
+        (302, 40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
         (302, 100, 513, 0.144, sigmavals.e_SURat_DWk_9_20)
         ]
     
@@ -498,10 +498,10 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
     fuelbed_def = [
         #(tpig, wdry, dendry, fmois, sigma,)
         (302, 10.0, 513, 0.2, sigmavals.e_SURat_Lit),
-        (302, 40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
-        (327, 35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
-        (302, 15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
         (302, 0, 513, 1.50, sigmavals.e_SURat_DW1),
+        (302, 15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
+        (327, 35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6),
+        (302, 40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
         (302, 100, 513, 0.144, sigmavals.e_SURat_DWk_9_20)
         ]
 
@@ -637,12 +637,12 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
     cons_cstruct.f_DW10 = 0.8           #TPA,
     cons_cstruct.f_DW100 = 1.0          #TPA,
     cons_cstruct.f_Snd_DW3 = 0.375      #TPA,
-    cons_cstruct.f_Snd_DW6 = 0.375      
-    cons_cstruct.f_Snd_DW9 = 0
+    cons_cstruct.f_Snd_DW6 = 0      
+    cons_cstruct.f_Snd_DW9 = 0.375
     cons_cstruct.f_Snd_DW20 = 0.375
     cons_cstruct.f_Rot_DW3 = 0.375
-    cons_cstruct.f_Rot_DW6 = 0.375
-    cons_cstruct.f_Rot_DW9 = 0
+    cons_cstruct.f_Rot_DW6 = 0
+    cons_cstruct.f_Rot_DW9 = 0.375
     cons_cstruct.f_Rot_DW20 = 0.375
     cons_cstruct.f_Herb = 0
     cons_cstruct.f_Shrub = 0
@@ -700,7 +700,7 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
     
     c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
     hs.HSF_Mngr(flinput, con_out, hsfbdcon, env_var)
-    fb.brn_run(all_fuels, 15, hsfbdcon, flinput, con_out, con, env_var, interactions, fuel_component, sim_params, dufftype, sigma_vals)
+    fb.brn_run(all_fuels, 15, hsfbdcon, flinput, con_out, con, env_var, interactions, sim_params, dufftype)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
     

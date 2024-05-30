@@ -1,4 +1,5 @@
 import logging
+import json
 import math
 import numpy as np
 from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, GlobalStatic, PointDynamic, Consumption, HSFBDCon, ConOutput, e_DuffType, SigmaVals
@@ -6,6 +7,7 @@ from .duff import duff_manager
 from .es_calc import save_consumed_amounts
 from .utils import loc, tpa_to_kisq
 from .sfi import HSBI_FirstMinute
+import csv
 
 from cffi import FFI
 import pytest
@@ -870,7 +872,8 @@ def OverLaps(all_fuels:list, interactions:ComponentInteraction):
 
 
 def Sorter(fuel_components:list):
-    fuel_components.sort(key = lambda component: (-component.sigma, component.fmois, component.dendry))
+    #fuel_components.sort(key = lambda component: (-component.sigma, component.fmois, component.dendry))
+    fuel_components.sort(key = lambda component: (-component.sigma))
     
 
     
@@ -940,7 +943,7 @@ def c_sorter(all_fuels:list):
 def Arrays(all_fuels, interactions:ComponentInteraction):
     
 
-    c_sorter(all_fuels)  # call SORTER( maxno , number , sigma , fmois , dendry , key 
+    #Sorter(all_fuels)  # call SORTER( maxno , number , sigma , fmois , dendry , key 
         
     OverLaps(all_fuels, interactions)  # call OVLAPS( wdry , sigma , dendry , ak , number , maxno , maxkl , xmat , elam , alone )
         
@@ -1009,9 +1012,67 @@ def save_con_per_dt(is_init, now, all_fuel, interactions:ComponentInteraction, c
         con.dr_Lst[i] = con.dr_Cur[i]
 
     return 0
-    
 
-def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, fuel_component:FuelComponent, sim_params:GlobalStatic, dufftype:e_DuffType, sigma_vals:SigmaVals):
+def burnup_arrays_tocsv(fh, d_time, interactions):
+    row = [interactions.xmat, interactions.tdry, interactions.tign, interactions.tout, interactions.WOO, interactions.wodot, interactions.diam, interactions.ddot, interactions.qcum, interactions.tcum, interactions.acum]
+    
+    verybignumber = 1000000
+    
+    for index, array in enumerate(row):
+        row[index] = np.array2string(array, max_line_width=verybignumber, formatter={'float_kind':lambda x: f'{x:E}'})[1:-1]
+    
+    fh.writerow([f'{d_time:04d}'] + row)
+    
+def component_arrays_tocsv(fh, d_time, all_fuels):
+    maxno = 20
+
+    wdry_list = np.zeros(maxno)
+    fmois_list = np.zeros(maxno)
+    dendry_list = np.zeros(maxno)
+    sigma_list = np.zeros(maxno)
+    alfa_list = np.zeros(maxno)
+    tpig_list = np.zeros(maxno)
+    flit_list = np.zeros(maxno)
+    fout_list = np.zeros(maxno)
+    fint_list = np.zeros(maxno)
+    area_list = np.zeros(maxno)
+    work_list = np.zeros(maxno)
+    key_list = np.zeros(maxno)
+    
+    for index, component in enumerate(all_fuels):
+        wdry_list[index] = component.wdry
+        fmois_list[index] = component.fmois
+        dendry_list[index] = component.dendry
+        sigma_list[index] = component.sigma
+        alfa_list[index] = component.alfa
+        tpig_list[index] = component.tpig
+        flit_list[index] = component.flit
+        fout_list[index] = component.fout
+        work_list[index] = component.work
+        area_list[index] = component.area
+        fint_list[index] = component.fint
+        key_list[index] = component.key
+
+    row = [wdry_list, fmois_list, dendry_list, sigma_list, alfa_list, tpig_list, flit_list, fout_list, fint_list, area_list, work_list, key_list] 
+    verybignumber = 1000000
+    
+    for index, array in enumerate(row):
+        row[index] = np.array2string(array, max_line_width=verybignumber, formatter={'float_kind':lambda x: f'{x:E}'})[1:-1]
+    fh.writerow([f'{d_time:04d}'] + row)
+
+
+    
+    
+def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, sim_params:GlobalStatic, dufftype:e_DuffType):
+    interactions_csv = open('brn_out_py.csv', 'w', newline='')
+    brn_out_py = csv.writer(interactions_csv, quoting=csv.QUOTE_MINIMAL)
+    brn_out_py.writerow(['time','xmat','tdry','tign','tout','WOO','wodot','diam','ddot','qcum','tcum','acum']) #write header of csv
+    
+    components_csv = open('brn_comp_py.csv', 'w', newline='')
+    brn_comp_py = csv.writer(components_csv, quoting=csv.QUOTE_MINIMAL)
+    brn_comp_py.writerow(['time','wdry','fmois','dendry','sigma','alfa','tpig','flit','fout','fint','area','work','key']) #write header of csv
+    
+    
     #TODO break first 60s up
     nruns = 0  
     d_HerShr = hsfbdcon.f_HerCon + hsfbdcon.f_ShrCon
@@ -1027,10 +1088,12 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
     now = 1
     d_Time = env_var.ti
 
+    #component_arrays_tocsv(brn_comp_py, 0, all_fuel) #initial conditions
+
     d_tdf, ad_Duf_CPTS, d_dfi = DuffBurn(flinput.f_Duff, env_var.dfm, hsfbdcon.f_DufPer, dufftype)
     d_Duf_Tot = ad_Duf_CPTS * d_tdf
     
-    save_con_per_dt(1, now, all_fuel, interactions, con)
+    #save_con_per_dt(1, now, all_fuel, interactions, con)
 
     # do the first time step (60 seconds)
     d_ConWooLit = start(all_fuel, d_Time, interactions, env_var, sim_params, con)
@@ -1041,6 +1104,8 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
     HSBI_FirstMinute(d_HerShr, env_var.fi, con)
     env_var.fi = env_var.fi + con.SFI_HSFI ##+ d_dfi  ,fire intensity for all fuels
     save_con_per_dt(0, now, all_fuel, interactions, con)
+    #burnup_arrays_tocsv(brn_out_py, d_Time, interactions)
+    #component_arrays_tocsv(brn_comp_py, d_Time, all_fuel)
     
     start_con = np.empty(sim_params.MAXNO)
     for i in range (len(all_fuel)): #loop through fuel components
@@ -1067,12 +1132,17 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
             
         now = now + 1
         d_Time = d_Time + dt
+        #burnup_arrays_tocsv(brn_out_py, d_Time, interactions)
+        #component_arrays_tocsv(brn_comp_py, d_Time, all_fuel)
 
         if env_var.fi <= 0.1:  # minimum fire intensity needed to maintain burning
             if d_Duf_Tot != 0:
                 continue
             break
         
+    interactions_csv.close()
+    components_csv.close()
+    
     return 0
 
     
