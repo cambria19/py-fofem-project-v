@@ -297,12 +297,7 @@ class FuelComponent:
         self.work =   0.0                                               # workspace array
         self.htval =  0.0                                               # heat of combustion J/kg
         self.condry = 0.133                                             # thermal conductivity W / m  K , ovendry 
-        
-
-        
-        
-          
-                                  
+               
 sim_params = GlobalStatic()
 #data associated with a fuel pairing
 class ComponentInteraction:
@@ -363,6 +358,7 @@ class Consumption:
         self.d_cn_1kSmoPerCent = 0      # percent of 1000h that was smoldering this timestep, 0 to 100)
         self.d_cn_SmoConPC = 0          # percent of all woody and litter consumed by smoldering this timestep
         self.d_cn_1kHrFla = 0           # percent of 1k h fuels consumed by flaming this timestep
+        self.af_TPA = 0
         self.d_FlaCon = 0               # flaming consumed this timestep
         self.d_FlaDur = 0               # flaming duration
         self.d_SmoCon = 0               # smoldering consumed this timestep
