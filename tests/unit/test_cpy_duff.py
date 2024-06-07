@@ -4,7 +4,7 @@ import logging
 
 import py_fofem.duff as fd
 import py_fofem.es_calc as fes
-from py_fofem.datatypes import PointDynamic, DuffCon, FuelloadInput, e_Covergroup, e_Region, e_FuelCat
+from py_fofem.datatypes import HSFBDCon, PointDynamic, FuelloadInput, e_Covergroup, e_Region, e_FuelCat
 
 
 #make an FFI object
@@ -86,59 +86,28 @@ def python2consumption_cstruct(env_var:PointDynamic, fl_input:FuelloadInput, sig
     return cons_cstruct
 '''
 
-
-
-
-
-    
-#test duff_south_east() function    
-def test_duff_se():
-    env_var = PointDynamic()
-    duff_input = DuffCon()
-    fl_input = FuelloadInput()
-    
-    cg_cases = [(e_Covergroup.Pocosin, 20), (e_Covergroup.CGNone, 16)]
-    
-    for cg, output in cg_cases:
-        fl_input.covergroup = cg
-        fd.duff_south_east(duff_input, fl_input, env_var)
-        assert duff_input.i_PerEqu == output 
-    
-    
-#test duff_north_east() function    
-def test_duff_ne():
-    env_var = PointDynamic()
-    duff_input = DuffCon()
-    fl_input = FuelloadInput()
-    
-    cg_cases = [(e_Covergroup.WhiPinHem, 2), (e_Covergroup.RedJacPin,15), (e_Covergroup.BalBRWSpr, 15)]
-    
-    for cg, output in cg_cases:
-        fl_input.covergroup = cg
-        fd.duff_north_east(duff_input, fl_input, env_var)
-        assert duff_input.i_PerEqu == output 
         
        
     
 #test that duff manager runs  
 def test_duff_manager():
     env_var = PointDynamic()
-    duff_input = DuffCon()
+    hsfbdcon = HSFBDCon()
     fl_input = FuelloadInput()
-    fd.duff_manager(duff_input, fl_input, env_var)
+    fd.duff_manager(hsfbdcon, fl_input, env_var)
     
 #test duff equation 15 
 
 @pytest.mark.parametrize("duff_moisture, duff_depth, covergroup", [
-                  (10, 0, e_Covergroup.CGNone),
-                  (197.2, 999, e_Covergroup.CGNone),
-                  (50, 10, e_Covergroup.PinFlaWoo),
+                  (0.10, 0, e_Covergroup.CGNone),
+                  (0.1972, 999, e_Covergroup.CGNone),
+                  (0.50, 10, e_Covergroup.PinFlaWoo),
                   ]) 
 
 def test_duffeq15(duff_moisture, duff_depth, covergroup):
     #TODO not catching pine case
     env_var = PointDynamic()
-    duff_input = DuffCon()
+    hsfbdcon = HSFBDCon()
     fl_input = FuelloadInput()
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
@@ -146,10 +115,10 @@ def test_duffeq15(duff_moisture, duff_depth, covergroup):
 
     logging.debug("eq15 case run")
 
-    env_var.duff_moisture = duff_moisture
+    env_var.dfm = duff_moisture
     fl_input.f_DuffDepth = duff_depth
     fl_input.covergroup = covergroup 
-    cons_cstruct.f_MoistDuff = duff_moisture
+    cons_cstruct.f_MoistDuff = duff_moisture*100
     cons_cstruct.f_DufDep = duff_depth
     cons_cstruct.cr_CoverGroup = str(covergroup)[13:].encode('ascii')
     #cr_pine = b'JACK'
@@ -157,57 +126,57 @@ def test_duffeq15(duff_moisture, duff_depth, covergroup):
     logging.debug(cons_cstruct.f_DufDep)
     logging.debug(cons_cstruct.cr_CoverGroup)
     
-    fd.duff_eq15(duff_input, fl_input, env_var)
+    fd.duff_eq15(hsfbdcon, fl_input, env_var)
     fofem_lib.Equ_15_RedPer(cons_cstruct, duff_cstruct, cr_pine)
     
-    assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
+    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
     
   
 #test duff equation 16
 
 @pytest.mark.parametrize("test_lit, test_duff, test_dfm", [ 
-                 (10, 10, 197.2), 
-                 (10, 0, 10), 
-                 (0.08,207, 10), 
-                 (0.08,207,197.2)
+                 (10, 10, 1.972), 
+                 (10, 0, 0.10), 
+                 (0.08,207, 0.10), 
+                 (0.08,207,1.972)
 ])
 def test_duffeq16(test_lit, test_duff, test_dfm):
     env_var = PointDynamic()
-    duff_input = DuffCon()
+    hsfbdcon = HSFBDCon()
     fl_input = FuelloadInput()
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
     
     fl_input.f_Lit = test_lit
     fl_input.f_Duff = test_duff
-    env_var.duff_moisture = test_dfm 
+    env_var.dfm = test_dfm 
 
-    cons_cstruct.f_MoistDuff = test_dfm
+    cons_cstruct.f_MoistDuff = test_dfm*100
     cons_cstruct.f_Lit = test_lit
     cons_cstruct.f_Duff = test_duff
 
-    fd.duff_eq16(duff_input, fl_input, env_var)
+    fd.duff_eq16(hsfbdcon, fl_input, env_var)
     fofem_lib.Equ_16_Per (cons_cstruct, duff_cstruct)
     
-    assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
+    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
 
 
 
 #test duff equation 2
-@pytest.mark.parametrize("test_dfm", [10.0, 197.2, 50.0] )
+@pytest.mark.parametrize("test_dfm", [0.100, 1.972, 0.500] )
 def test_duffeq2(test_dfm):
     env_var = PointDynamic()
-    duff_input = DuffCon()
+    hsfbdcon = HSFBDCon()
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
     
     
-    env_var.duff_moisture = test_dfm
-    cons_cstruct.f_MoistDuff = test_dfm
+    env_var.dfm = test_dfm
+    cons_cstruct.f_MoistDuff = test_dfm*100
     
-    fd.duff_eq2(duff_input, env_var)
+    fd.duff_eq2(hsfbdcon, env_var)
     fofem_lib.Equ_2_Per(cons_cstruct, duff_cstruct)
-    assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
+    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
  
 #test eq 20
    
@@ -221,55 +190,106 @@ def test_duffeq2(test_dfm):
 
 @pytest.mark.parametrize("dfm, duff_depth, duff_load", [
     #(10, 0, 0), C gives nan +- ?, python gives 0
-    (170, 3, 8),
-    (9, 3, 10),
-    (10, 3, 10),
-    (30, 3, 10),
-    (140, 3, 24.5)
+    (1.70, 3, 8),
+    (0.9, 3, 10),
+    (0.10, 3, 10),
+    (0.30, 3, 10),
+    (1.40, 3, 24.5)
     
 ])
 
 def test_duffeq20(dfm, duff_depth, duff_load):
     env_var = PointDynamic()
-    duff_input = DuffCon()
+    hsfbdcon = HSFBDCon()
     fl_input = FuelloadInput()
     
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
     
-    env_var.duff_moisture = dfm
+    env_var.dfm = dfm
     fl_input.f_DuffDepth = duff_depth
     fl_input.f_Duff = duff_load
 
-    cons_cstruct.f_MoistDuff = dfm
+    cons_cstruct.f_MoistDuff = dfm*100
     cons_cstruct.f_DufDep = duff_depth
     cons_cstruct.f_Duff = duff_load
     
-    py_out = fd.duff_eq20(duff_input, fl_input, env_var)
+    py_out = fd.duff_eq20(hsfbdcon, fl_input, env_var)
     c_out = fofem_lib.Equ_20_PerRed_Pocosin (cons_cstruct, duff_cstruct)
-    assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
+    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
     
+    #test coastal plain (CP) reduction
+@pytest.mark.parametrize("duff_depth, lit", [
+    (0.3, 0.8),
+    (0.4,1.2)
+])
+
+def test_Equ_CP_Red(duff_depth, lit):
+    fl_input = FuelloadInput()
+    hsfbdcon = HSFBDCon()
     
-#test duff manager
-@pytest.mark.parametrize("cg, region, fuelcat, duff_load, dfm, duff_depth", [
-    (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Piles, 40, 50, 3), #pile case
-    (e_Covergroup.ShrubGroupChaparral, e_Region.PacificWest, e_FuelCat.Natural, 40, 50, 4), #chapparal case
-    (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Natural, 0, 10, 0), #0 duff case,
-    (e_Covergroup.WhiPinHem, e_Region.PacificWest, e_FuelCat.Slash, 10, 10, 10), #slash
-    (e_Covergroup.RedJacPin, e_Region.NorthEast, e_FuelCat.Natural, 20, 15, 4), # northeast red jack pine
-    (e_Covergroup.BalBRWSpr, e_Region.NorthEast, e_FuelCat.Natural, 40, 50, 4), #northeast balsom, black, red, white spruce
-    (e_Covergroup.WhiPinHem, e_Region.NorthEast, e_FuelCat.Natural, 40, 197.2, 4), #northeast white pine hemlock
-    (e_Covergroup.Pocosin, e_Region.SouthEast, e_FuelCat.Natural, 80, 20, 20), #southeast pocosin
-    (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_FuelCat.Natural, 50, 190, 5), #southeast other
-    (e_Covergroup.Ponderosa, e_Region.PacificWest, e_FuelCat.Natural, 5, 20, 5), #pacific west, ponderosa, low dfm
-    (e_Covergroup.GrassGroup, e_Region.InteriorWest, e_FuelCat.Natural, 2, 197.2, 1), #interior west, grass, high dfm
-    (e_Covergroup.SageBrush, e_Region.PacificWest, e_FuelCat.Natural, 10, 20, 1), #pacificwest, sage, low dfm
-    (e_Covergroup.ShrubGroup, e_Region.InteriorWest, e_FuelCat.Natural, 20, 197.2, 1) #interior west, shrub, high dfm
-    ]) 
-        
-def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth):
+    cons_cstruct = ffi.new('d_CI *')
+    duff_cstruct = ffi.new('d_DUF *')
+
+    fl_input.f_DuffDepth = duff_depth
+    fl_input.f_Lit = lit
+
+    cons_cstruct.f_DufDep = duff_depth
+    cons_cstruct.f_Lit = lit
+
+    py_out = fd.Equ_CP_Red(fl_input, hsfbdcon)
+    c_out = fofem_lib.Equ_CP_Red (cons_cstruct, duff_cstruct)
+    assert hsfbdcon.f_DufRed == pytest.approx(duff_cstruct.f_Red)
+
+#test coastal plain (CP) percent reduction
+@pytest.mark.parametrize("duff_depth, lit, litmoi", [
+    (0.3, 0.8,0.75),
+    (0.4,1.2,0.60)
+])
+
+def test_Equ_CP_Per(duff_depth, lit, litmoi):
+    fl_input = FuelloadInput()
+    hsfbdcon = HSFBDCon()
     env_var = PointDynamic()
-    duff_input = DuffCon()
+    
+    cons_cstruct = ffi.new('d_CI *')
+    duff_cstruct = ffi.new('d_DUF *')
+
+    fl_input.f_DuffDepth = duff_depth
+    fl_input.f_Lit = lit
+    env_var.f_LitMoi = litmoi
+
+    cons_cstruct.f_DufDep = duff_depth
+    cons_cstruct.f_Lit = lit
+
+    py_out = fd.Equ_CP_Red(fl_input, hsfbdcon)
+    c_out = fofem_lib.Equ_CP_Per (cons_cstruct, duff_cstruct)
+    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
+
+#test duff manager
+@pytest.mark.parametrize("cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit, lit_moi", [
+    (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Piles, 40, 0.50, 3, 1.2, 1.4), #pile case
+    (e_Covergroup.ShrubGroupChaparral, e_Region.PacificWest, e_FuelCat.Natural, 40, 0.50, 4, 2.2, 1.2), #chapparal case
+    (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Natural, 0, 0.10, 0, 1.2, 0.80), #0 duff case,
+    (e_Covergroup.WhiPinHem, e_Region.PacificWest, e_FuelCat.Slash, 10, 0.10, 10, 1.2, 2.1), #slash
+    (e_Covergroup.RedJacPin, e_Region.NorthEast, e_FuelCat.Natural, 20, 0.15, 4, 0.80, 1.1), # northeast red jack pine
+    (e_Covergroup.BalBRWSpr, e_Region.NorthEast, e_FuelCat.Natural, 40, 0.50, 4, 1.2, 0.90), #northeast balsom, black, red, white spruce
+    (e_Covergroup.WhiPinHem, e_Region.NorthEast, e_FuelCat.Natural, 40, 1.97, 4, 0.80, 1.2), #northeast white pine hemlock
+    (e_Covergroup.Pocosin, e_Region.SouthEast, e_FuelCat.Natural, 80, 0.20, 20, 1.1, 0.70), #southeast pocosin
+    (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_FuelCat.Natural, 50, 1.90, 5, 0.80, 1.2), #southeast other
+    (e_Covergroup.Ponderosa, e_Region.PacificWest, e_FuelCat.Natural, 5, 0.20, 5, .75, 1.0), #pacific west, ponderosa, low dfm
+    (e_Covergroup.GrassGroup, e_Region.InteriorWest, e_FuelCat.Natural, 2, 1.972, 1, 0.90, 1.1), #interior west, grass, high dfm
+    (e_Covergroup.SageBrush, e_Region.PacificWest, e_FuelCat.Natural, 10, 0.20, 1, 0.80, 1.2), #pacificwest, sage, low dfm
+    (e_Covergroup.ShrubGroup, e_Region.InteriorWest, e_FuelCat.Natural, 20, 1.972, 1, 1.1, 1.4), #interior west, shrub, high dfm
+    (e_Covergroup.CoastPlain, e_Region.SouthEast, e_FuelCat.Natural, 80, 0.20, 20, 1.2, 2.1), #southeast coastal plain
+    (e_Covergroup.CoastPlain, e_Region.SouthEast, e_FuelCat.Natural, 1.2, 20, 2.142, -1.2, 2.1), #southeast coastal plain
+    (e_Covergroup.CoastPlain, e_Region.SouthEast, e_FuelCat.Natural, .2, 0.20, 2.142, .2, .3) #southeast coastal plain
+    ]) 
+
+        
+def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit, lit_moi):
+    env_var = PointDynamic()
+    hsfbdcon = HSFBDCon()
     fl_input = FuelloadInput()
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
@@ -279,23 +299,28 @@ def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth):
     fl_input.fuelcat = fuelcat
     fl_input.f_Duff = duff_load
     fl_input.f_DuffDepth = duff_depth
-    env_var.duff_moisture = dfm
+    env_var.f_LitMoi = lit_moi
+    fl_input.f_Lit = test_lit
+    env_var.dfm = dfm
     
     cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
     cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
     cons_cstruct.cr_FuelCategory = str(fuelcat)[10:].encode('ascii')
     cons_cstruct.f_Duff = duff_load
     cons_cstruct.f_DufDep = duff_depth
-    cons_cstruct.f_MoistDuff = dfm
+    cons_cstruct.f_MoistDuff = dfm*100
+    cons_cstruct.f_Lit = test_lit
+    cons_cstruct.f_LitMoi = lit_moi
     cons_cstruct.cr_DufMoiMet = b'Entire'
     
     logging.debug("fuel cat original = " + str(fuelcat))
     logging.debug("fuel cat = " + str(str(fuelcat)[10:].encode('ascii')))
     
-    fd.duff_manager(duff_input, fl_input, env_var)
+    fd.duff_manager(hsfbdcon, fl_input, env_var)
     fofem_lib.DUF_Mngr(cons_cstruct, duff_cstruct)
     
-    assert duff_input.i_PerEqu == duff_cstruct.i_PerEqu
-    print(duff_input.i_PerEqu)
-    assert duff_input.f_Per == pytest.approx(duff_cstruct.f_Per)
+    assert hsfbdcon.i_DufPerEqu == duff_cstruct.i_PerEqu
+    print(hsfbdcon.i_DufPerEqu)
+    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
+
     

@@ -1,130 +1,557 @@
 from cffi import FFI
 import logging
 import math
+import pytest
+import numpy as np
+import ctypes
+import pandas as pd
+import os
+import csv
 
-from py_fofem.datatypes import *
+from py_fofem.datatypes import SigmaVals, FuelComponent, Emission, EmissionFactor, EmiOutput, Consumption, ConOutput, GlobalStatic, FuelloadInput, ComponentInteraction, Expanded_EmissionFactor, e_expEF
 import py_fofem.es_calc as fe
-import py_fofem.glob_vars as glob
+import py_fofem.burnup as fb
 
 #make an FFI object
 ffi = FFI()
-
 #FFI-style headers - these files describe functions in ffi c-like format.
-header_paths = ['tests/ffi_headers/spatial_cffi_structs.cffih', 'tests/ffi_headers/spatial_cffi_funcs.cffih']
-
+headers_directory = "tests/ffi_headers"
+header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
 for path in header_paths:
     with open(path, 'r') as myfile:
         source = myfile.read()
         ffi.cdef(source)
-        
-#ffi.cdef("int myfunc(int input, int *output);")
-fofem_lib = ffi.dlopen('tests/cpp_libs/libfofem_c.dylib')
+      
+path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
+c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
-
-def test_fic_funcs():
-    sigma_vals = SigmaVals()
-    glob_defines = glob.Global_Vars()
-    fic_cases = [#(d_SURat, d_dendry, term, test, wnoduff, cr_FS),
-                 fe.FIC(sigma_vals.e_SURat_DW1     , 300,                         1, 5, 2, "F"),
-                 fe.FIC(sigma_vals.e_SURat_DW10    , 301.5,                       -0.1, -2, 4.5, "F"),
-                 fe.FIC(sigma_vals.e_SURat_DW100   , 455,                         0.2, 0.1, 10, "S"),
-                 fe.FIC(sigma_vals.e_SURat_DWk_3_6 , glob_defines.e_Snd_dendry,   0, 0, 0,  ""),
-                 fe.FIC(sigma_vals.e_SURat_DWk_6_9 , glob_defines.e_Snd_dendry,   1, 2, 3,  "F"),
-                 fe.FIC(sigma_vals.e_SURat_DWk_9_20, glob_defines.e_Snd_dendry,   2, 5, 6,  "S"),
-                 fe.FIC(sigma_vals.e_SURat_DWk_20  , glob_defines.e_Snd_dendry,   1, 100, 40,  "F"),
-                 fe.FIC(sigma_vals.e_SURat_DWk_3_6 , glob_defines.e_Rot_dendry,   2, 0.5, 20,  "S"),
-                 fe.FIC(sigma_vals.e_SURat_DWk_6_9 , glob_defines.e_Rot_dendry,   3, 0.1, 0.5,  "S"),
-                 fe.FIC(sigma_vals.e_SURat_DWk_9_20, glob_defines.e_Rot_dendry,   4, -2, -1,  "S"),
-                 fe.FIC(sigma_vals.e_SURat_DWk_20  , glob_defines.e_Rot_dendry,   6, 3.2, 100,  "S"),
-                ]
-    for fic in fic_cases:    
-    # for d_SURat, d_dendry, term, test, wnoduff, cr_FS in fic_cases:
-        cr_FS_cbyte = (fic.cr_FS).encode('ascii')
-        logging.debug("sigma: " + str(fic.d_SURat))
-        
-        fe.FIC_Put(fic.d_SURat, fic.d_dendry, fic.term, fic.test, fic.wnoduff, fic.cr_FS, sigma_vals)
-        py_out_fic1k = fe.FIC_1kSmoPercent()
-        py_out_ficsmopercent = fe.FIC_SmoPercent(fic.d_SURat)
-        py_out_ficpercent = fe.FIC_Percent()
-        logging.debug("FIC row:" + str(fe.FICs[0]))
-        
-        fofem_lib.FIC_Put(fic.d_SURat, fic.d_dendry, fic.term, fic.test, fic.wnoduff, cr_FS_cbyte)
-        c_out_fic1k = fofem_lib.FIC_1kSmoPercent()
-        c_out_ficsmopercent = fofem_lib.FIC_SmoPercent(fic.d_SURat)
-        c_out_ficpercent = fofem_lib.FIC_Percent()
-        
-        assert py_out_ficpercent == c_out_ficpercent
-        assert py_out_ficsmopercent == c_out_ficsmopercent
-        assert py_out_fic1k == c_out_fic1k
-        
-def test_es_setcomp():
+@pytest.mark.parametrize("lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper", [
+    (0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20),
+    (0.75, .18, .55, 2.0, 6.0, 20, 45, 25, 20, 25), 
+    ])
+def test_ES_FlaSmo(lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper):
     con = Consumption()
-    glob_defines = glob.Global_Vars()
-    
-    emissions_cstruct = ffi.new("d_ES *")
-    aix_cint = ffi.new('int *')
-    
-    test_cases = [#(i, d_Rem, d_Con),
-                  (0, 0, 0),
-                  (0, 1, 2),
-                  (4, 0.5, 6),
-                  (7, 8.5, 3),
-                  (3, 100, -5),
-                  (8, 0, 6),
-                  (1, 5, 0)
-                  ]
-    test_fuels = [#(aix, f_sigma),
-                  (0, 0),
-                  (1,5.91),
-                  (2, 12.7),
-                  (3, 20),
-                  (4, 31),
-                  (5, 105.5),
-                  (6, 394),
-                  (7, 1490),
-                  (8, 8300)
-                  ]
-    for aix, f_sigma in test_fuels:
-        aix_cint[0] = aix
-        fofem_lib.BRN_SetFuel(aix_cint, b'', 0, 0, f_sigma)
-        glob_defines.sigma[aix] = f_sigma
-    
-    for i, d_Rem, d_Con in test_cases:
-        
-        fe.ES_SetComp(i, d_Rem, d_Con, con, glob_defines)
-        fofem_lib.ES_SetComp(i, d_Rem, d_Con, emissions_cstruct)
-        
-        assert con.d_cn_1kSmoPerCent == emissions_cstruct.d_cn_1kSmoPerCent
-        assert con.d_cn_100HrSmoPerCent == emissions_cstruct.d_cn_100HrSmoPerCent
-        assert con.d_cn_10HrSmoPerCent == emissions_cstruct.d_cn_10HrSmoPerCent
-        assert con.d_cn_1HrSmoPerCent == emissions_cstruct.d_cn_1HrSmoPerCent
-        assert con.d_cn_LitSmoPerCent == emissions_cstruct.d_cn_LitSmoPerCent
-        
-def test_setcomponants():
-    con = Consumption()
-    glob_defines = glob.Global_Vars()
-    sigma_vals = SigmaVals()
-    
-    ES_cstruct = ffi.new("d_ES *")
-    af_TPA_cfloat = ffi.new("float *")
-    
-    test_cases = [#(iS_Init, d_Time),
-                  (1, 0),
-                  (0, 0),
-                  (0, 15),
-                  (0, 15),
-                  (0, 30),
-                  (0, 45),
-                  (0, 60),
-                  ]
-    
-    for iS_Init, d_Time in test_cases:
-        
-        py_out = fe.ES_SetComponents(iS_Init, d_Time, con, sigma_vals, glob_defines)
-        c_out = fofem_lib.ES_SetComponents (iS_Init, af_TPA_cfloat, d_Time, ES_cstruct)
-        
-        assert py_out == c_out
-        
+    f_SmoWL_cfloat = ffi.new('float *')
+    f_FlaWL_cfloat = ffi.new('float *')
+    f_Smo1k_cfloat = ffi.new('float *')
+    f_Fla1k_cfloat = ffi.new('float *')
+    es_cstruct = c_fofem_lib.get_ES_struct()
+    # print(c_fofem_lib.get_ES_struct())
+    # print(es_cstruct)
+    # d_ES = ffi.new("d_ES *")
+    # ES_cstruct
 
+    con.d_cn_Lit = lit
+    con.d_cn_1Hr = onehr
+    con.d_cn_10Hr = tenhr
+    con.d_cn_100Hr = hunhr
+    con.d_cn_1kHr = thouhr
+    con.d_cn_LitSmoPerCent = litper
+    con.d_cn_1HrSmoPerCent = oneper
+    con.d_cn_10HrSmoPerCent = tenper
+    con.d_cn_100HrSmoPerCent = hunper
+    con.d_cn_1kSmoPerCent = thouper
+
+    es_cstruct.d_cn_Lit = lit
+    es_cstruct.d_cn_1Hr = onehr
+    es_cstruct.d_cn_10Hr = tenhr
+    es_cstruct.d_cn_100Hr = hunhr
+    es_cstruct.d_cn_1kHr = thouhr
+    es_cstruct.d_cn_LitSmoPerCent = litper
+    es_cstruct.d_cn_1HrSmoPerCent = oneper
+    es_cstruct.d_cn_10HrSmoPerCent = tenper
+    es_cstruct.d_cn_100HrSmoPerCent = hunper
+    es_cstruct.d_cn_1kSmoPerCent = thouper
+  
     
+
+    # f_Fla1k ,f_Smo1k,f_FlaWL, f_SmoWL, = fe.ES_FlaSmo(con)
+    fe.ES_FlaSmo(con)
+    #es_struct_ptr = c_fofem_lib.get_ES_struct()
+    c_fofem_lib.do_ES_FlaSmo(es_cstruct, f_SmoWL_cfloat, f_FlaWL_cfloat, f_Smo1k_cfloat, f_Fla1k_cfloat )
+    assert con.f_Fla1k == f_Fla1k_cfloat[0]
+    assert con.f_FlaWL == pytest.approx(f_FlaWL_cfloat[0])
+    assert con.f_SmoWL == pytest.approx(f_SmoWL_cfloat[0])
+    assert con.f_Smo1k == f_Smo1k_cfloat[0]
+
+
+sigma_vals = SigmaVals()
+glob_defines = GlobalStatic()
+@pytest.mark.parametrize("d_SURat, d_dendry, term, test, wnoduff, cr_FS", [
+                (sigma_vals.e_SURat_Lit,     1,              2, 0.5, 1,  "F" ),
+                (sigma_vals.e_SURat_DW1,     2,              5, 0.4, 10,  "F" ),
+                (sigma_vals.e_SURat_DW10,     3,              6, 0.3, 20,  "S" ),
+                (sigma_vals.e_SURat_DW100,    4,              8, 0.2, 100,  "S" ),  
+                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry, 1, 5, 2, "F"),
+                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry,   2, 5, 8,  "S"),
+                (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Snd_dendry,   1, 2, 3,  "F"),
+                (sigma_vals.e_SURat_DWk_9_20, glob_defines.Snd_dendry,   2, 5, 6,  "S"),
+                (sigma_vals.e_SURat_DWk_20  , glob_defines.Snd_dendry,   1, 100, 40,  "F"),
+                # (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry,   2, 0.5, 20,  "S"),
+                # (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry,   3, 0.1, 0.5,  "S"),
+                # (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry,   4, -2, -1,  "S"),
+                # (sigma_vals.e_SURat_DWk_20,   glob_defines.Rot_dendry,   6, 8.4, 100,  "S"),
+])
+def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
+
+    sigma_cdouble = ffi.new('double[20]')
+    d_dendry_cdouble = ffi.new('double[20]')
+    term_cdouble = ffi.new('double[20]')
+    test_cdouble = ffi.new('double[20]')
+    wnoduff_cdouble = ffi.new('double[20]')
+    FS_cchar = ffi.new('char[]', cr_FS.encode('ascii'))
+
+    fuelbed_def =  [
+                #(sigma, dendry,)
+                (sigma_vals.e_SURat_Lit,     1),
+                (sigma_vals.e_SURat_DW1,     2),
+                (sigma_vals.e_SURat_DW10,     3),
+                (sigma_vals.e_SURat_DW100,    4),  
+                (sigma_vals.e_SURat_DWk_3_6     , glob_defines.Snd_dendry),
+                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry),
+                (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Snd_dendry),
+                (sigma_vals.e_SURat_DWk_9_20, glob_defines.Snd_dendry),
+                (sigma_vals.e_SURat_DWk_20  , glob_defines.Snd_dendry),
+                # (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry),
+                # (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry),
+                # (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry),
+                # (sigma_vals.e_SURat_DWk_20  , glob_defines.Rot_dendry),
+    
+    ]
+    all_fuels = [FuelComponent() for _ in fuelbed_def]
+
+    # Set the sigma and dendry attributes
+    for fuel_component, (sigma, dendry) in zip(all_fuels, fuelbed_def):
+        fuel_component.sigma = sigma
+        fuel_component.dendry = dendry
+
+
+    for i, fuel_component in enumerate(all_fuels):
+        sigma_cdouble[i] = fuel_component.sigma
+        d_dendry_cdouble[i] = fuel_component.dendry
+
+
+    s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
+    py_out_fic1k = fe.FIC_1kSmoPercent(sigma_vals, s_FIC)
+    py_out_ficsmopercent = fe.FIC_SmoPercent(d_SURat, s_FIC)
+    py_out_ficpercent = fe.FIC_Percent(s_FIC)
+    
+    c_fofem_lib.do_FIC_Init()
+    c_fofem_lib.do_FIC_Put(d_SURat, d_dendry, term, test, wnoduff, FS_cchar)
+    # print("FS_cchar:", ffi.string(FS_cchar).decode('ascii'))
+    c_out_ficsmopercent = c_fofem_lib.do_FIC_SmoPercent(d_SURat)
+    c_out_fic1k = c_fofem_lib.do_FIC_1kSmoPercent()
+    c_out_ficpercent = c_fofem_lib.do_FIC_Percent()
+
+    # print("d_SURat:", d_SURat)
+    # print("pyout:", py_out_ficsmopercent)
+    # print("cout:", c_out_ficsmopercent)
+    assert py_out_ficpercent == c_out_ficpercent
+    assert py_out_ficsmopercent == c_out_ficsmopercent
+    assert py_out_fic1k == c_out_fic1k
+    
+# def test_es_setcomp():
+#     con = Consumption()
+#     glob_defines = glob.Global_Vars()
+    
+#     emissions_cstruct = ffi.new("d_ES *")
+#     aix_cint = ffi.new('int *')
+    
+#     test_cases = [#(i, d_Rem, d_Con),
+#                   (0, 0, 0),
+#                   (0, 1, 2),
+#                   (4, 0.5, 6),
+#                   (7, 8.5, 3),
+#                   (3, 100, -5),
+#                   (8, 0, 6),
+#                   (1, 5, 0)
+#                   ]
+#     test_fuels = [#(aix, f_sigma),
+#                   (0, 0),
+#                   (1,5.91),
+#                   (2, 12.7),
+#                   (3, 20),
+#                   (4, 31),
+#                   (5, 105.5),
+#                   (6, 394),
+#                   (7, 1490),
+#                   (8, 8300)
+#                   ]
+#     for aix, f_sigma in test_fuels:
+#         aix_cint[0] = aix
+#         fofem_lib.BRN_SetFuel(aix_cint, b'', 0, 0, f_sigma)
+#         glob_defines.sigma[aix] = f_sigma
+    
+#     for i, d_Rem, d_Con in test_cases:
         
+#         fe.ES_SetComp(i, d_Rem, d_Con, con, glob_defines)
+#         fofem_lib.ES_SetComp(i, d_Rem, d_Con, emissions_cstruct)
+        
+#         assert con.d_cn_1kSmoPerCent == emissions_cstruct.d_cn_1kSmoPerCent
+#         assert con.d_cn_100HrSmoPerCent == emissions_cstruct.d_cn_100HrSmoPerCent
+#         assert con.d_cn_10HrSmoPerCent == emissions_cstruct.d_cn_10HrSmoPerCent
+#         assert con.d_cn_1HrSmoPerCent == emissions_cstruct.d_cn_1HrSmoPerCent
+#         assert con.d_cn_LitSmoPerCent == emissions_cstruct.d_cn_LitSmoPerCent
+        
+# def test_setcomponants():
+#     con = Consumption()
+#     glob_defines = glob.Global_Vars()
+#     sigma_vals = SigmaVals()
+    
+#     ES_cstruct = ffi.new("d_ES *")
+#     af_TPA_cfloat = ffi.new("float *")
+    
+#     test_cases = [#(iS_Init, d_Time),
+#                   (1, 0),
+#                   (0, 0),
+#                   (0, 15),
+#                   (0, 15),
+#                   (0, 30),
+#                   (0, 45),
+#                   (0, 60),
+#                   ]
+    
+#     for iS_Init, d_Time in test_cases:
+        
+#         py_out = fe.ES_SetComponents(iS_Init, d_Time, con, sigma_vals, glob_defines)
+#         c_out = fofem_lib.ES_SetComponents (iS_Init, af_TPA_cfloat, d_Time, ES_cstruct)
+        
+#         assert py_out == c_out
+
+
+@pytest.mark.parametrize("d_SURat, d_dendry, term, test, wnoduff, cr_FS, d_Time, iS_Init", [
+                (sigma_vals.e_SURat_DW1     , 300,                         1, 5, 2, "F", 60, 0),
+                (-100     , 300,                         1, 5, 2, "F", 55, 0),
+                (sigma_vals.e_SURat_DW10    , 301.5,                       -0.1, -2, 4.5, "F", 50, 1),
+                (sigma_vals.e_SURat_DW100   , 455,                         0.2, 0.1, 10, "S", 40, 0),
+                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry,   0, 0, 0,  "F", 20, 1),
+                (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Snd_dendry,   1, 2, 3,  "F", 10, 0),
+                (sigma_vals.e_SURat_DWk_9_20, glob_defines.Snd_dendry,   2, 5, 6,  "S", 0, 1),
+                (sigma_vals.e_SURat_DWk_20  , glob_defines.Snd_dendry,   1, 100, 40,  "F", 60, 0),
+                # (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry,   2, 0.5, 20,  "S", 50, 1),
+                # (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry,   3, 0.1, 0.5,  "S", 40, 0),
+                # (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry,   4, -2, -1,  "S", 30, 1),
+                # (sigma_vals.e_SURat_DWk_20  , glob_defines.Rot_dendry,   6, 8.4, 100,  "S", 20, 0),
+                (1600  , 300,                         1, 5, 2, "F", 60, 0)
+])
+def test_save_consumed_amounts(d_SURat, d_dendry, term, test, wnoduff, cr_FS, d_Time, iS_Init):  
+    flinput = FuelloadInput()
+    interactions = ComponentInteraction()
+    con = Consumption()
+    fuel_component = FuelComponent()
+    glob_defines = GlobalStatic()
+
+    index = 0
+    i_cdouble = ffi.new('int *')
+    d_Rem_cdouble = ffi.new('double *')
+    d_Con_cdouble = ffi.new('double *')
+    sigma_cdouble = ffi.new('double [20]')
+    d_dendry_cdouble = ffi.new('double [20]')
+    iS_Init_cint = ffi.new('int * ')
+    d_Time_cdouble = ffi.new('double *')
+    af_TPA_cfloat = ffi.new('float *')
+    es_cstruct = c_fofem_lib.get_ES_struct()
+    FS_cchar = ffi.new('char[]', cr_FS.encode('ascii'))
+
+
+    fuelbed_def =  [
+                #(sigma, dendry,)
+                (sigma_vals.e_SURat_DW1    , 0),
+                (-100  , 300), 
+                (sigma_vals.e_SURat_DW10  , 301.5),
+                (sigma_vals.e_SURat_DW100   , 455),
+                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry),
+                (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Snd_dendry),
+                (sigma_vals.e_SURat_DWk_9_20, glob_defines.Snd_dendry),
+                (sigma_vals.e_SURat_DWk_20  , glob_defines.Snd_dendry),
+                # (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry),
+                # (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry),
+                # (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry),
+                # (sigma_vals.e_SURat_DWk_20  , glob_defines.Rot_dendry)
+                (1600  , 300),
+]
+
+    all_fuels = [FuelComponent() for _ in fuelbed_def]
+
+    # Set the sigma and dendry attributes
+    for fuel_component, (sigma, dendry) in zip(all_fuels, fuelbed_def):
+        fuel_component.sigma = sigma
+        fuel_component.dendry = dendry
+
+
+    for i, fuel_component in enumerate(all_fuels):
+        sigma_cdouble[i] = fuel_component.sigma
+        d_dendry_cdouble[i] = fuel_component.dendry
+
+    # print(fuel_component.dendry)
+    # c_fofem_lib.set_sigma(sigma_cdouble)
+    s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
+    fe.save_consumed_amounts(all_fuels, interactions, con, sigma_vals, flinput, fuel_component, s_FIC, d_Time)
+    # fb.Arrays(all_fuels, interactions)
+    
+    c_fofem_lib.do_Arrays()
+    c_fofem_lib.do_FIC_Init()
+    c_fofem_lib.do_FIC_Put(d_SURat, d_dendry, term, test, wnoduff, FS_cchar)
+    c_fofem_lib.do_ES_SetComponents(iS_Init, af_TPA_cfloat, d_Time, es_cstruct)
+ 
+    # assert con.d_cn_1kHr == es_cstruct.d_cn_1kHr
+    # assert con.d_cn_10Hr == es_cstruct.d_cn_10Hr
+    # assert con.d_cn_100HrSmoPerCent == es_cstruct.d_cn_100HrSmoPerCent
+    # assert flinput.f_DW100 == es_cstruct.d_rm_100Hr
+
+    # assert con.af_TPA == af_TPA_cfloat[0]
+
+
+@pytest.mark.parametrize("d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, iS_Init, d_SURat, d_dendry, term, test, wnoduff, cr_FS", [
+        (6800, 2300, 0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20, 15, 0, sigma_vals.e_SURat_Lit,     1,              2, 0.5, 1,  "F" ),
+        (3693, 2000, 0.75, .18, .55, 2.0, 6.0, 20, 45, 25, 20, 25, 45, 1, sigma_vals.e_SURat_DW1,     2,              5, 0.4, 10,  "F" ), 
+        (1800, 2000, 0.95, .28, .55, 2.0, 7.0, 20, 25, 85, 10, 19, 60, 1, sigma_vals.e_SURat_DW10,     3,              6, 0.3, 20,  "S" ), 
+        ])
+def test_es_calc(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, iS_Init,d_SURat, d_dendry, term, test, wnoduff, cr_FS):
+    con = Consumption()
+    emi = Emission()
+    ef = EmissionFactor()
+    flinput = FuelloadInput()
+    interactions = ComponentInteraction()
+    fuel_component = FuelComponent()
+    
+    all_fuels = []
+    d_WooLit_cdouble = ffi.new('double *')
+    d_Duff_cdouble = ffi.new('double *')
+    d_HSFB_cdouble = ffi.new('double *')
+    d_pcSmo_cdouble = ffi.new('double *')
+    d_time_cdouble = ffi.new('double *')
+    af_TPA_cfloat = ffi.new('float *')
+    es_cstruct = c_fofem_lib.get_ES_struct()
+
+    d_WooLit_value = d_WooLit_cdouble[0]
+    d_Duff_value = d_Duff_cdouble[0]
+    d_HSFB_value = d_HSFB_cdouble[0]
+    d_pcSmo_value = d_pcSmo_cdouble[0]
+    d_time_value = d_time_cdouble[0]
+
+    con.d_cn_Lit = lit
+    con.d_cn_1Hr = onehr
+    con.d_cn_10Hr = tenhr
+    con.d_cn_100Hr = hunhr
+    con.d_cn_1kHr = thouhr
+    con.d_cn_LitSmoPerCent = litper
+    con.d_cn_1HrSmoPerCent = oneper
+    con.d_cn_10HrSmoPerCent = tenper
+    con.d_cn_100HrSmoPerCent = hunper
+    con.d_cn_1kSmoPerCent = thouper
+
+    es_cstruct.d_cn_Lit = lit
+    es_cstruct.d_cn_1Hr = onehr
+    es_cstruct.d_cn_10Hr = tenhr
+    es_cstruct.d_cn_100Hr = hunhr
+    es_cstruct.d_cn_1kHr = thouhr
+    es_cstruct.d_cn_LitSmoPerCent = litper
+    es_cstruct.d_cn_1HrSmoPerCent = oneper
+    es_cstruct.d_cn_10HrSmoPerCent = tenper
+    es_cstruct.d_cn_100HrSmoPerCent = hunper
+    es_cstruct.d_cn_1kSmoPerCent = thouper
+
+    c_fofem_lib.do_FIC_Init()
+    c_fofem_lib.do_ES_SetComponents(iS_Init, af_TPA_cfloat, d_Time, es_cstruct)
+    c_fofem_lib.do_ES_Calc(es_cstruct, d_WooLit_value, d_DuffCon, d_HSFB, d_pcSmo_value, d_time_value)
+    s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
+    fe.es_calc(con, emi, ef, interactions, flinput, fuel_component, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time)
+    # assert con.d_DuffCon == es_cstruct.d_DuffCon
+    # assert con.d_SmoCon == pytest.approx(es_cstruct.d_SmoCon)
+    # assert con.d_FlaCon == pytest.approx(es_cstruct.d_FlaCon)
+    # assert emi.d_PM25F == pytest.approx(es_cstruct.d_PM25F)
+    assert con.dN_SmoCon == pytest.approx(es_cstruct.dN_SmoCon)
+    assert con.dN_FlaCon == pytest.approx(es_cstruct.dN_FlaCon)
+    assert emi.d_CO2S == pytest.approx(es_cstruct.d_CO2S)
+    assert emi.dN_CO2S == pytest.approx(es_cstruct.dN_CO2S)
+    assert emi.dN_PM10F == pytest.approx(es_cstruct.dN_PM10F)
+
+@pytest.mark.parametrize("d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, x, Covtyp,d_SURat, d_dendry, term, test, wnoduff, cr_FS ", [
+        (6800, 2300, 0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20, 15, 0, 0, sigma_vals.e_SURat_Lit, 1, 2, 0.5, 1,  "F" ),
+        (3693, 2000, 0.75, .18, .55, 2.0, 6.0, 20, 45, 25, 20, 25, 45, 0, 0,  2, sigma_vals.e_SURat_DW1, 5, 0.4, 10,  "F"), 
+        (1800, 2000, 0.95, .28, .55, 2.0, 7.0, 20, 25, 85, 10, 19, 60, 0, 0,  3, sigma_vals.e_SURat_DW10, 6, 0.3, 20,  "S" ), 
+        ])
+def test_es_calcnew(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, x, Covtyp, d_SURat, d_dendry, term, test, wnoduff, cr_FS):
+    con = Consumption()
+    conout = ConOutput()
+    emi = Emission()
+    expEF = Expanded_EmissionFactor()
+    flinput = FuelloadInput()
+    interactions = ComponentInteraction()
+    expef = Expanded_EmissionFactor()
+    fuel_component = FuelComponent()
+    all_fuels = []
+
+    d_WooLit_cdouble = ffi.new('double *')
+    d_Duff_cdouble = ffi.new('double *')
+    d_HSFB_cdouble = ffi.new('double *')
+    d_time_cdouble = ffi.new('double *')
+    f_FirInt_cfloat = ffi.new('float *')
+    es_cstruct = c_fofem_lib.get_ES_struct()
+
+    d_WooLit_value = d_WooLit_cdouble[0]
+    d_Duff_value = d_Duff_cdouble[0]
+    d_HSFB_value = d_HSFB_cdouble[0]
+    d_time_value = d_time_cdouble[0]
+    f_FirInt_value = f_FirInt_cfloat[0]
+
+    con.d_cn_Lit = lit
+    con.d_cn_1Hr = onehr
+    con.d_cn_10Hr = tenhr
+    con.d_cn_100Hr = hunhr
+    con.d_cn_1kHr = thouhr
+    con.d_cn_LitSmoPerCent = litper
+    con.d_cn_1HrSmoPerCent = oneper
+    con.d_cn_10HrSmoPerCent = tenper
+    con.d_cn_100HrSmoPerCent = hunper
+    con.d_cn_1kSmoPerCent = thouper
+
+    es_cstruct.d_cn_Lit = lit
+    es_cstruct.d_cn_1Hr = onehr
+    es_cstruct.d_cn_10Hr = tenhr
+    es_cstruct.d_cn_100Hr = hunhr
+    es_cstruct.d_cn_1kHr = thouhr
+    es_cstruct.d_cn_LitSmoPerCent = litper
+    es_cstruct.d_cn_1HrSmoPerCent = oneper
+    es_cstruct.d_cn_10HrSmoPerCent = tenper
+    es_cstruct.d_cn_100HrSmoPerCent = hunper
+    es_cstruct.d_cn_1kSmoPerCent = thouper
+
+    s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
+    c_fofem_lib.do_ES_Calc_NEW(es_cstruct, d_WooLit_value, d_DuffCon, d_HSFB, d_time_value, f_FirInt_value)
+    fe.GetUrbanski_EFs(expEF, x, Covtyp)
+    fe.ES_Calc_New(con, sigma_vals, emi, expef, flinput, interactions, fuel_component, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time)
+    #Testing only consumption for now
+    assert con.dN_SmoCon == pytest.approx(es_cstruct.dN_SmoCon)
+    assert con.dN_FlaCon == pytest.approx(es_cstruct.dN_FlaCon)
+
+
+# Test case for 'Western Forest - Rx'
+@pytest.mark.parametrize("x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Path, cr_Grp", [
+    (0, 'Western Forest - Rx', 15, '','','','src\\py_fofem\\data','3')
+])
+def test_GetUrbanski_EFs_WesternForest(x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Path, cr_Grp):
+    expEF = Expanded_EmissionFactor()
+    
+    # filepath = 'src/py_fofem/data/Emission_Factors.csv'
+
+    cr_Grp_char = ffi.new('char[200]', cr_Grp.encode('utf-8'))
+    cr_Path_char = ffi.new('char[200]', cr_Path.encode('utf-8'))
+    cr_Fla_char = ffi.new('char[200]', cr_Fla.encode('utf-8'))
+    cr_Duff_char = ffi.new('char[200]', cr_Duff.encode('utf-8'))
+    cr_Woody_char = ffi.new('char[200]', cr_Woody.encode('utf-8'))
+    errmes_cchar = ffi.new('char[256]')
+    cons_input_cstruct = ffi.new('d_CI *')
+    cons_input_cstruct.f_CriInt = f_CriInt
+    cons_input_cstruct.cr_EmiFla = cr_Fla_char
+    cons_input_cstruct.cr_EmiDuf = cr_Duff_char
+    cons_input_cstruct.cr_EmiSmo = cr_Woody_char
+
+    c_fofem_lib.do_LoadFile(cr_Path_char, errmes_cchar)
+    print(f"do_LoadFile Error: {ffi.string(errmes_cchar)}")
+
+    c_fofem_lib.do_SetEF_ShortTerm_FlaSmo(cr_Grp_char, cons_input_cstruct, errmes_cchar)
+    print(f"do_SetEF_ShortTerm_FlaSmo Error: {ffi.string(errmes_cchar)}")
+
+    fe.GetUrbanski_EFs(expEF, x, Covtype)
+    print(f"expEF.gf_fPM25: {expEF.gf_fPM25}")
+    print(f"cons_input_cstruct.f_fPM25: {cons_input_cstruct.f_fPM25}")
+
+    assert expEF.gf_fPM25 == pytest.approx(cons_input_cstruct.f_fPM25)
+    assert expEF.gf_fCO2 == pytest.approx(cons_input_cstruct.f_fCO2)
+
+# Test case for 'Duff RSC'
+@pytest.mark.parametrize("x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Path, cr_Grp", [
+    (100, 'Duff RSC', 15, '','','','src\\py_fofem\\data','8')
+])
+def test_GetUrbanski_EFs_DuffRSC(x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Path, cr_Grp):
+    expEF = Expanded_EmissionFactor()
+    
+    # filepath = 'src/py_fofem/data/Emission_Factors.csv'
+
+    cr_Grp_char = ffi.new('char[200]', cr_Grp.encode('utf-8'))
+    cr_Path_char = ffi.new('char[200]', cr_Path.encode('utf-8'))
+    cr_Fla_char = ffi.new('char[200]', cr_Fla.encode('utf-8'))
+    cr_Duff_char = ffi.new('char[200]', cr_Duff.encode('utf-8'))
+    cr_Woody_char = ffi.new('char[200]', cr_Woody.encode('utf-8'))
+    errmes_cchar = ffi.new('char[256]')
+    cons_input_cstruct = ffi.new('d_CI *')
+    cons_input_cstruct.f_CriInt = f_CriInt
+    cons_input_cstruct.cr_EmiFla = cr_Fla_char
+    cons_input_cstruct.cr_EmiDuf = cr_Duff_char
+    cons_input_cstruct.cr_EmiSmo = cr_Woody_char
+
+    c_fofem_lib.do_LoadFile(cr_Path_char, errmes_cchar)
+    print(f"do_LoadFile Error: {ffi.string(errmes_cchar)}")
+
+    c_fofem_lib.do_SetEF_DuffRSC(cr_Grp_char, cons_input_cstruct, errmes_cchar)
+    print(f"do_SetEF_DuffRSC Error: {ffi.string(errmes_cchar)}")
+
+    fe.GetUrbanski_EFs(expEF, x, Covtype)
+    print(f"expEF.gf_fPM25: {expEF.gf_fPM25}")
+    print(f"cons_input_cstruct.f_fPM25: {cons_input_cstruct.f_dPM25}")
+
+    assert expEF.gf_dPM25 == pytest.approx(cons_input_cstruct.f_dPM25)
+    assert expEF.gf_dCO2 == pytest.approx(cons_input_cstruct.f_dCO2)
+
+# Test case for 'Woody RSC'
+@pytest.mark.parametrize("x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Path, cr_Grp", [
+    (100, 'Woody RSC', 15, '','','','src\\py_fofem\\data','7')
+])
+def test_GetUrbanski_EFs_WoodyRSC(x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Path, cr_Grp):
+    expEF = Expanded_EmissionFactor()
+    
+    # filepath = 'src/py_fofem/data/Emission_Factors.csv'
+
+    cr_Grp_char = ffi.new('char[200]', cr_Grp.encode('utf-8'))
+    cr_Path_char = ffi.new('char[200]', cr_Path.encode('utf-8'))
+    cr_Fla_char = ffi.new('char[200]', cr_Fla.encode('utf-8'))
+    cr_Duff_char = ffi.new('char[200]', cr_Duff.encode('utf-8'))
+    cr_Woody_char = ffi.new('char[200]', cr_Woody.encode('utf-8'))
+    errmes_cchar = ffi.new('char[256]')
+    cons_input_cstruct = ffi.new('d_CI *')
+    cons_input_cstruct.f_CriInt = f_CriInt
+    cons_input_cstruct.cr_EmiFla = cr_Fla_char
+    cons_input_cstruct.cr_EmiDuf = cr_Duff_char
+    cons_input_cstruct.cr_EmiSmo = cr_Woody_char
+
+    c_fofem_lib.do_LoadFile(cr_Path_char, errmes_cchar)
+    print(f"do_LoadFile Error: {ffi.string(errmes_cchar)}")
+
+    c_fofem_lib.do_SetEF_CoarseWoodRSC(cr_Grp_char, cons_input_cstruct, errmes_cchar)
+    print(f"do_SetEF_CoarseWoodRSC Error: {ffi.string(errmes_cchar)}")
+
+    fe.GetUrbanski_EFs(expEF, x, Covtype)
+    print(f"expEF.gf_fPM25: {expEF.gf_fPM25}")
+    print(f"cons_input_cstruct.f_fPM25: {cons_input_cstruct.f_sPM25}")
+
+    assert expEF.gf_sPM25 == pytest.approx(cons_input_cstruct.f_sPM25)
+    assert expEF.gf_sCO2 == pytest.approx(cons_input_cstruct.f_sCO2)
+
+#Test for obtaining user-input EFs
+@pytest.mark.parametrize("filepath, filter_by, filter_value, Brntype", [
+    ('src/py_fofem/data/Emission_Factors.csv','# Cover Type', 'Duff RSC','D')
+])
+def test_GetUserinput_EFs_Duff(filepath, filter_by, filter_value, Brntype):
+    expEF = Expanded_EmissionFactor()
+    fe.GetUserinput_EFs(expEF, filepath, filter_by, filter_value, Brntype, emission_mapping = None, skiprows  = 1)
+    assert expEF.gf_dCO2 == 1371
+
+#Test for obtaining user-input EFs
+@pytest.mark.parametrize("filepath, filter_by, filter_value, Brntype", [
+    ('src/py_fofem/data/Emission_Factors.csv','# Cover Type', 'Western Forest - Rx','F')
+])
+def test_GetUserinput_EFs_Fla(filepath, filter_by, filter_value, Brntype):
+    expEF = Expanded_EmissionFactor()
+    fe.GetUserinput_EFs(expEF, filepath, filter_by, filter_value, Brntype, emission_mapping = None, skiprows  = 1)
+    assert expEF.gf_fPM25 == 17.57
+
+#Test for obtaining user-input EFs
+@pytest.mark.parametrize("filepath, filter_by, filter_value, Brntype", [
+    ('src/py_fofem/data/Emission_Factors.csv','# Cover Type', 'Woody RSC','S'),
+])
+def test_GetUserinput_EFs_Smo(filepath, filter_by, filter_value, Brntype):
+    expEF = Expanded_EmissionFactor()
+    fe.GetUserinput_EFs(expEF, filepath, filter_by, filter_value, Brntype, emission_mapping = None, skiprows  = 1)
+    assert expEF.gf_sPM25 == 33

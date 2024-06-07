@@ -5,7 +5,7 @@ import pytest
 
 
 import py_fofem.herb_shrub_foliage as hf
-from py_fofem.datatypes import e_Covergroup, e_Region, e_Season, FuelloadInput, PointDynamic, SigmaVals, HSFBCon, DuffCon, ConOutput
+from py_fofem.datatypes import e_Covergroup, e_Region, e_Season, e_FuelCat, FuelloadInput, PointDynamic, SigmaVals, HSFBDCon, ConOutput
 
 
 
@@ -26,20 +26,49 @@ c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib
 
 # #how to create 'c' variables in python
 a_CI = ffi.new('d_CI *')
+a_CO = ffi.new('d_CO *')
 a_DUF = ffi.new('d_DUF *')
 
+#test PFW_Shrub_Eq236
+
+@pytest.mark.parametrize("season, f_Shrub",[
+    (e_Season.Fall, 0.2),
+    (e_Season.Summer, 5),
+    (e_Season.Winter, 20),
+    (e_Season.Spring, 8.8)
+])
+
+def test_shrub_eq236(season, f_Shrub):
+    flinput = FuelloadInput()
+    cons_input_cstruct = ffi.new('d_CI *')
+    
+    flinput.season = season
+    flinput.f_Shrub = f_Shrub
+    cons_input_cstruct.cr_Season = str(season)[9:].encode('ascii')
+    
+    py_out = hf.PFW_Shrub_Eq236(flinput)
+    c_out = c_fofem_lib.PFW_Shrub_Eq236 (f_Shrub, cons_input_cstruct)
+    
+    assert py_out == pytest.approx(c_out)
+    
+    
 #test hsf manager with c
-@pytest.mark.parametrize("cover_group, region, season, f_Shrub, f_Herb, f_Lit, f_Duff, duff_moisture", [
-                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 1.0, 1.0, 0.80), 
-                  (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80, 0.80, 0.70, 0.50, 0.80), 
-                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, .80, 0.80, 0.70, 0.50, 0.80), 
+@pytest.mark.parametrize("cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture, lit_moi, f_DW1, f_DW10", [
+                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 0.100, 1.2, 0.20, 0.80),
+                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Summer, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 0.100, 1.2, 0.20, 0.80),  
+                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Piles, 0.50, 1.0, 1.0, 1.0, 4.0, 0.100, 0.80, 0.20, 0.80),
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Fall, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.RedJacPin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.CoastPlain, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.ShrubGroup, e_Region.NorthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 100, 0.50, 1.2, 0.20, 0.80)
                   ])
-def test_hsf_manager_withc(cover_group, region, season, f_Shrub, f_Herb, f_Lit, f_Duff, duff_moisture):
+def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture, lit_moi, f_DW1, f_DW10):
+    #add cases that test lines 118, 125, 184, 216, 349
     env_var = PointDynamic()
-    duff_input = DuffCon()
     flinput = FuelloadInput()
     Con = ConOutput()
-    hsfcon = HSFBCon()
+    hsfbdcon = HSFBDCon()
     cons_input_cstruct = ffi.new('d_CI *')
     cons_output_cstruct = ffi.new('d_CO *')
     errmes_cchar = ffi.new('char *')
@@ -47,130 +76,112 @@ def test_hsf_manager_withc(cover_group, region, season, f_Shrub, f_Herb, f_Lit, 
     flinput.covergroup = cover_group
     flinput.region = region
     flinput.season = season
+    flinput.fuelcat = fuelcat
     flinput.f_Shrub = f_Shrub
     flinput.f_Herb = f_Herb
     flinput.f_Lit = f_Lit
     flinput.f_Duff = f_Duff
-    env_var.duff_moisture = duff_moisture
+    flinput.f_DuffDepth = f_DuffDepth
+    env_var.f_LitMoi = lit_moi
+    flinput.f_DW1 = f_DW1
+    flinput.f_DW10 = f_DW10
+    env_var.dfm = duff_moisture
+    
     
     cons_input_cstruct.cr_CoverGroup = str(cover_group)[13:].encode('ascii')
     cons_input_cstruct.cr_Region = str(region)[9:].encode('ascii')
-    cons_input_cstruct.cr_Season = str(season)[10:].encode('ascii')
+    cons_input_cstruct.cr_Season = str(season)[9:].encode('ascii')
+    cons_input_cstruct.cr_FuelCategory = str(fuelcat)[10:].encode('ascii')
     cons_input_cstruct.f_Shrub = f_Shrub
     cons_input_cstruct.f_Herb = f_Herb
     cons_input_cstruct.f_Lit = f_Lit
     cons_input_cstruct.f_Duff = f_Duff
-    cons_input_cstruct.f_MoistDuff = duff_moisture
+    cons_input_cstruct.f_DufDep = f_DuffDepth  
+    cons_input_cstruct.f_LitMoi = lit_moi
+    cons_input_cstruct.f_DW1 = f_DW1
+    cons_input_cstruct.f_DW10 = f_DW10
+    cons_input_cstruct.f_MoistDuff = duff_moisture*100
     cons_input_cstruct.cr_DufMoiMet = b'Entire'
-    logging.debug(str(cover_group)[13:].encode('ascii'))
+
     
     errmes_c = errmes_cchar[0]
     
     c_fofem_lib.HSF_Mngr (cons_input_cstruct, cons_output_cstruct, errmes_c)
-    hf.HSF_Mngr(flinput, duff_input, Con, hsfcon, env_var)
+    hf.HSF_Mngr(flinput, Con, hsfbdcon, env_var)
     
-    
-    assert Con.f_HerPre == cons_output_cstruct.f_HerPre
-    #assert Con.i_HerEqu == cons_output_cstruct.i_HerEqu
-    #assert Con.f_ShrPre == cons_output_cstruct.f_ShrPre
-    #assert Con.i_ShrEqu == cons_output_cstruct.i_ShrEqu
-    #assert Con.f_FolPre == cons_output_cstruct.f_FolPre
-    #assert Con.i_FolEqu == cons_output_cstruct.i_FolEqu
-    #assert Con.f_BraPre == cons_output_cstruct.f_BraPre
-    #assert Con.i_BraEqu == cons_output_cstruct.i_BraEqu
-    #assert Con.i_DufEqu == cons_output_cstruct.i_DufEqu
+    print(Con.f_DufPos)
+    print(Con.f_DufCon)
+       
+    assert Con.f_HerPer    ==  pytest.approx(cons_output_cstruct.f_HerPer)
+    assert Con.f_HerPos    ==  pytest.approx(cons_output_cstruct.f_HerPos, abs=1e-4)
+    assert Con.f_HerCon    ==  pytest.approx(cons_output_cstruct.f_HerCon)
+    assert Con.f_ShrPer    ==  pytest.approx(cons_output_cstruct.f_ShrPer)
+    assert Con.f_ShrPos    ==  pytest.approx(cons_output_cstruct.f_ShrPos)
+    assert Con.f_ShrCon    ==  pytest.approx(cons_output_cstruct.f_ShrCon)
+    assert Con.f_BraPer    ==  cons_output_cstruct.f_BraPer
+    assert Con.f_BraPos    ==  cons_output_cstruct.f_BraPos
+    assert Con.f_BraCon    ==  cons_output_cstruct.f_BraCon
+    assert Con.f_FolPer    ==  cons_output_cstruct.f_FolPer
+    assert Con.f_FolPos    ==  cons_output_cstruct.f_FolPos
+    assert Con.f_FolCon    ==  cons_output_cstruct.f_FolCon
+    assert Con.f_DufPer    ==  cons_output_cstruct.f_DufPer
+    assert Con.f_DufPos    ==  pytest.approx(cons_output_cstruct.f_DufPos)
+    assert Con.f_DufCon    ==  pytest.approx(cons_output_cstruct.f_DufCon)
+    assert Con.f_LitCon    ==  pytest.approx(cons_output_cstruct.f_LitCon)
+    assert Con.f_LitPer    ==  pytest.approx(cons_output_cstruct.f_LitPer)
 
 
-#Calc_Shrub Test
-def test_calcshrub():
+#Calc_Shrub and herb Test
+@pytest.mark.parametrize("cg, region, season, f_Shrub", [
+                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0), 
+                  (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80), 
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, 0.8), 
+                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Fall, 10),
+                  (e_Covergroup.SageBrush, e_Region.PacificWest, e_Season.Summer, 10),
+                  (e_Covergroup.ShrubGroup, e_Region.PacificWest, e_Season.Summer, 4.4),
+                  (e_Covergroup.WhiPinHem, e_Region.SouthEast, e_Season.Spring, 0.8),
+                  (e_Covergroup.WhiPinHem, e_Region.No_Region, e_Season.Spring, 4.5),
+                  (e_Covergroup.WhiPinHem, e_Region.No_Region, e_Season.Spring, 0)
+                  ])
+
+def test_calcshrub_herb(cg, region, season, f_Shrub):
     flinput = FuelloadInput()
     env_var = PointDynamic()
-    hsf_input = HSFBCon()
-    duff = DuffCon()
+    hsfbdcon = HSFBDCon()
+    
     cons_cstruct = ffi.new('d_CI *')
     af_Con_cfloat = ffi.new('float *')
     af_Post_cfloat = ffi.new('float *')
     af_Percent_cfloat = ffi.new('float *')
     hsf_cstruct = ffi.new('d_CO *')
 
-    test_cases = [ #(cover_group, region, season, f_Shrub, LS)
-                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, .20), 
-                  (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80, .20), 
-                  #(e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, .80, .20), 
-                  ]
-    for cg, region, season, f_Shrub, LS in test_cases:
-        #python2consumption_cstruct(params, duff_input, fl_input)
-        flinput.covergroup = cg
-        flinput.region = region
-        flinput.season = season
-        flinput.f_Shrub = f_Shrub
-        LS = LS
+    flinput.covergroup = cg
+    flinput.region = region
+    flinput.season = season
+    flinput.f_Shrub = f_Shrub
+    cons_cstruct.cr_Season = str(season)[9:].encode('ascii')
+    cons_cstruct.f_Shrub = f_Shrub
+    cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
+    cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
 
-        cons_cstruct.cr_Season = str(season)[9:].encode('ascii')
-        cons_cstruct.f_Shrub = f_Shrub
-        cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
-        cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
-      
-    #C++
-    hf.Calc_Shrub(flinput, duff, env_var, hsf_input, LS)
-    c_fofem_lib.Calc_Shrub(a_CI, af_Con_cfloat, af_Post_cfloat, af_Percent_cfloat)
-    assert hsf_input.f_ShrPer == pytest.approx(hsf_cstruct.i_ShrEqu)
+    hf.Calc_Shrub(flinput, env_var, hsfbdcon)
+    hf.Calc_Herb(flinput, hsfbdcon)
+    c_out_shrub = c_fofem_lib.Calc_Shrub(cons_cstruct, af_Con_cfloat, af_Post_cfloat, af_Percent_cfloat)
+    c_out_herb = c_fofem_lib.Calc_Herb(cons_cstruct, af_Con_cfloat, af_Post_cfloat, af_Percent_cfloat)
+    assert hsfbdcon.i_ShrPerEqu == c_out_shrub
+    assert hsfbdcon.i_HerPerEqu == c_out_herb
 
+# # PFW_Litter_Eq997 Test (Pine Flatwoods)
+# @pytest.mark.parametrize("load, moist", [
+#                   (0.80, 1.0), 
+#                   ])
+# def test_PFW_Litter_Eq997(load, moist):
+#     # load_cfloat = ffi.new('float *')
+#     # moist_cfloat = ffi.new('float *')
+#     # ai_EqNum_cint = ffi.new('int *')
 
+#     py_out = hf.PFW_Litter_Eq997(load, moist)
+#     #c_out = c_fofem_lib.PFW_Litter_Eq997(load_cfloat, moist_cfloat, ai_EqNum_cint)
 
-# #HSF Mngr Test
-# def test_HSF_manager():
-#     env_var = PointDynamic()
-#     duff_input = DuffCon()
-#     flinput = FuelloadInput()
-#     Con = ConOutput()
-#     hsf = HSFBCon()
+#     assert py_out == 0.8
 
-#     #C++
-#     cons_cstruct = ffi.new('d_CI *')
-#     hsf_cstruct = ffi.new('d_CO *')
-
-#     test_cases = [ #(cover_group, region, season, f_Shrub, LS, f_Herb, f_Lit, Lh, f_Duff, f_MoistDuff)
-#                   (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0, 1.0, 1.0, 1.0, 0.20, 1.0, 0.80), 
-#                   (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80, 0.20, 0.80, 0.70, 0.20, 0.50, 0.80), 
-#                   (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, .80, 0.20, 0.80, 0.70, 0.20, 0.50, 0.80), 
-#                   ]
-#     results = []
-#     for cg, region, season, f_Shrub, LS, f_Herb, f_Lit, Lh, f_Duff, f_MoistDuff in test_cases:
-#         flinput.covergroup = cg
-#         flinput.region = region
-#         flinput.season = season
-#         flinput.f_Shrub = f_Shrub
-#         #LS = LS
-#         #Lh = Lh
-#         flinput.f_Herb = f_Herb
-#         flinput.f_Lit = f_Lit
-#         #Lh = Lh
-#         flinput.f_Duff = f_Duff
-#         env_var.duff_moisture = f_MoistDuff
-
-#         #C++
-#         cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
-#         cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
-#         cons_cstruct.cr_Season = str(season)[9:].encode('ascii')
-#         cons_cstruct.f_Shrub = f_Shrub
-#         cons_cstruct.f_Herb = f_Herb
-#         cons_cstruct.f_Lit = f_Lit
-#         cons_cstruct.f_Duff = f_Duff
-#         cons_cstruct.f_MoistDuff = f_MoistDuff
-
-
-        
-
-#         hf.HSF_Mngr(flinput, duff_input, Con, hsf, LS, Lh, env_var)
-#         #C++
-#         fofem_lib.HSF_Mngr(cons_cstruct, hsf_cstruct)
-
-#         assert hsf.f_ShrPer == pytest.approx(hsf_cstruct.f_ShrPer)
-#         #print(Con.i_ShrEqu)
-#         #results.append(Con.i_ShrEqu)
-#     return results
-
-
-
-# print(test_HSF_manager())

@@ -3,9 +3,17 @@ import os
 
 # UTIL functions
 
+def Ton_To_Mega(T):
+  mega =  T /  0.446; 
+  return mega 
+
+def Mega_To_Ton(M):
+  ton = M * 0.446; 
+  return ton; 
+
 
 def loc(k, l):
-    return ((k * (k + 1)) / 2 )+ l - 1
+    return int(((k * (k + 1)) / 2 )+ l - 1)
 
 
 """
@@ -198,8 +206,8 @@ def left_just(cr):
 """
 
 
-# def str_rep_chr(cr, c_This, c_That):
-#     return cr.replace(c_This, c_That)
+def str_rep_chr(cr, c_This, c_That):
+    return cr.replace(c_This, c_That)
 
 
 """
@@ -332,8 +340,16 @@ Desc: Conver Pounds per ace to Grams per square meter
 
 # def pndacre_to_gramsqmt(pnd):
 #     return pnd * 0.112085116
-
-
+"""
+Name: GramSqMt_To_Pounds
+Desc: Convert Grams per Square Meter to Pounds Per Acre
+  In: f_Gram......grams per square meter
+  Ret: pounds per acre
+"""
+def GramSqMt_To_Pounds(f_Gram):
+    f = f_Gram * 4046.86
+    f_Pounds = f / 453.592
+    return f_Pounds
 """
  Name: HrMinSec
 Desc: Covert a number of seconds to 'Hr:Mn:Se' as a string
@@ -396,8 +412,8 @@ Name: MTPH_To_TPA
 """
 
 
-# def mtph_to_tpa(mtph):
-#     return mtph / 2.242
+def mtph_to_tpa(mtph):
+     return mtph / 2.242
 
 
 """
@@ -406,6 +422,15 @@ Name _stristr
  Is the B string in the A string
 """
 
+#  Name: InchToMilMeter
+# Convert Inches to Millimeters
+def InchToMilMeter(f_Inch):  
+    return f_Inch * 2.54
+
+# Name: MilMeterToInch
+# Desc: Convert Millimeters to Inches
+def MilMeterToInch(f):  
+    return f * 0.0393700787
 
 def stristr(a, b):
     return a.lower().find(b.lower())
@@ -419,3 +444,45 @@ Name: LEM_Put
        called now, so I have it doing nothing. But the output could get
        directed the console or a file. 
 """
+
+""""
+ Name: Get_NumTyp
+* Desc: See if a char string is an Integer or Float or Invalid
+*   In: cr_Data....String to be checked
+*  Ret: F,I, or X
+"""
+
+def get_num_type(cr_data):
+    cr = cr_data.strip()[:30]  # Make a copy and remove leading/trailing blanks
+    i_cnt_dig = 0
+    i_cnt_dec = 0
+    
+    if not cr:  # String is empty
+        return 'X'
+
+    j = 0
+    if cr[j] in {'+', '-'}:
+        j += 1
+
+    if cr[j] == '.':
+        i_cnt_dec += 1
+        j += 1
+
+    for char in cr[j:]:
+        if char.isdigit():
+            i_cnt_dig += 1
+        elif char == '.':
+            i_cnt_dec += 1
+        else:
+            return 'X'  # Bad character in string
+
+    if i_cnt_dig == 0:
+        return 'X'  # Need at least one digit
+
+    if i_cnt_dec > 1:
+        return 'X'  # Can only have one decimal
+
+    if i_cnt_dec == 1:
+        return 'F'  # Was a floating-point number
+    else:
+        return 'I'  # Was an integer
