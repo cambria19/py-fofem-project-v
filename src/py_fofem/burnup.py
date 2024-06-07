@@ -6,7 +6,7 @@ from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, Globa
 from .duff import duff_manager
 from .es_calc import save_consumed_amounts
 from .utils import loc, tpa_to_kisq
-from .sfi import HSBI_FirstMinute
+from .sfi import HSBI_FirstMinute, HSBI_Next
 import csv
 
 from cffi import FFI
@@ -578,8 +578,8 @@ def calc_avg_heat_per_sec(interaction_index, tnext, dt, gi, r, tamb, diameter, t
     return max(0.0, qdsum / tspan) #average heat/second
 
 
-def drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, env_var:PointDynamic, fuel_component:FuelComponent, interactions:ComponentInteraction, sim_params:GlobalStatic):
-    r, gi = get_preignite_params(i, j, fid, env_var, fuel_component)
+def drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, env_var:PointDynamic, fuel_component:FuelComponent, interacting_component:FuelComponent, interactions:ComponentInteraction, sim_params:GlobalStatic):
+    r, gi = get_preignite_params(i, j, fid, env_var, interacting_component)
     tf = TempF(gi, r, env_var.tamb)
     ts = env_var.tamb
     dia = interactions.diam[interaction_index]
@@ -669,7 +669,7 @@ def step(all_fuels, dt, now, tin, fid, interactions:ComponentInteraction, env_va
             # See if larger component has reached outer surface drying stage yet
             dryt = interactions.tdry[interaction_index]
             if tnow >= dryt and tnow < tlit: #check of drying has started but ignition has not occured
-                drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, env_var, fuel_component, interactions, sim_params)
+                drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, env_var, fuel_component, interacting_component, interactions, sim_params)
                 interaction_index = interaction_index + 1
                 continue
 
@@ -1088,7 +1088,7 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
     now = 1
     d_Time = env_var.ti
 
-    #component_arrays_tocsv(brn_comp_py, 0, all_fuel) #initial conditions
+    component_arrays_tocsv(brn_comp_py, 0, all_fuel) #initial conditions
 
     d_tdf, ad_Duf_CPTS, d_dfi = DuffBurn(flinput.f_Duff, env_var.dfm, hsfbdcon.f_DufPer, dufftype)
     d_Duf_Tot = ad_Duf_CPTS * d_tdf
@@ -1101,11 +1101,11 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
     d_DuffCon = Duff_CPTS(flinput, ad_Duf_CPTS, 60)
     f_ConBraFol = con_out.f_BraCon + con_out.f_FolCon
     d_FBfi = BRN_Intensity(f_ConBraFol, 60)
-    HSBI_FirstMinute(d_HerShr, env_var.fi, con)
-    env_var.fi = env_var.fi + con.SFI_HSFI ##+ d_dfi  ,fire intensity for all fuels
+    hsfi, hs_loadrm = HSBI_FirstMinute(d_HerShr, sim_params)
+    env_var.fi = env_var.fi + hsfi ##+ d_dfi  ,fire intensity for all fuels
     save_con_per_dt(0, now, all_fuel, interactions, con)
-    #burnup_arrays_tocsv(brn_out_py, d_Time, interactions)
-    #component_arrays_tocsv(brn_comp_py, d_Time, all_fuel)
+    burnup_arrays_tocsv(brn_out_py, d_Time, interactions)
+    component_arrays_tocsv(brn_comp_py, d_Time, all_fuel)
     
     start_con = np.empty(sim_params.MAXNO)
     for i in range (len(all_fuel)): #loop through fuel components
@@ -1121,8 +1121,8 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
         #logging.debug(f"now = {now}")
         d_ConWooLit = step(all_fuel, dt, now, d_Time, d_dfi, interactions, env_var, sim_params)
         env_var.fi = FireIntensity(all_fuel, interactions, con, sim_params)  # fire intensity wood litter
-        d_HSFI = HSBI_FirstMinute(d_HerShr, env_var.fi, con)
-        env_var.fi = env_var.fi + con.SFI_HSFI
+        hsfi, hs_loadrm = HSBI_Next(hs_loadrm, sim_params)
+        env_var.fi = env_var.fi + hsfi
         d_DuffCon = Duff_CPTS(flinput, ad_Duf_CPTS, 15)  # duff that burns this time step
         #es_calc()
         save_con_per_dt(0, now, all_fuel, interactions, con)
@@ -1132,8 +1132,8 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
             
         now = now + 1
         d_Time = d_Time + dt
-        #burnup_arrays_tocsv(brn_out_py, d_Time, interactions)
-        #component_arrays_tocsv(brn_comp_py, d_Time, all_fuel)
+        burnup_arrays_tocsv(brn_out_py, d_Time, interactions)
+        component_arrays_tocsv(brn_comp_py, d_Time, all_fuel)
 
         if env_var.fi <= 0.1:  # minimum fire intensity needed to maintain burning
             if d_Duf_Tot != 0:

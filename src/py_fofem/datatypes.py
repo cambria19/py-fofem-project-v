@@ -289,6 +289,8 @@ class GlobalStatic:
         self.ComEffFla = 0.97                                           # combustion efficiency, flaming
         self.ComEffSmo = 0.67                                           # combustion efficiency, smoldering
         self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K 
+        self.hs_maxload60 = 10                                          # max herb and shrub consumed in 60 seconds
+        self.hs_maxload15 = self.hs_maxload60/4                         # max herb and shrub consumed in 15 seconds
         
         
         

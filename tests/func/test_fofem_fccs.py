@@ -33,7 +33,7 @@ c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib
 
 #test burn_run
 
-fuel_moistures1 = [0.15,  0.12,  0.10,  0.079, 0.1, 0.40] #mois_1kh, mois_100h, mois_10h, mois_1h, mois_lit, mois_duff
+fuel_moistures1 = [0.15,  0.12,  0.10,  0.08, 0.1, 0.40] #mois_1kh, mois_100h, mois_10h, mois_1h, mois_lit, mois_duff
 fuel_moistures2 = [0.1,  0.1,  0.1,  0.05, 0.05, 0.10]
 fuel_moistures3 = [0.4,  0.3,  0.2,  0.1, 0.1, 0.80]
 
@@ -64,14 +64,15 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
         next(fuelload_reader)  # skip header row
         
         all_fuelbednames = []
+        
         for row in fuelload_reader:
             all_fuelbednames.append(row[4])
-        #all_fuelbednames = ["030 Turbinella oak -- alderleaf mountain mahogany shrubland"]
-                
+        #all_fuelbednames = ["238 Pacific silver fir -- mountain hemlock forest"]
+        #all_fuelbednames = ["231 Gambel oak -- Rocky Mountain juniper -- ponderosa pine f"]
     timestep = 15
     for fuelbed_name in all_fuelbednames:
         logging.info(f"fuelbed = {fuelbed_name}")
-        allcon_py, final_dict_py, season, region, gf_TotConTPA = main(lat, lon, date, fuelbed_name, timestep, fuel_moistures, tamb, u, per_cro_brn, fuelcat, dufftype)
+        allcon_py, season, region, gf_TotConTPA = main(lat, lon, date, fuelbed_name, timestep, fuel_moistures, tamb, u, per_cro_brn, fuelcat, dufftype)
         
         with open(fccs_data_path, newline="") as fccs_csv:
             fuelload_reader = csv.reader(fccs_csv, delimiter=",")
@@ -94,12 +95,12 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
                     cons_cstruct.f_DW10 = float(row[12])           
                     cons_cstruct.f_DW100 = float(row[13])          
                     cons_cstruct.f_Snd_DW3 = float(row[14])      
-                    cons_cstruct.f_Snd_DW6 = float(row[15])     
-                    cons_cstruct.f_Snd_DW9 = 0
+                    cons_cstruct.f_Snd_DW6 = 0     
+                    cons_cstruct.f_Snd_DW9 = float(row[15])
                     cons_cstruct.f_Snd_DW20 = float(row[16])
                     cons_cstruct.f_Rot_DW3 = float(row[17])
-                    cons_cstruct.f_Rot_DW6 = float(row[18])
-                    cons_cstruct.f_Rot_DW9 = 0
+                    cons_cstruct.f_Rot_DW6 = 0
+                    cons_cstruct.f_Rot_DW9 = float(row[18])
                     cons_cstruct.f_Rot_DW20 = float(row[19])
                     cons_cstruct.f_Herb = float(row[10])
                     cons_cstruct.f_Shrub = float(row[9])
@@ -142,19 +143,14 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
             allcon_c = c_fofem_lib.get_allcon()
 
                  
-            for time in range(1, 10):
+            for time in range(1, 100):
                 for fuelbed_index in range(20):
                     c_value = allcon_c[(time*20)+fuelbed_index]
                     if math.isnan(allcon_py[time][fuelbed_index]):
                         allcon_py[time][fuelbed_index] = 0
     
                     assert allcon_py[time][fuelbed_index] == pytest.approx(allcon_c[(time*20)+fuelbed_index], abs = 1e-3), f"failed at index ({fuelbed_name}, {time},{fuelbed_index}), python = {allcon_py[time][fuelbed_index]}, c = {c_value}"
-                    #assert allcon_py[time][4] + allcon_py[time][5] == pytest.approx(allcon_c[(time*20)+4] + allcon_c[(time*20)+ 5], abs = 1e-2), f"failed at index ({fuelbed_name}, {time}, {4,5}), python = {allcon_py[time][4] + allcon_py[time][5]}, c = {allcon_c[(time*20)+4] + allcon_c[(time*20)+ 5]}"
-                    #assert allcon_py[time][6] + allcon_py[time][7] == pytest.approx(allcon_c[(time*20)+6] + allcon_c[(time*20)+ 7], abs = 1e-2), f"failed at index ({fuelbed_name}, {time}, {6,7}), python = {allcon_py[time][6] + allcon_py[time][7]}, c = {allcon_c[(time*20)+6] + allcon_c[(time*20)+ 7]}"
-                    #assert allcon_py[time][8] + allcon_py[time][9] == pytest.approx(allcon_c[(time*20)+8] + allcon_c[(time*20)+ 9], abs = 1e-2), f"failed at index ({fuelbed_name}, {time}, {8,9}), python = {allcon_py[time][8] + allcon_py[time][9]}, c = {allcon_c[(time*20)+8] + allcon_c[(time*20)+ 9]}"
-                    #
-                    #for fuelbed_index in range(4):
-                    #    assert allcon_py[time][fuelbed_index] == pytest.approx(allcon_c[(time*20)+fuelbed_index], abs = 1e-2), f"failed at index ({fuelbed_name}, {time},{fuelbed_index}), python = {allcon_py[time][fuelbed_index]}, c = {c_value}"y
+ 
 
 
 

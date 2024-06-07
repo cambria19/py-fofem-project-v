@@ -1,5 +1,7 @@
 import csv
 import sys
+import matplotlib.pyplot as plt
+import numpy as np
 
 kl_print_depth = 25
 k_print_depth = 20
@@ -41,16 +43,24 @@ comp_dict_py, field_list_components = format_burnup_dat(path_to_py_components)
 
 dump_interactions = dict(final_dict_c)
 dump_components = dict(comp_dict_c)
-
+zero_approx = 1e-30
 for time in dump_interactions:
     for field in dump_interactions[time]:
         for index in range(len(dump_interactions[time][field])):
-            dump_interactions[time][field][index] = (final_dict_py[time][field][index], final_dict_c[time][field][index], final_dict_py[time][field][index] - final_dict_c[time][field][index]) #python, c, delta
-            
+            if final_dict_c[time][field][index] !=0:
+                delta_per = abs(final_dict_py[time][field][index] - final_dict_c[time][field][index])/abs(final_dict_c[time][field][index])*100
+            else:
+                delat_per = abs(final_dict_py[time][field][index] - final_dict_c[time][field][index])/zero_approx*100
+            dump_interactions[time][field][index] = (final_dict_py[time][field][index], final_dict_c[time][field][index], delta_per) #python, c, delta
+
 for time in dump_components:
     for field in dump_components[time]:
         for index in range(len(dump_components[time][field])):
-            dump_components[time][field][index] = (comp_dict_py[time][field][index], comp_dict_c[time][field][index], comp_dict_py[time][field][index] - comp_dict_c[time][field][index]) #python, c, delta
+            if comp_dict_c[time][field][index] !=0:
+                delta_per =  abs(comp_dict_py[time][field][index] - comp_dict_c[time][field][index])/comp_dict_c[time][field][index] #python, c, delta
+            else:
+                delta_per = abs(comp_dict_py[time][field][index] - comp_dict_c[time][field][index])/zero_approx
+            dump_components[time][field][index] = (comp_dict_py[time][field][index], comp_dict_c[time][field][index], delta_per) #python, c, delta
         
         
 def print_dump_interactions(time:int, field:int, depth:int=kl_print_depth):
@@ -69,8 +79,8 @@ def print_dump_interactions(time:int, field:int, depth:int=kl_print_depth):
             l_val += 1
             indent = "        "
             
-        py_val, c_val, delta = dump_interactions[time_string][field][index]
-        print(f'{indent} | {py_val:08f}  |  {c_val:08f}  |  {delta:08f}')
+        py_val, c_val, delta_per = dump_interactions[time_string][field][index]
+        print(f'{indent} | {py_val:08f}  |  {c_val:08f}  |  {delta_per:08f}')
 
 done = 0
 
@@ -81,12 +91,8 @@ for time_string in dump_interactions:
         if done:
             break
         for index in range(kl_print_depth):
-            py_val, c_val, delta = dump_interactions[time_string][field][index]
-            if abs(delta) > 0.001 and int(time_string) == 90:
-                print(f"\nInteractions Failed at {time_string}, {field}\n")
-                break
-
-            if abs(delta) > 0.001:
+            py_val, c_val, delta_per = dump_interactions[time_string][field][index]
+            if abs(delta_per) > 0.001:
                 print(f"\nInteractions Failed at {time_string}, {field}, {index}: py = {py_val}, c = {c_val}\n")
                 
                 print_dump_interactions(int(time_string), field)
@@ -96,7 +102,7 @@ for time_string in dump_interactions:
             
 def print_dump_components(time:int, field:int, depth:int=k_print_depth):
     time_string = f'{time:04d}'
-    print(f'         |   Python  |     C      |  Delta\n         |           |            |')
+    print(f'         |   Python  |     C      |  Delta_per\n         |           |            |')
     
     k_val = 0
     l_val = 0
@@ -111,7 +117,7 @@ def print_dump_components(time:int, field:int, depth:int=k_print_depth):
             indent = "        "
             
         py_val, c_val, delta = dump_components[time_string][field][index]
-        print(f'{indent} | {py_val:08f}  |  {c_val:08f}  |  {delta:08f}')
+        print(f'| {py_val:08f}  |  {c_val:08f}  |  {delta:08f}')
 
 done = 0
 
@@ -123,9 +129,6 @@ for time_string in dump_components:
             break
         for index in range(k_print_depth):
             py_val, c_val, delta = dump_components[time_string][field][index]
-            #if py_val != c_val:
-            #    print(f"\nComponents Failed at {time_string}, {field}, {index}: py = {py_val}, c = {c_val}\n")
-            #    break
             if abs(delta) > 0.001:
                 print(f"\nComponents Failed at {time_string}, {field}, {index}: py = {py_val}, c = {c_val}\n")
                 
@@ -133,3 +136,29 @@ for time_string in dump_components:
                     
                 done = 1
                 break
+            
+            
+#plot error
+lastcon = 1500
+index_list = np.arange(1,64)
+fig, ax = plt.subplots(figsize = (10, 10)) 
+for index in index_list:
+    delta_list = []
+    cval_list = []
+    pyval_list = []
+    time_list = []
+    for time_string in dump_interactions:
+        py_val, c_val, delta = dump_interactions[time_string]["WOO"][index]
+        delta_list.append(abs(delta))
+        cval_list.append(c_val)
+        pyval_list.append(py_val)
+        time_list.append(time_string)
+ 
+    
+    plt.scatter(time_list, delta_list, label = f"index = {index}")
+   
+plt.xlabel('Time', fontsize=18)
+#plt.xticks(np.arange(0, int(last_time), 4))
+plt.ylabel('% Error in (WOO)', fontsize=18)
+plt.legend(fontsize=12)
+#plt.show()

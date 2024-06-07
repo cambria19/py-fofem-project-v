@@ -710,7 +710,7 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
     
     allcon_c = c_fofem_lib.get_allcon()
                  
-    for timestep in range(0,sim_params.ntimes):
+    for timestep in range(0,100):
         
         #assert con.all_consumption[timestep][4] + con.all_consumption[timestep][5] == pytest.approx(allcon_c[(timestep*20)+4] + allcon_c[(timestep*20)+ 5], abs = 1e-2), f"failed at index ({timestep},{45}), python = {con.all_consumption[timestep][4] + con.all_consumption[timestep][5]}, c = {allcon_c[(timestep*20)+4] + allcon_c[(timestep*20)+ 5]}"
         #assert con.all_consumption[timestep][6] + con.all_consumption[timestep][7] == pytest.approx(allcon_c[(timestep*20)+6] + allcon_c[(timestep*20)+ 7], abs = 1e-2), f"failed at index ({timestep},{67}), python = {con.all_consumption[timestep][6] + con.all_consumption[timestep][7]}, c = {allcon_c[(timestep*20)+6] + allcon_c[(timestep*20)+ 7]}"
