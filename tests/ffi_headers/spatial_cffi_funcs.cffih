@@ -1,492 +1,491 @@
 
 
-void  Duf_Default (d_CI *a_CI, d_DUF *a_DUF);
-int  DUF_Mngr (d_CI *a_CI, d_DUF *a_DUF );
-int  DUF_InteriorWest  (d_CI *a_CI, d_DUF *a_DUF);
-int  DUF_PacificWest  (d_CI *a_CI, d_DUF *a_DUF);
-int  DUF_NorthEast (d_CI *a_CI, d_DUF *a_DUF);
-int  DUF_SouthEast (d_CI *a_CI, d_DUF *a_DUF);
+void Duf_Default(d_CI *a_CI, d_DUF *a_DUF);
+int DUF_Mngr(d_CI *a_CI, d_DUF *a_DUF);
+int DUF_InteriorWest(d_CI *a_CI, d_DUF *a_DUF);
+int DUF_PacificWest(d_CI *a_CI, d_DUF *a_DUF);
+int DUF_NorthEast(d_CI *a_CI, d_DUF *a_DUF);
+int DUF_SouthEast(d_CI *a_CI, d_DUF *a_DUF);
 
-void  DUF_Init (d_DUF *a_DUF);
-int  BUE_Duff (d_CI *a_CI, float *af_Con, float *af_Red, float *af_MSE, char cr_ErrMes[]);
+void DUF_Init(d_DUF *a_DUF);
+int BUE_Duff(d_CI *a_CI, float *af_Con, float *af_Red, float *af_MSE, char cr_ErrMes[]);
 
-int  isPonderosa(void);
+int isPonderosa(void);
 
-int DUF_Calc (d_CI *a_CI, d_DUF *a_DUF, float *af_Con, float *af_Post, float *af_Percent);
-
+int DUF_Calc(d_CI *a_CI, d_DUF *a_DUF, float *af_Con, float *af_Post, float *af_Percent);
 
 int DUF_GetDepRed(d_CI *a_CI, d_DUF *a_DUF, float *af_Post, float *af_Percent);
 
+void Equ_1_Per(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_2_Per(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_3_Per(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_4_Per(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_16_Per(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_17_Per(d_DUF *a_DUF);
 
-void Equ_1_Per   (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_2_Per    (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_3_Per    (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_4_Per    (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_16_Per   (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_17_Per   (d_DUF *a_DUF);
+void Equ_5_Red(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_6_Red(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_7_Red(d_CI *a_CI, d_DUF *a_DUF);
 
+void Equ_3_Red(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_5_RedPer(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_15_RedPer(d_CI *a_CI, d_DUF *a_DUF, const char cr_Pine[]);
+float Equ_20_PerRed_Pocosin(d_CI *a_CI, d_DUF *a_DUF);
 
-void Equ_5_Red    (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_6_Red    (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_7_Red    (d_CI *a_CI, d_DUF *a_DUF);
+void Equ_9_MSE(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_10_MSE(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_11_MSE(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_12_MSE(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_13_MSE(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_14_MSE(d_DUF *a_DUF);
+void Equ_18_MSE(d_DUF *a_DUF);
+void Equ_202_MSE(d_DUF *a_DUF);
 
+void Equ_CP_Per(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_CP_Red(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_CP_MSE(d_DUF *a_DUF);
 
-void  Equ_3_Red (d_CI *a_CI, d_DUF *a_DUF);
-void  Equ_5_RedPer (d_CI *a_CI, d_DUF *a_DUF);
-void  Equ_15_RedPer(d_CI *a_CI, d_DUF *a_DUF, const char cr_Pine[]);
-float Equ_20_PerRed_Pocosin (d_CI *a_CI, d_DUF *a_DUF);
+void Equ_19_Per(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_19_Red(d_CI *a_CI, d_DUF *a_DUF);
+void Equ_19_MSE(d_DUF *a_DUF);
 
+int ES_Calc(d_ES *a_ES, double d_WooLit, double d_Duff, double d_HSFB, double d_pcSmo, double d_time);
 
-
-void Equ_9_MSE    (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_10_MSE   (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_11_MSE   (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_12_MSE   (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_13_MSE   (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_14_MSE   (d_DUF *a_DUF);
-void Equ_18_MSE   (d_DUF *a_DUF);
-void Equ_202_MSE  (d_DUF *a_DUF);
-
-
-
-void  Equ_CP_Per (d_CI *a_CI, d_DUF *a_DUF);
-void  Equ_CP_Red (d_CI *a_CI, d_DUF *a_DUF);
-void  Equ_CP_MSE  (d_DUF *a_DUF);
-
-
-void Equ_19_Per (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_19_Red (d_CI *a_CI, d_DUF *a_DUF);
-void Equ_19_MSE  (d_DUF *a_DUF);
-
-int  ES_Calc (d_ES *a_ES, double d_WooLit,  double d_Duff, double d_HSFB, double d_pcSmo, double d_time);
-
-void  ES_Init (d_ES *a_ES);
-float ES_FlaDur (void);
-float ES_SmoDur (void);
+void ES_Init(d_ES *a_ES);
+float ES_FlaDur(void);
+float ES_SmoDur(void);
 float ES_PM25F(void);
 float ES_PM10F(void);
-float ES_CH4F (void);
-float ES_COF  (void);
-float ES_CO2F (void);
-float ES_NOXF (void);
-float ES_SO2F (void);
+float ES_CH4F(void);
+float ES_COF(void);
+float ES_CO2F(void);
+float ES_NOXF(void);
+float ES_SO2F(void);
 
 float ES_PM25S(void);
 float ES_PM10S(void);
-float ES_CH4S (void);
-float ES_COS  (void);
-float ES_CO2S (void);
-float ES_NOXS (void);
-float ES_SO2S (void);
+float ES_CH4S(void);
+float ES_COS(void);
+float ES_CO2S(void);
+float ES_NOXS(void);
+float ES_SO2S(void);
 
 float ES_PM25S_Duff(void);
 float ES_PM10S_Duff(void);
-float ES_CH4S_Duff (void);
-float ES_COS_Duff  (void);
-float ES_CO2S_Duff (void);
-float ES_NOXS_Duff (void);
-float ES_SO2S_Duff (void);
+float ES_CH4S_Duff(void);
+float ES_COS_Duff(void);
+float ES_CO2S_Duff(void);
+float ES_NOXS_Duff(void);
+float ES_SO2S_Duff(void);
 
-void ES_GetEmi (const char cr[], double *flame, double *smolder); 
+void ES_GetEmi(const char cr[], double *flame, double *smolder);
 
-float ES_FlaCon (void);
-float ES_SmoCon (void);
+float ES_FlaCon(void);
+float ES_SmoCon(void);
 
-void   Save_SGV (d_ES *a_ES, double d_time, double d_FirInt);
-double Get_Cons (double d_old, double d_new);
-double Duff_CPTS (double *ad_Duf_Tot, double d_Duf_Sec, double d_NumSec);
-int    Bur_ChkArgs (char cr_Line[]);
-void   Bur_Error   (char cr_Err[], char cr1[], char cr_Line[]);
-int    EFM_Write  (d_ES  *a_ES, double d_Time, double d_FirInt);
-int    EFM_Open   (char cr_FN[]);
-void   EFM_Close  (void);
-void   Bur_RemoveTmp (void);
-void   Bur_SumDivErr (void);
-void  bstrupr (char cr[]);
+void Save_SGV(d_ES *a_ES, double d_time, double d_FirInt);
+double Get_Cons(double d_old, double d_new);
+double Duff_CPTS(double *ad_Duf_Tot, double d_Duf_Sec, double d_NumSec);
+int Bur_ChkArgs(char cr_Line[]);
+void Bur_Error(char cr_Err[], char cr1[], char cr_Line[]);
+int EFM_Write(d_ES *a_ES, double d_Time, double d_FirInt);
+int EFM_Open(char cr_FN[]);
+void EFM_Close(void);
+void Bur_RemoveTmp(void);
+void Bur_SumDivErr(void);
+void bstrupr(char cr[]);
 
-void BRN_SetEmis (float f_CriInt,
-   float f_fCO, float f_fCO2, float f_fCH4, float f_fPM25, float f_fPM10, float f_fNOX, float f_fSO2,
-   float f_sCO, float f_sCO2, float f_sCH4, float f_sPM25, float f_sPM10, float f_sNOX, float f_sSO2,
-   float f_dCO, float f_dCO2, float f_dCH4, float f_dPM25, float f_dPM10, float f_dNOX, float f_dSO2);
- 
+void BRN_SetEmis(float f_CriInt,
+                 float f_fCO, float f_fCO2, float f_fCH4, float f_fPM25, float f_fPM10, float f_fNOX, float f_fSO2,
+                 float f_sCO, float f_sCO2, float f_sCH4, float f_sPM25, float f_sPM10, float f_sNOX, float f_sSO2,
+                 float f_dCO, float f_dCO2, float f_dCH4, float f_dPM25, float f_dPM10, float f_dNOX, float f_dSO2);
 
-int     ES_Calc_NEW (d_ES *a_ES, double d_WooLit,  double d_Duff, double d_HSFB, double d_time, float f_FirInt);
-double  ES_SetComponents (int iS_Init, float *af_TPA, double d_Time, d_ES *a_ES);
-int     ES_SetComp (int i, double d_Rem, double d_Con, d_ES *a_ES );
-int     ES_FlaSmo (d_ES *a, float *af_Smo, float *af_Fla, float *af_1kSmo, float *af_1kFla);
+int ES_Calc_NEW(d_ES *a_ES, double d_WooLit, double d_Duff, double d_HSFB, double d_time, float f_FirInt);
+double ES_SetComponents(int iS_Init, float *af_TPA, double d_Time, d_ES *a_ES);
+int ES_SetComp(int i, double d_Rem, double d_Con, d_ES *a_ES);
+int ES_FlaSmo(d_ES *a, float *af_Smo, float *af_Fla, float *af_1kSmo, float *af_1kFla);
 
+int BCM_Mngr(d_CI *a_CI, d_CO *a_CO, char cr_ErrMes[]);
+int BCM_Get(const char cr_BOV_Cat[], float f_Load, float *af_Con);
+float BCM_Get3(const char cr_BOV_Cat[], int i_3InId, float f_Load);
+float BCM_DW10M_Adj(const char cr_DWHr[], float f_Moist);
+float BCM_DW1k_MoiRot(float f_Moist);
 
-int    BCM_Mngr (d_CI *a_CI,  d_CO *a_CO, char cr_ErrMes[]);
-int   BCM_Get (const char cr_BOV_Cat[], float f_Load, float *af_Con);
-float BCM_Get3 (const char cr_BOV_Cat[], int i_3InId, float f_Load);
-float BCM_DW10M_Adj (const char cr_DWHr[], float f_Moist);
-float  BCM_DW1k_MoiRot (float f_Moist);
+int BCM_Check(d_CI *a_CI, char cr_ErrMes[]);
+int _Limit(float f_Load, char cr_ErrMes[], const char cr[]);
+int _Pc_DufCon(float f_Pc, char cr_ErrMes[]);
+int _ChkDuff(d_CI *a_CI, char cr_ErrMes[]);
 
-int  BCM_Check (d_CI *a_CI, char cr_ErrMes[]);
-int _Limit (float f_Load, char cr_ErrMes[], const char cr[]);
-int _Pc_DufCon (float f_Pc, char cr_ErrMes[]);
-int _ChkDuff (d_CI *a_CI, char cr_ErrMes[]);
+void BCM_SetInputs(d_CI *a_CI, d_CO *a_CO);
 
-void  BCM_SetInputs (d_CI *a_CI, d_CO *a_CO);
+double FIC_Percent();
+void FIC_Init();
+double FIC_SmoPercent(double d_SURat);
+double FIC_1kSmoPercent();
+bool _isEqual(double a, double b);
+void FIC_Put(double d_SURat, double d_dendry, double term, double test, double amount, char cr_FS[]);
 
-double FIC_Percent ();
-void FIC_Init ();
-double FIC_SmoPercent (double d_SURat);
-double FIC_1kSmoPercent ();
-bool _isEqual (double a, double b);
-void FIC_Put (double d_SURat, double d_dendry, double term, double test, double amount, char cr_FS[]);
+void Fue_CalcPP(float f_Pre, float f_Con, float *af_Pos, float *af_Per, char cr_ErrMes[]);
+float _PerCon(float f_Pre, float f_Con);
+void _SetNoIgn(d_CO *a_CO);
 
-void Fue_CalcPP (float f_Pre, float f_Con, float *af_Pos, float *af_Per, char cr_ErrMes[]);
-float _PerCon (float f_Pre, float f_Con);
-void  _SetNoIgn (d_CO *a_CO);
+int FITSF_SaveFI(float f_fi, char cr_FS[], float f_sigma);
+void FITSF(float test, float cmpark, float term, char FS[], float wnoduff, double sigma);
+void FITSF_SHPut(float f_SHLoad, float f_SHInt, float f_ShrPer, double f_DufCon, double f_DuffFi);
+void FITSF_Close();
+int FITSF_Open(char cr_ErrMes[]);
+float FITSF_GetFiCon(float f_sigma, float *af_Con);
+void FITSF_PutFiCon(float f_SURat, float *af_Totfi);
+void FITSF_GetPutColTot(float f_sigma);
+void FITSF_ColHead(const char cr[]);
 
-int   FITSF_SaveFI (float f_fi, char cr_FS[], float f_sigma); 
-void  FITSF (float test, float cmpark, float term, char FS[], float wnoduff, double sigma);
-void  FITSF_SHPut(float f_SHLoad, float f_SHInt, float f_ShrPer, double f_DufCon, double f_DuffFi);
-void  FITSF_Close (); 
-int   FITSF_Open(char cr_ErrMes[]); 
-float FITSF_GetFiCon(float f_sigma, float *af_Con );
-void  FITSF_PutFiCon (float f_SURat,  float *af_Totfi);
-void  FITSF_GetPutColTot (float f_sigma);
-void  FITSF_ColHead (const char cr[]);
+int HSF_Mngr(d_CI *a_CI, d_CO *a_CO, char cr_ErrMes[]);
+int HSF_Check(d_CI *a_CI, char cr_ErrMes[]);
 
-int HSF_Mngr  (d_CI *a_CI, d_CO *a_CO, char cr_ErrMes[]);
-int HSF_Check (d_CI *a_CI, char cr_ErrMes[]);
+int Calc_CrownFoliage(d_CI *a_CI, float *af_Con, float *af_Post, float *af_Percent);
+int Calc_CrownBranch(d_CI *a_CI, float *af_Con, float *af_Post, float *af_Percent);
+int Calc_Herb(d_CI *a_CI, float *af_Con, float *af_Post, float *af_Percent);
+int Calc_Shrub(d_CI *a_CI, float *af_Con, float *af_Post, float *af_Percent);
+float Shrub_Equ(d_CI *a_CI, int i_Equ);
+float Equ_234_Per(d_CI *a_CI);
+float Equation_16(d_CI *a_CI);
+int _ChkLim(float f_Load, const char cr_Name[], char cr_ErrMes[]);
+int _Pc_CroBrn(float f_Pcn, char cr_ErrMes[]);
+int _DuffChk(d_CI *a_CI, char cr_ErrMes[]);
+int _ChkLitMoist(d_CI *a_CI, char cr_ErrMes[]);
+void _CalcCP_Lit(d_CI *a_CI, d_CO *a_CO, d_DUF *a_Duf);
 
+float HerbConsumed(d_CI *a_CI, int *ai_Eq);
 
+float PFW_Shrub_Eq236(float LS, d_CI *a_CI);
+float PFW_Herb_Eq223(float Lh, int *ai_EqNum);
 
-int   Calc_CrownFoliage (d_CI *a_CI, float *af_Con, float *af_Post, float *af_Percent);
-int   Calc_CrownBranch (d_CI *a_CI, float *af_Con, float *af_Post, float *af_Percent);
-int   Calc_Herb (d_CI *a_CI, float *af_Con, float *af_Post, float *af_Percent);
-int   Calc_Shrub (d_CI *a_CI, float *af_Con, float *af_Post, float *af_Percent);
-float Shrub_Equ (d_CI *a_CI, int i_Equ);
-float Equ_234_Per (d_CI  *a_CI);
-float Equation_16 (d_CI  *a_CI);
-int _ChkLim (float f_Load, const char cr_Name[], char cr_ErrMes[]);
-int _Pc_CroBrn (float f_Pcn, char cr_ErrMes[]);
-int  _DuffChk (d_CI *a_CI, char cr_ErrMes[]);
-int _ChkLitMoist (d_CI *a_CI, char cr_ErrMes[]);
-void  _CalcCP_Lit (d_CI *a_CI, d_CO *a_CO, d_DUF *a_Duf);
+float Ton_To_Mega(float T);
+float Mega_To_Ton(float M);
 
-float HerbConsumed (d_CI *a_CI, int *ai_Eq);
+float Herb_Eq222(float f_Lit, float f_Herb, int *ai_Equ);
+float Herb_Eq221(float f_Herb, int *ai_Equ);
+float Herb_Eq22(float f_Herb, int *ai_Equ);
 
-float PFW_Shrub_Eq236 (float LS, d_CI *a_CI);
-float PFW_Herb_Eq223 (float Lh, int *ai_EqNum);
+float LitterSouthEast(float f_Litter, int *ai_Equ);
 
-float Ton_To_Mega (float T);
-float Mega_To_Ton (float M);
+float PFW_Litter_Eq997(float load, float moist, int *ai_EqNum);
 
-float  Herb_Eq222 (float f_Lit, float f_Herb, int *ai_Equ);
-float  Herb_Eq221 (float f_Herb, int *ai_Equ);
-float  Herb_Eq22 (float f_Herb, int *ai_Equ);
+int BUE_Herb(d_CI *a_CI, float *af_Con, int *ai_Equ, char cr_ErrMes[]);
 
-float LitterSouthEast (float f_Litter, int *ai_Equ);
+void CI_Init(d_CI *a_CI);
 
+int CI_isSpring(d_CI *a_CI);
+int CI_isFall(d_CI *a_CI);
+int CI_isWinter(d_CI *a_CI);
+int CI_isSummer(d_CI *a_CI);
+int CI_isSeason(d_CI *a_CI);
 
-float PFW_Litter_Eq997 (float load, float moist, int *ai_EqNum);
-
-int    BUE_Herb (d_CI *a_CI, float *af_Con, int *ai_Equ, char cr_ErrMes[]);
-
-void  CI_Init (d_CI *a_CI);
-
-
-int CI_isSpring (d_CI *a_CI);
-int CI_isFall   (d_CI *a_CI);
-int CI_isWinter (d_CI *a_CI);
-int CI_isSummer (d_CI *a_CI);
-int CI_isSeason (d_CI *a_CI);
-
-int CI_isShrubGroup (d_CI *a_CI);
-int CI_isShrubGroupChaparral (d_CI *a_CI);
-int CI_isGrassGroup (d_CI *a_CI);
-int CI_isSageBrush (d_CI *a_CI);
-int CI_isPocosin (d_CI *a_CI);
-int CI_isPonderosa (d_CI *a_CI);
-int CI_isWhiPinHem (d_CI *a_CI);
-int CI_isRedJacPin (d_CI *a_CI);
-int CI_isBalBRWSpr (d_CI *a_CI);
+int CI_isShrubGroup(d_CI *a_CI);
+int CI_isShrubGroupChaparral(d_CI *a_CI);
+int CI_isGrassGroup(d_CI *a_CI);
+int CI_isSageBrush(d_CI *a_CI);
+int CI_isPocosin(d_CI *a_CI);
+int CI_isPonderosa(d_CI *a_CI);
+int CI_isWhiPinHem(d_CI *a_CI);
+int CI_isRedJacPin(d_CI *a_CI);
+int CI_isBalBRWSpr(d_CI *a_CI);
 int CI_isCoastPlain(d_CI *a_CI);
 
-int CI_isPinFlaWoo (d_CI *a_CI);
+int CI_isPinFlaWoo(d_CI *a_CI);
 
-int CI_isCoverGroup (d_CI *a_CI);
+int CI_isCoverGroup(d_CI *a_CI);
 
-int CI_isSouthEast   (d_CI *a_CI);
+int CI_isSouthEast(d_CI *a_CI);
 int CI_isInteriorWest(d_CI *a_CI);
-int CI_isPacificWest (d_CI *a_CI);
-int CI_isNorthEast   (d_CI *a_CI);
-
+int CI_isPacificWest(d_CI *a_CI);
+int CI_isNorthEast(d_CI *a_CI);
 
 int CI_isNatural(d_CI *a_CI);
-int CI_isPiles  (d_CI *a_CI);
-int CI_isSlash  (d_CI *a_CI);
+int CI_isPiles(d_CI *a_CI);
+int CI_isSlash(d_CI *a_CI);
 
-int CI_isDufEntire  (d_CI *a_CI);
-int CI_isDufLower   (d_CI *a_CI);
-int CI_isDufNFDR    (d_CI *a_CI);
-int CI_isDufAdjNFDR (d_CI *a_CI);
-int CI_isDufMethod  (d_CI *a_CI);
+int CI_isDufEntire(d_CI *a_CI);
+int CI_isDufLower(d_CI *a_CI);
+int CI_isDufNFDR(d_CI *a_CI);
+int CI_isDufAdjNFDR(d_CI *a_CI);
+int CI_isDufMethod(d_CI *a_CI);
 
-int   BRN_Run_UIF (char cr_InFN[], char cr_Err[], float f_DufConPerCent,
-                    char cr_LoadFN[], char cr_HeatFN[], float f_BrnCon);
-int   BRN_Run ();
+int BRN_Run_UIF(char cr_InFN[], char cr_Err[], float f_DufConPerCent,
+                char cr_LoadFN[], char cr_HeatFN[], float f_BrnCon);
+int BRN_Run();
 
-void  BRN_Init(void);
-int   BRN_ReadInFil (char cr_FN[], char cr_Err[]);
-int   BRN_CheckData (char cr_ErrMes[]);
-void  BRN_SetFireDat (long NumIter, double Fi, double Ti, double U, double D, double Tamb,
-                  double R0, double Dr, double Dt, double Wdf, double Dfm);
-int   BRN_ChkSwi  (char cr[]);
-float BRN_Intensity (float f_Con, float f_Seconds );
-int   BRN_SetFuel (int *aiX, const char cr_SR[], float f_Load, float f_Moist, float f_Sigma);
+void BRN_Init(void);
+int BRN_ReadInFil(char cr_FN[], char cr_Err[]);
+int BRN_CheckData(char cr_ErrMes[]);
+void BRN_SetFireDat(long NumIter, double Fi, double Ti, double U, double D, double Tamb,
+                    double R0, double Dr, double Dt, double Wdf, double Dfm);
+int BRN_ChkSwi(char cr[]);
+float BRN_Intensity(float f_Con, float f_Seconds);
+int BRN_SetFuel(int *aiX, const char cr_SR[], float f_Load, float f_Moist, float f_Sigma);
 
-int     BurnupNone (char cr_HeatFN[], float f_Con );
-void    Heat_Heading (FILE  *fh);
-void    Heat_HeadingFS (FILE  *fh);
-void    Arrays (void);
-long    loc (long k, long l);
-double  func (double h, double theta);
-double  ff (double x, double tpfi, double tpig);
-int     Start(double tis, long now, long *ncalls, double *ad_Con);
-void    OverLaps(void);
-double  FireIntensity(double *ad_pcSmoCon);
-double  DryTime(double enu, double theta);
-int     Stash(char *HistFile,  double tis, long now);
-void    Sorter(void);
-double  TIgnite(double tpdr, double tpig, double tpfi, double cond, double chtd, double fmof, double dend, double hbar);
-double  TempF(double q, double r);
-void    HeatExchange (double dia, double tf, double ts, double *hfm, double *hbar, double cond, double *en);
+int BurnupNone(char cr_HeatFN[], float f_Con);
+void Heat_Heading(FILE *fh);
+void Heat_HeadingFS(FILE *fh);
+void Arrays(void);
+long loc(long k, long l);
+double func(double h, double theta);
+double ff(double x, double tpfi, double tpig);
+int Start(double tis, long now, long *ncalls, double *ad_Con);
+void OverLaps(void);
+double FireIntensity(double *ad_pcSmoCon);
+double DryTime(double enu, double theta);
+int Stash(char *HistFile, double tis, long now);
+void Sorter(void);
+double TIgnite(double tpdr, double tpig, double tpfi, double cond, double chtd, double fmof, double dend, double hbar);
+double TempF(double q, double r);
+void HeatExchange(double dia, double tf, double ts, double *hfm, double *hbar, double cond, double *en);
 
+int CI_isDuffWet(d_CI *a_CI);
 
-int CI_isDuffWet (d_CI *a_CI);
+void CI_Display(d_CI *a_CI);
+float CI_MaxLoad(d_CI *a_CI);
+int CI_OnlyDuff(d_CI *a_CI);
 
-void CI_Display (d_CI *a_CI);
-float CI_MaxLoad (d_CI *a_CI);
-int  CI_OnlyDuff (d_CI *a_CI);
+float GramSqMt_To_Pounds(float f_Gram);
 
-float  GramSqMt_To_Pounds  (float f_Gram); 
+void HrMinSec(int i_Seconds, char cr_Out[]);
 
-void HrMinSec (int i_Seconds, char cr_Out[]);
+void Remove_FN(char cr[]);
+void Rem_Path(char cr_Arg[], char cr_New[]);
+float Basal_Area(float f_DBH, float f_Cnt);
+float Calc_Scorch(float f_flame);
+float Calc_Flame(float f_Scorch);
 
-void   Remove_FN   (char cr[]);
-void   Rem_Path    (char cr_Arg[], char  cr_New[] );
-float  Basal_Area  (float  f_DBH, float  f_Cnt );
-float  Calc_Scorch (float f_flame );
-float  Calc_Flame  (float f_Scorch);
+void Blk_End_Line(char cr_Line[], int i_Len);
+void ToInt(int *ai, char *cr_RB, int iA_Col, int iB_Col);
+void ToStr(char *cr_Out, char *cr_In, int iA_Col, int iB_Col);
+void ToFlo(float *af, char *cr_RB, int iA_Col, int iB_Col);
+int isBlankCR(char cr[]);
+int isBlank(char cr[]);
+int isBlank_Tab(char cr[]);
+void Rem_LT_Blanks(char cr[]);
+char Get_NumTyp(char cr_Data[]);
+void EndNull(char cr[]);
+void Trim_LT(char cr[]);
+void Left_Just(char cr[]);
+void StrRepChr(char cr[], char c_This, char c_That);
+void Remove_Path(char cr_Arg[], char cr_New[]);
+void App_Ext(char cr_FN[], char cr_Ext[]);
+int isFile(char cr_PathFN[]);
+float InchMeter(float f_Inch);
+float TPA_To_KiSq(float f_TPA);
+float KgSq_To_TPA(float f_KgSq);
+float KgSq_To_Pnd(float f_KgSq);
 
-void  Blk_End_Line ( char cr_Line[], int i_Len);
-void  ToInt        ( int *ai, char *cr_RB, int iA_Col, int iB_Col );
-void  ToStr        ( char *cr_Out, char *cr_In, int iA_Col, int iB_Col );
-void  ToFlo        ( float *af, char *cr_RB, int iA_Col, int iB_Col );
-int   isBlankCR    (char  cr[] );
-int   isBlank      (char  cr[] );
-int   isBlank_Tab  (char  cr[] );
-void  Rem_LT_Blanks(char cr[]);
-char  Get_NumTyp   (char cr_Data[]);
-void  EndNull      (char cr[]);
-void  Trim_LT      (char cr[]);
-void  Left_Just    (char  cr[] );
-void  StrRepChr    (char cr[], char c_This,  char c_That );
-void  Remove_Path  (char cr_Arg[], char  cr_New[] );
-void  App_Ext      (char cr_FN[], char  cr_Ext[] );
-int   isFile        (char cr_PathFN[]);
-float InchMeter    (float f_Inch);
-float TPA_To_KiSq  (float f_TPA);
-float KgSq_To_TPA  (float f_KgSq);
-float KgSq_To_Pnd  (float f_KgSq);
+float PndAcre_To_GramSqMt(float f_Pnd);
+char *_stristr(char A[], const char B[]);
 
-float PndAcre_To_GramSqMt (float f_Pnd);
-char * _stristr (char A[], const char B[]);
+void SetLen7(char cr[]);
 
-void  SetLen7 (char cr[]);
+int _GetLine(char cr_Bur[], char cr_Line[], int i_Row);
+float Sqr(float f);
+float InchToCent(float f_Inch);
+float CentToInch(float f_Cent);
 
-int   _GetLine (char cr_Bur[], char cr_Line[], int i_Row);
-float  Sqr (float f);
-float InchToCent (float f_Inch);
-float CentToInch (float f_Cent); 
-
-float TPA_To_MTPH (float TPA);
-float MTPH_To_TPA (float Mg);
-float InchToMilMeter  (float f_Inch);
-float MilMeterToInch  (float f);
+float TPA_To_MTPH(float TPA);
+float MTPH_To_TPA(float Mg);
+float InchToMilMeter(float f_Inch);
+float MilMeterToInch(float f);
 
 int xstrcmpi(const char a[], const char b[]);
 int xstrcmpiC(char a[], const char b[]);
-void  xstrupr (char cr[]);
+void xstrupr(char cr[]);
 
+int do_BRN_RUN();
 
+void do_BRN_SetFireDat(long NumIter, double Fi, double Ti, double U, double D, double Tamb, double R0, double Dr, double Dt, double Wdf, double Dfm);
+void do_Arrays(void);
+long do_loc(long k, long l);
+double do_func(double h, double theta);
+double do_ff(double x, double tpfi, double tpig);
+int do_Start(double tis, long now, long *ncalls, double *ad_Con);
+double do_FireIntensity(double *ad_pcSmoCon);
+double do_DryTime(double enu, double theta);
+double do_TIgnite(double tpdr, double tpig, double tpfi, double cond, double chtd, double fmof, double dend, double hbar);
+double do_TempF(double q, double r);
+void do_HeatExchange(double dia, double tf, double ts, double *hfm, double *hbar, double cond, double *en);
+void do_Step(double dt, double tin, double fid, long *ncalls, double *ad_Con);
+int do_Summary(double d_Time, char *OutFile, char cr_ErrMes[]);
+long do_Nint(double input);
+float do_BRN_Intensity(float f_Con, float f_Seconds);
 
+d_ES *get_ES_struct();
 
-
-int     do_BRN_RUN();
-
-void    do_BRN_SetFireDat(long NumIter, double Fi, double Ti, double U, double D, double Tamb, double R0, double Dr, double Dt, double Wdf, double Dfm);
-void    do_Arrays (void);
-long    do_loc (long k, long l);
-double  do_func (double h, double theta);
-double  do_ff (double x, double tpfi, double tpig);
-int     do_Start(double tis, long now, long *ncalls, double *ad_Con);
-double  do_FireIntensity(double *ad_pcSmoCon);
-double  do_DryTime(double enu, double theta);
-double  do_TIgnite(double tpdr, double tpig, double tpfi, double cond, double chtd, double fmof, double dend, double hbar);
-double  do_TempF(double q, double r);
-void    do_HeatExchange (double dia, double tf, double ts, double *hfm, double *hbar, double cond, double *en);
-void    do_Step (double dt, double tin, double fid, long *ncalls, double *ad_Con);
-int     do_Summary (double d_Time, char *OutFile,char cr_ErrMes[]);
-long    do_Nint(double input);
-float   do_BRN_Intensity (float f_Con, float f_Seconds );
-
-d_ES * get_ES_struct(); 
-   
 /*.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.-.*/
-int  do_ES_Calc (d_ES* get_ES_struct(), double d_WooLit,  double d_Duff, double d_HSFB, double d_pcSmo, double d_time);
-void  do_ES_Init (d_ES* get_ES_struct());
-float do_ES_FlaDur (void);
-float do_ES_SmoDur (void);
+int do_ES_Calc(d_ES *a_ES, double d_WooLit, double d_Duff, double d_HSFB, double d_pcSmo, double d_time);
+void do_ES_Init(d_ES *a_ES);
+float do_ES_FlaDur(void);
+float do_ES_SmoDur(void);
 float do_ES_PM25F(void);
 float do_ES_PM10F(void);
-float do_ES_CH4F (void);
-float do_ES_COF  (void);
-float do_ES_CO2F (void);
-float do_ES_NOXF (void);
-float do_ES_SO2F (void);
+float do_ES_CH4F(void);
+float do_ES_COF(void);
+float do_ES_CO2F(void);
+float do_ES_NOXF(void);
+float do_ES_SO2F(void);
 float do_ES_PM25S(void);
 float do_ES_PM10S(void);
-float do_ES_CH4S (void);
-float do_ES_COS  (void);
-float do_ES_CO2S (void);
-float do_ES_NOXS (void);
-float do_ES_SO2S (void);
+float do_ES_CH4S(void);
+float do_ES_COS(void);
+float do_ES_CO2S(void);
+float do_ES_NOXS(void);
+float do_ES_SO2S(void);
 
 float do_ES_PM25S_Duff(void);
 float do_ES_PM10S_Duff(void);
-float do_ES_CH4S_Duff (void);
-float do_ES_COS_Duff  (void);
-float do_ES_CO2S_Duff (void);
-float do_ES_NOXS_Duff (void);
-float do_ES_SO2S_Duff (void);
+float do_ES_CH4S_Duff(void);
+float do_ES_COS_Duff(void);
+float do_ES_CO2S_Duff(void);
+float do_ES_NOXS_Duff(void);
+float do_ES_SO2S_Duff(void);
 
-void do_ES_GetEmi (const char cr[], double *flame, double *smolder); 
-float do_ES_FlaCon (void);
-float do_ES_SmoCon (void);
-void   do_Save_SGV (d_ES* get_ES_struct(), double d_time, double d_FirInt);
-double do_Get_Cons (double d_old, double d_new);
-double do_Duff_CPTS (double *ad_Duf_Tot, double d_Duf_Sec, double d_NumSec);
-int    do_Bur_ChkArgs (char cr_Line[]);
-void   do_Bur_Error   (char cr_Err[], char cr1[], char cr_Line[]);
-int    do_EFM_Write  (d_ES* get_ES_struct(), double d_Time, double d_FirInt);
-int    do_EFM_Open   (char cr_FN[]);
-void   do_EFM_Close  (void);
+void do_ES_GetEmi(const char cr[], double *flame, double *smolder);
+float do_ES_FlaCon(void);
+float do_ES_SmoCon(void);
+void do_Save_SGV(d_ES *a_ES, double d_time, double d_FirInt);
+double do_Get_Cons(double d_old, double d_new);
+double do_Duff_CPTS(double *ad_Duf_Tot, double d_Duf_Sec, double d_NumSec);
+int do_Bur_ChkArgs(char cr_Line[]);
+void do_Bur_Error(char cr_Err[], char cr1[], char cr_Line[]);
+int do_EFM_Write(d_ES *a_ES, double d_Time, double d_FirInt);
+int do_EFM_Open(char cr_FN[]);
+void do_EFM_Close(void);
 
-void do_BRN_SetEmis (float f_CriInt,
-   float f_fCO, float f_fCO2, float f_fCH4, float f_fPM25, float f_fPM10, float f_fNOX, float f_fSO2,
-   float f_sCO, float f_sCO2, float f_sCH4, float f_sPM25, float f_sPM10, float f_sNOX, float f_sSO2,
-   float f_dCO, float f_dCO2, float f_dCH4, float f_dPM25, float f_dPM10, float f_dNOX, float f_dSO2);
+void do_BRN_SetEmis(float f_CriInt,
+                    float f_fCO, float f_fCO2, float f_fCH4, float f_fPM25, float f_fPM10, float f_fNOX, float f_fSO2,
+                    float f_sCO, float f_sCO2, float f_sCH4, float f_sPM25, float f_sPM10, float f_sNOX, float f_sSO2,
+                    float f_dCO, float f_dCO2, float f_dCH4, float f_dPM25, float f_dPM10, float f_dNOX, float f_dSO2);
 
+int do_ES_Calc_NEW(d_ES *a_ES, double d_WooLit, double d_Duff, double d_HSFB, double d_time, float f_FirInt);
+double do_ES_SetComponents(int iS_Init, float *af_TPA, double d_Time, d_ES *a_ES);
+int do_ES_SetComp(int i, double d_Rem, double d_Con, d_ES *a_ES);
+int do_ES_FlaSmo(d_ES *a, float *af_Smo, float *af_Fla, float *af_1kSmo, float *af_1kFla);
 
-
-int     do_ES_Calc_NEW (d_ES* get_ES_struct(), double d_WooLit,  double d_Duff, double d_HSFB, double d_time, float f_FirInt);
-double  do_ES_SetComponents (int iS_Init, float *af_TPA, double d_Time, d_ES* get_ES_struct());
-int     do_ES_SetComp (int i, double d_Rem, double d_Con, d_ES* get_ES_struct() );
-int     do_ES_FlaSmo (d_ES* get_ES_struct(), float *af_Smo, float *af_Fla, float *af_1kSmo, float *af_1kFla);
-
-double* get_alone();
-double* get_area ();   
-double* get_fint ();  
-double* get_tdry ();   
-double* get_tign ();  
-double* get_tout ();  
-double* get_WOO  ();     
-double* get_wodot();
-double* get_diam ();   
-double* get_ddot ();   
-double* get_qcum ();   
-double* get_tcum ();  
-double* get_acum ();     
-//double* get_qdot ();
-double* get_wdry   ();
-double* get_ash    ();
-double* get_htval  ();
-double* get_fmois  ();
-double* get_dendry ();
-double* get_sigma  ();
-double* get_cheat  ();
-double* get_condry ();
-double* get_alfa   ();
-double* get_tpig   ();
-double* get_tchar  ();
-double* get_flit   ();
-double* get_fout   ();
-double* get_work   ();
-double* get_xmat   ();
-long  * get_key    ();
-double* get_dr_Done();
-double* get_dr_DD  ();
-float  get_gfN_FlaCon();
-float  get_gfN_SmoCon();
-float  get_gf_DufFirInt();
-float  get_gf_DufBurTim();
-//int   do_BRN_Run_UIF (char cr_InFN[], char cr_Err[], float f_DufConPerCent, char cr_LoadFN[], char cr_HeatFN[], float f_BrnCon);
-void  do_BRN_Init(void);
-//int   do_BRN_ReadInFil (char cr_FN[], char cr_Err[]);
-int   do_BRN_ChkSwi  (char cr[]);
-int   do_BRN_SetFuel (int *aiX, const char cr_SR[], float f_Load, float f_Moist, float f_Sigma);
-//int   do_BurnupNone (char cr_HeatFN[], float f_Con );
-void  do_OverLaps(void);
-//int   do_Stash(char *HistFile,  double tis, long now);
-void  do_Sorter(void);
-//void  do_CalculateEmissions(int i_Fst);
-int    do_BCM_Mngr (d_CI *a_CI,  d_CO *a_CO, char cr_ErrMes[]);
-int    do_BCM_Get (const char cr_BOV_Cat[], float f_Load, float *af_Con);
-float  do_BCM_Get3 (const char cr_BOV_Cat[], int i_3InId, float f_Load);
-float  do_BCM_DW10M_Adj (const char cr_DWHr[], float f_Moist);
-float  do_BCM_DW1k_MoiRot (float f_Moist);
-int    do_BCM_Check (d_CI *a_CI, char cr_ErrMes[]);;
-int    do__Limit (float f_Load, char cr_ErrMes[], const char cr[]);
-int    do__Pc_DufCon (float f_Pc, char cr_ErrMes[]);
-int    do__ChkDuff (d_CI *a_CI, char cr_ErrMes[]);
-void   do_BCM_SetInputs (d_CI *a_CI, d_CO *a_CO);
-double do_FIC_Percent ();
-void   do_FIC_Init ();
-double do_FIC_SmoPercent (double d_SURat);
-double do_FIC_1kSmoPercent ();
-void   do_FIC_Put (double d_SURat, double d_dendry, double term, double test, double amount, char cr_FS[]);
-void   do_Fue_CalcPP (float f_Pre, float f_Con, float *af_Pos, float *af_Per, char cr_ErrMes[]) ;
-float  do__PerCon (float f_Pre, float f_Con);
-void   do__SetNoIgn (d_CO *a_CO);
-double* get_dr_Lst();
-double* get_dr_Cur();
-double* get_dr_Dif ();
+double *get_alone();
+double *get_area();
+double *get_fint();
+double *get_tdry();
+double *get_tign();
+double *get_tout();
+double *get_WOO();
+double *get_wodot();
+double *get_diam();
+double *get_ddot();
+double *get_qcum();
+double *get_tcum();
+double *get_acum();
+// double* get_qdot ();
+double *get_wdry();
+double *get_ash();
+double *get_htval();
+double *get_fmois();
+double *get_dendry();
+double *get_sigma();
+double *get_cheat();
+double *get_condry();
+double *get_alfa();
+double *get_tpig();
+double *get_tchar();
+double *get_flit();
+double *get_fout();
+double *get_work();
+double *get_xmat();
+long *get_key();
+double *get_dr_Done();
+double *get_dr_DD();
+float get_gfN_FlaCon();
+float get_gfN_SmoCon();
+float get_gf_DufFirInt();
+float get_gf_DufBurTim();
+// int   do_BRN_Run_UIF (char cr_InFN[], char cr_Err[], float f_DufConPerCent, char cr_LoadFN[], char cr_HeatFN[], float f_BrnCon);
+void do_BRN_Init(void);
+// int   do_BRN_ReadInFil (char cr_FN[], char cr_Err[]);
+int do_BRN_ChkSwi(char cr[]);
+int do_BRN_SetFuel(int *aiX, const char cr_SR[], float f_Load, float f_Moist, float f_Sigma);
+// int   do_BurnupNone (char cr_HeatFN[], float f_Con );
+void do_OverLaps(void);
+// int   do_Stash(char *HistFile,  double tis, long now);
+void do_Sorter(void);
+// void  do_CalculateEmissions(int i_Fst);
+int do_BCM_Mngr(d_CI *a_CI, d_CO *a_CO, char cr_ErrMes[]);
+int do_BCM_Get(const char cr_BOV_Cat[], float f_Load, float *af_Con);
+float do_BCM_Get3(const char cr_BOV_Cat[], int i_3InId, float f_Load);
+float do_BCM_DW10M_Adj(const char cr_DWHr[], float f_Moist);
+float do_BCM_DW1k_MoiRot(float f_Moist);
+int do_BCM_Check(d_CI *a_CI, char cr_ErrMes[]);
+;
+int do__Limit(float f_Load, char cr_ErrMes[], const char cr[]);
+int do__Pc_DufCon(float f_Pc, char cr_ErrMes[]);
+int do__ChkDuff(d_CI *a_CI, char cr_ErrMes[]);
+void do_BCM_SetInputs(d_CI *a_CI, d_CO *a_CO);
+double do_FIC_Percent();
+void do_FIC_Init();
+double do_FIC_SmoPercent(double d_SURat);
+double do_FIC_1kSmoPercent();
+void do_FIC_Put(double d_SURat, double d_dendry, double term, double test, double amount, char cr_FS[]);
+void do_Fue_CalcPP(float f_Pre, float f_Con, float *af_Pos, float *af_Per, char cr_ErrMes[]);
+float do__PerCon(float f_Pre, float f_Con);
+void do__SetNoIgn(d_CO *a_CO);
+double *get_dr_Lst();
+double *get_dr_Cur();
+double *get_dr_Dif();
 double get_gf_TotConTPA();
-double* get_allcon();
-double* get_dr_FirInt();
-double* get_dr_MaxFirInt();
-double* get_dr_TotFueCon();
+double *get_allcon();
+double *get_dr_FirInt();
+double *get_dr_MaxFirInt();
+double *get_dr_TotFueCon();
 
-void set_fmois(double* fmois);
-void set_sigma(double* sigma);
-void set_dendry(double* dendry);
+void set_fmois(double *fmois);
+void set_sigma(double *sigma);
+void set_dendry(double *dendry);
 void set_number(int number);
-void set_wdry(double* wdry);
-void set_htval(double* htval);
-void set_ash(double* ash);
-void set_wodot(double* wodot, unsigned int length);
-void set_area(double* area);
-void set_tpig(double* tpig);
-void set_condry(double* condry); 
-void set_cheat(double* cheat);
-void set_tchar(double* tchar);
-int HSBI_Next (float f_LWfi, double *af_Con, double *af_FI);
-int  HSBI_FirstMinute (float f_HS, float f_LWfi, double *af_Con, double *af_FI);
-float xBRN_Intensity (float f_Con, float f_Seconds);
-float   _FireInt_DuffType  (double Rm, char cr_DuffType[]);
-void   DuffBurn (double wdf, double dfm, double *dfi, double *tdf,
-                  float f_DufConPerCent, double *ad_Duf_CPTS, char cr_DuffType[]);
-int     do_HSBI_Next (float f_LWfi, double *af_Con, double *af_FI);
-int     do_HSBI_FirstMinute (float f_HS, float f_LWfi, double *af_Con, double *af_FI);
-float   do_xBRN_Intensity (float f_Con, float f_Seconds);
+void set_wdry(double *wdry);
+void set_htval(double *htval);
+void set_ash(double *ash);
+void set_wodot(double *wodot, unsigned int length);
+void set_area(double *area);
+void set_tpig(double *tpig);
+void set_condry(double *condry);
+void set_cheat(double *cheat);
+void set_tchar(double *tchar);
+int HSBI_Next(float f_LWfi, double *af_Con, double *af_FI);
+int HSBI_FirstMinute(float f_HS, float f_LWfi, double *af_Con, double *af_FI);
+float xBRN_Intensity(float f_Con, float f_Seconds);
+float _FireInt_DuffType(double Rm, char cr_DuffType[]);
+void DuffBurn(double wdf, double dfm, double *dfi, double *tdf,
+              float f_DufConPerCent, double *ad_Duf_CPTS, char cr_DuffType[]);
+int do_HSBI_Next(float f_LWfi, double *af_Con, double *af_FI);
+int do_HSBI_FirstMinute(float f_HS, float f_LWfi, double *af_Con, double *af_FI);
+float do_xBRN_Intensity(float f_Con, float f_Seconds);
+int do_CM_Mngr(d_CI *a_CI, d_CO *a_CO, char cr_ErrMes[]);
+int do_Calculate(char cr_ErrMes[]);
+int do_EmissionFactors(char cr_Fla[], char cr_Duff[], char cr_Woody[], char cr_Pth[], char cr_ErrMes[]);
 
-int  do_CM_Mngr (d_CI *a_CI,  d_CO *a_CO, char cr_ErrMes[]);
-int  do_Calculate (char cr_ErrMes[]);
-int  do_EmissionFactors (char cr_Fla[], char cr_Duff[], char cr_Woody[], char cr_Pth[], char cr_ErrMes[]);
+void do_InitNES();
+void do_InitNCT();
+void do_PutNCT(char cr_Name[], char cr_Code[]);
+int do_LoadNCT();
+int do_LoadNES();
 
+int do_LoadFile(char cr_Path[], char cr_ErrMes[]);
+
+int do_Get_Factor(char cr_GrpNum[], int ix, char cr_CovTyp[], float *af_Factor,
+                  char cr_Name[], char cr_Code[]);
+
+void do_DisplayNCT();
+void do_Display();
+int do_GetGrpCov(int ix, char cr_GrpNum[], char cr_CovTyp[], int *aiS_Def);
+int do_Get_MajFactor(char cr_GrpNum[],
+                     float *CO, float *CO2, float *CH4, float *PM25,
+                     float *PM10, float *NOX, float *SO2);
+float do_Get_CriFirInt();
+int do_Check_CriInt(d_CI *a_CI, char cr_ErrMes[]);
+int do_SetEF_ShortTerm_FlaSmo(const char cr_Grp[], d_CI *a_CI, char cr_ErrMes[]);
+int do_SetEF_DuffRSC(const char cr_Grp[], d_CI *a_CI, char cr_ErrMes[]);
+int do_SetEF_CoarseWoodRSC(const char cr_Grp[], d_CI *a_CI, char cr_ErrMes[]);

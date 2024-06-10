@@ -174,6 +174,8 @@ class FuelloadInput: #PointStatic
 
     def set_region(self, lat, lon): #TODO fix path
         fofem_regions_shp = 'src/py_fofem/data/region_data/FOFEM_regions-polygon.shp'
+    def set_region(self, lat, lon):
+        fofem_regions_shp = 'src/py_fofem/data/FOFEMregions/FOFEM_regions-polygon.shp'
         regions = gpd.read_file(fofem_regions_shp)
 
         def identify_region(lat,lon, regions):
@@ -312,6 +314,9 @@ class FuelComponent:
                                              
 
                                
+        self.htval =  0.0                                               # heat of combustion J/kg
+        self.condry = 0.133                                             # thermal conductivity W / m  K , ovendry 
+               
 sim_params = GlobalStatic()
 #data associated with a fuel pairing
 class ComponentInteraction:
@@ -374,9 +379,23 @@ class Consumption:
         self.d_cn_1kSmoPerCent = 0      # percent of 1000h that was smoldering this timestep, 0 to 100)
         self.d_cn_SmoConPC = 0          # percent of all woody and litter consumed by smoldering this timestep
         self.d_cn_1kHrFla = 0           # percent of 1k h fuels consumed by flaming this timestep
+        self.af_TPA = 0
+        self.d_FlaCon = 0               # flaming consumed this timestep
+        self.d_FlaDur = 0               # flaming duration
+        self.d_SmoCon = 0               # smoldering consumed this timestep
+        self.d_SmoDur = 0               # smoldering duration
         self.dN_FlaCon = 0              # flaming consumed total
         self.dN_SmoCon = 0              # smoldering consumed total
         self.gf_TotConTPA = 0
+        self.d_DuffCon = 0              # duff consumed this timestep  
+        self.d_HSFBCon = 0              # herb,shrub,foliage, branch consumed this time step
+        self.dN_DuffCon = 0             # duff consumed total
+        self.dN_HSFBCon = 0             # herb,shrub,foliage, branch consumed total
+        self.d_pcSmo = 0                # percent of Wood/Litter load that was consumed by smoldering
+        self.f_Fla1k = 0
+        self.f_FlaWL = 0
+        self.f_Smo1k = 0
+        self.f_SmoWL = 0
 
         
         self.SFI_conFM = 0 # for SFI, amount herb/shrub comsumed in first minute (HSBI_FirstMinute)
@@ -390,6 +409,11 @@ class Consumption:
         self.dr_Done = np.zeros(sim_params.MAXNO)
         self.dr_DD = np.zeros(sim_params.MAXNO)
         self.all_consumption = np.zeros((3001,sim_params.MAXNO))
+        self.dr_Lst = [0] * sim_params.MAXNO
+        self.dr_Cur = [0] * sim_params.MAXNO
+        self.dr_Dif = 0
+        self.dr_Done = 0
+        self.dr_DD = 0
 
 
 
@@ -428,38 +452,38 @@ class Emission:
     def __init__(self):
 
 
-        # amounts at each timestep
-        self.f_PM25 = 0
-        self.f_PM10 = 0
-        self.f_CH4 = 0
-        self.f_CO2 = 0
-        self.f_CO = 0
-        self.f_NOX = 0
-        self.f_SO2 = 0
+        # Emissions at each timestep combined flaming + smoldering
+        self.d_PM25 = 0
+        self.d_PM10 = 0
+        self.d_CH4 = 0
+        self.d_CO2 = 0
+        self.d_CO = 0
+        self.d_NOX = 0
+        self.d_SO2 = 0
 
-        self.f_PM25F = 0  # Flame Totals
-        self.f_CH4F = 0
-        self.f_COF = 0
-        self.f_CO2F = 0
-        self.f_PM10F = 0
-        self.f_NOXF = 0
-        self.f_SO2F = 0
+        self.d_PM25F = 0  # Flaming Emissions at each time step
+        self.d_CH4F = 0
+        self.d_COF = 0
+        self.d_CO2F = 0
+        self.d_PM10F = 0
+        self.d_NOXF = 0
+        self.d_SO2F = 0
 
-        self.f_PM25S = 0  # Smoldering Totals
-        self.f_CH4S = 0  # THIS INCLUDES DUFF
-        self.f_COS = 0
-        self.f_CO2S = 0
-        self.f_PM10S = 0
-        self.f_NOXS = 0
-        self.f_SO2S = 0
+        self.d_PM25S = 0  # Smoldering Emissions at each time step
+        self.d_CH4S = 0  # THIS INCLUDES DUFF
+        self.d_COS = 0
+        self.d_CO2S = 0
+        self.d_PM10S = 0
+        self.d_NOXS = 0
+        self.d_SO2S = 0
 
-        self.f_PM25S_Duff = 0  # Smoldering Duff - Only
-        self.f_CH4S_Duff = 0
-        self.f_COS_Duff = 0
-        self.f_CO2S_Duff = 0
-        self.f_PM10S_Duff = 0
-        self.f_NOXS_Duff = 0
-        self.f_SO2S_Duff = 0
+        self.d_PM25S_Duff = 0  # Smoldering Duff - Only
+        self.d_CH4S_Duff = 0
+        self.d_COS_Duff = 0
+        self.d_CO2S_Duff = 0
+        self.d_PM10S_Duff = 0
+        self.d_NOXS_Duff = 0
+        self.d_SO2S_Duff = 0
 
         # running totals
         self.dN_PM25F = 0  # Flame Totals
@@ -485,6 +509,8 @@ class Emission:
         self.dN_PM10S_Duff = 0
         self.dN_NOXS_Duff = 0
         self.dN_SO2S_Duff = 0
+
+        self.dN_Cnt = 0
 
 
 # data structure for consumption outputs
@@ -585,84 +611,81 @@ class EmiOutput:
 class EmissionFactor:
     # emission factors
     def __init__(self):
+        fuel_component = GlobalStatic()
         self.d_duff_ef = 0
         self.d_flame_ef = 0
         self.d_smolder1k_ef = 0
-        self.d_pm25f = 0
-        self.d_pm25s = 0
-        self.d_ch4f = 0
-        self.d_ch4s = 0
-        self.d_cof = 0
-        self.d_cos = 0
-        self.d_co2f = 0
-        self.d_co2s = 0
-        self.d_pm10f = 0
-        self.d_pm10s = 0
-        self.d_noxf = 0
+        self.d_pm25f = 67.4 - fuel_component.ComEffFla * 66.8
+        self.d_pm25s = 67.4 - fuel_component.ComEffSmo * 66.8  
+        self.d_ch4f = 42.7 - fuel_component.ComEffFla * 43.2  
+        self.d_ch4s = 42.7 - fuel_component.ComEffSmo * 43.2
+        self.d_cof = 961 - fuel_component.ComEffFla * 984.0
+        self.d_cos = 961 - fuel_component.ComEffSmo * 984.0
+        self.d_co2f = fuel_component.ComEffFla * 1833.0
+        self.d_co2s = fuel_component.ComEffSmo * 1833.0
+        self.d_pm10f = (67.4 - fuel_component.ComEffFla * 66.8 )  * 1.18
+        self.d_pm10s = (67.4 - fuel_component.ComEffSmo * 66.8 ) * 1.18
+        self.d_noxf = 3.2
         self.d_noxs = 0
-        self.d_so2f = 0
-        self.d_so2s = 0
-
-    def set_d_duff_ef(self, value):
-        self.d_duff_es = float(value)
-
-    def set_d_flame_ef(self, value):
-        self.d_flame_es = float(value)
-
-    def set_d_smolder1k_ef(self, value):
-        self.d_smolder1k_es = float(value)
-
-    def set_d_pm25f(self, value):
-        fuel_component = FuelComponent()
-        self.d_pm25f = 67.4 - fuel_component.e_ComEffFla * 66.8  # Emission Factors
-
-    def set_d_pm25s(self, value):
-        fuel_component = FuelComponent()
-        self.d_pm25s = 67.4 - fuel_component.e_ComEffSmo * 66.8  
-
-    def set_d_ch4f(self, value):
-        fuel_component = FuelComponent()
-        self.d_ch4f = 42.7 - fuel_component.e_ComEffFla * 43.2  
-
-    def set_d_ch4s(self, value):
-        fuel_component = FuelComponent()
-        self.d_ch4s = 42.7 - fuel_component.e_ComEffSmo * 43.2
-
-    def set_d_cof(self, value):
-        fuel_component = FuelComponent()
-        self.d_cof = 961 - fuel_component.e_ComEffFla * 984.0
-
-    def set_d_cos(self, value):
-        fuel_component = FuelComponent()
-        self.d_cos = 961 - fuel_component.e_ComEffSmo * 984.0
-
-    def set_d_co2f(self, value):
-        fuel_component = FuelComponent()
-        self.d_co2f = fuel_component.e_ComEffFla * 1833.0
-
-    def set_d_co2s(self, value):
-        fuel_component = FuelComponent()
-        self.d_co2s = fuel_component.e_ComEffSmo * 1833.0
-
-    def set_d_pm10f(self, value):
-        fuel_component = FuelComponent()
-        self.d_pm10f = (67.4 - fuel_component.e_ComEffFla) * 66.8  * 1.18
-
-    def set_d_pm10s(self, value):
-        fuel_component = FuelComponent()
-        self.d_pm10s = (67.4 - fuel_component.e_ComEffSmo * 66.8 ) * 1.18
-
-    def set_d_noxf(self, value):
-        self.d_noxf = 3.2  # NOX & SO2 emission factors
-
-    def set_d_noxs(self, value):
-        self.d_noxs = 0
-
-    def set_d_so2f(self, value):
         self.d_so2f = 1.0
-
-    def set_d_so2s(self, value):
         self.d_so2s = 1.0
-        
-        
 
+class Expanded_EmissionFactor:
+    # emission factors
+    def __init__(self):
+        self.gf_fPM25 = 0
+        self.gf_sPM25 = 0
+        self.gf_fCH4 = 0
+        self.gf_sCH4 = 0
+        self.gf_fCO = 0
+        self.gf_sCO = 0
+        self.gf_fCO2 = 0
+        self.gf_sCO2 = 0
+        self.gf_fPM10 = 0
+        self.gf_sPM10 = 0
+        self.gf_fNOX = 0
+        self.gf_sNOX = 0
+        self.gf_fSO2 = 0
+        self.gf_sSO2 = 0
+
+        self.gf_dPM25 = 0
+        self.gf_dCH4 = 0
+        self.gf_dCO = 0
+        self.gf_dCO2 = 0
+        self.gf_dPM10 = 0
+        self.gf_dNOX = 0
+        self.gf_dSO2 = 0
+
+        self.PM25 = 0
+        self.CH4 = 0
+        self.CO = 0
+        self.CO2 = 0
+        self.PM10 = 0
+        self.NOX = 0
+        self.SO2 = 0
+
+        self.ex_CO2 = 0
+        self.ex_CO = 1
+        self.ex_CH4 = 2
+        self.ex_NOX = 3
+        self.ex_SO2 = 4
+        self.ex_PM25 = 5
+        self.ex_PM10 = 6
+
+        self.cr_GrpNum = 0
+        self.cr_CovTyp = 0
+        self.cr_Type = 0
+        self.aiS_Def = 0
+        self.cr_Name = 0
+        self.ef_Factor = 0
+        self.cr_Code = 0
+
+class e_expEF(Enum):
+    RSC = "RSC"  #residual smoldering
+    Woody = "Woody"
+    STFS = "STFS" #Short-term flaming and smoldering emissions
+    DuffRSC = "DuffRSC"  # duff residual smoldering component emissions
+    CWDRSC = "CWDRSC"   #coarse woody debris residual smoldering component emissions 
+    DefFlaGrp = "3"
+    DefDufGrp = "8"
+    DefSmoGrp = "7"
