@@ -2,9 +2,9 @@ import logging
 import json
 import math
 import numpy as np
-from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, GlobalStatic, PointDynamic, Consumption, HSFBDCon, ConOutput, e_DuffType, SigmaVals
+from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, GlobalStatic, PointDynamic, Consumption, HSFBDCon, ConOutput, e_DuffType, SigmaVals, Emission
 from .duff import duff_manager
-from .es_calc import save_consumed_amounts
+from .es_calc import save_consumed_amounts, es_calc
 from .utils import loc, tpa_to_kisq
 from .sfi import HSBI_FirstMinute, HSBI_Next
 import csv
@@ -1103,6 +1103,7 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
     d_FBfi = BRN_Intensity(f_ConBraFol, 60)
     hsfi, hs_loadrm = HSBI_FirstMinute(d_HerShr, sim_params)
     env_var.fi = env_var.fi + hsfi ##+ d_dfi  ,fire intensity for all fuels
+    #es_calc(con, emi, con_out, sim_params, env_var.fi)
     save_con_per_dt(0, now, all_fuel, interactions, con)
     burnup_arrays_tocsv(brn_out_py, d_Time, interactions)
     component_arrays_tocsv(brn_comp_py, d_Time, all_fuel)
@@ -1124,7 +1125,7 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
         hsfi, hs_loadrm = HSBI_Next(hs_loadrm, sim_params)
         env_var.fi = env_var.fi + hsfi
         d_DuffCon = Duff_CPTS(flinput, ad_Duf_CPTS, 15)  # duff that burns this time step
-        #es_calc()
+        #es_calc(con, emi, con_out, sim_params, env_var.fi)
         save_con_per_dt(0, now, all_fuel, interactions, con)
         
         for i in range (len(all_fuel)): #loop through fuel components
