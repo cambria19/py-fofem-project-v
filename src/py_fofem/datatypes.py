@@ -381,8 +381,8 @@ class Consumption:
         self.SFI_HSFI = 0  #FI for herb/shrub in SFI (HSBI_Next)
         self.SFI_gfbox = 0  #gf_box in SFI
         
-        self.dr_Lst = 0
-        self.dr_Cur = 0
+        self.dr_Lst = [0] * sim_params.MAXNO
+        self.dr_Cur = [0] * sim_params.MAXNO
         self.dr_Dif = 0
         self.dr_Done = 0
         self.dr_DD = 0

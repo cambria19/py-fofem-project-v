@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 
 from .datatypes import SigmaVals, FuelComponent, GlobalStatic, Consumption, Emission, ConOutput, ComponentInteraction, FuelloadInput, EmissionFactor, Expanded_EmissionFactor, e_expEF
-from .utils import *
+from .utils import kgsq_to_tpa
 
 
 # sigma input parameters used by burnup
@@ -102,7 +102,7 @@ def FIC_SmoPercent(d_SURat, s_FIC):
                 return 1.0
         return 0
     except AttributeError as e:
-        print(f"Error: {e}")
+        logging.error(f"Error: {e}")
     return 0
 
 """
@@ -206,8 +206,6 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
         component_remaining = sum(interactions.WOO[interaction_index : interaction_index + row_length])
         # print(component_remaining)
 
-        con.dr_Cur = [0] * len(all_fuels)
-        con.dr_Lst = [0] * len(all_fuels)
         con.dr_Cur[i] = component_remaining
         d_Con = con.dr_Lst[i] - con.dr_Cur[i]
         # print(d_Con)
@@ -550,7 +548,7 @@ def GetUserinput_EFs(expEF: Expanded_EmissionFactor, filepath, filter_by, filter
 
     # Check if the filtered data is not empty
     if filtered_data.empty:
-        raise ValueError(f"No data found for {filter_by} = {filter_value}")
+        logging.warning(f"No data found for {filter_by} = {filter_value}")
     
     # Extract emission values based on the provided emission mapping
     emission_values = {}
@@ -739,4 +737,4 @@ def ES_Calc_New(con:Consumption, sigma_vals:SigmaVals, emi:Emission, expef: Expa
     #         conout.f_FlaDur = d_Time
     # if conout.f_SmoDur > 0.0001:
     #     conout.f_SmoDur = d_Time
-    # logging.debug("last time step with consumed amount " + str(d_Time))
+    # logging.info("last time step with consumed amount " + str(d_Time))

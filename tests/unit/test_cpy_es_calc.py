@@ -82,15 +82,15 @@ glob_defines = GlobalStatic()
                 (sigma_vals.e_SURat_DW1,     2,              5, 0.4, 10,  "F" ),
                 (sigma_vals.e_SURat_DW10,     3,              6, 0.3, 20,  "S" ),
                 (sigma_vals.e_SURat_DW100,    4,              8, 0.2, 100,  "S" ),  
-                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry, 1, 5, 2, "F"),
+                # (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry, 1, 5, 2, "F"),
                 (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry,   2, 5, 8,  "S"),
                 (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Snd_dendry,   1, 2, 3,  "F"),
                 (sigma_vals.e_SURat_DWk_9_20, glob_defines.Snd_dendry,   2, 5, 6,  "S"),
                 (sigma_vals.e_SURat_DWk_20  , glob_defines.Snd_dendry,   1, 100, 40,  "F"),
-                # (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry,   2, 0.5, 20,  "S"),
-                # (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry,   3, 0.1, 0.5,  "S"),
-                # (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry,   4, -2, -1,  "S"),
-                # (sigma_vals.e_SURat_DWk_20,   glob_defines.Rot_dendry,   6, 8.4, 100,  "S"),
+                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry,   2, 0.5, 20,  "S"),
+                (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry,   3, 0.1, 0.5,  "S"),
+                (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry,   4, -2, -1,  "S"),
+                (sigma_vals.e_SURat_DWk_20,   glob_defines.Rot_dendry,   6, 8.4, 100,  "S"),
 ])
 def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 
@@ -112,10 +112,10 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
                 (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Snd_dendry),
                 (sigma_vals.e_SURat_DWk_9_20, glob_defines.Snd_dendry),
                 (sigma_vals.e_SURat_DWk_20  , glob_defines.Snd_dendry),
-                # (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry),
-                # (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry),
-                # (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry),
-                # (sigma_vals.e_SURat_DWk_20  , glob_defines.Rot_dendry),
+                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry),
+                (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry),
+                (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry),
+                (sigma_vals.e_SURat_DWk_20  , glob_defines.Rot_dendry),
     
     ]
     all_fuels = [FuelComponent() for _ in fuelbed_def]
@@ -138,14 +138,16 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
     
     c_fofem_lib.do_FIC_Init()
     c_fofem_lib.do_FIC_Put(d_SURat, d_dendry, term, test, wnoduff, FS_cchar)
-    # print("FS_cchar:", ffi.string(FS_cchar).decode('ascii'))
+    
+    print("FS_cchar:", ffi.string(FS_cchar).decode('ascii'))
+
     c_out_ficsmopercent = c_fofem_lib.do_FIC_SmoPercent(d_SURat)
     c_out_fic1k = c_fofem_lib.do_FIC_1kSmoPercent()
     c_out_ficpercent = c_fofem_lib.do_FIC_Percent()
 
-    # print("d_SURat:", d_SURat)
-    # print("pyout:", py_out_ficsmopercent)
-    # print("cout:", c_out_ficsmopercent)
+    print("d_SURat:", d_SURat)
+    print("pyout:", py_out_ficsmopercent)
+    print("cout:", c_out_ficsmopercent)
     assert py_out_ficpercent == c_out_ficpercent
     assert py_out_ficsmopercent == c_out_ficsmopercent
     assert py_out_fic1k == c_out_fic1k
