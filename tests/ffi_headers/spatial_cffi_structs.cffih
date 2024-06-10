@@ -508,3 +508,22 @@ typedef struct {
    double wnoduff; 
    char  cr_FS[10];
  } d_FIC;
+
+ /*--------------------------------------*/
+/*            Name Code Table          */
+typedef struct {
+#define eC_Name 150
+	char cr_Name[eC_Name];
+#define eC_Code 50 
+	char cr_Code[eC_Code];
+} d_NCT; 
+
+/*--------------------------------------*/
+/*       Emission Factor Table          */
+typedef struct {
+	char cr_GrpNum[10];    /* Group Number */
+	char cr_CovTyp[300];   /* Cover Type */
+	char cr_Type[50];      /* Type - Flame, Duff, 1k wood smolder */
+#define eC_EA 400
+	float fr_EA[eC_EA];    /* Emission Array */
+} d_NES;
