@@ -409,11 +409,7 @@ class Consumption:
         self.dr_Done = np.zeros(sim_params.MAXNO)
         self.dr_DD = np.zeros(sim_params.MAXNO)
         self.all_consumption = np.zeros((3001,sim_params.MAXNO))
-        self.dr_Lst = [0] * sim_params.MAXNO
-        self.dr_Cur = [0] * sim_params.MAXNO
-        self.dr_Dif = 0
-        self.dr_Done = 0
-        self.dr_DD = 0
+
 
 
 

@@ -1013,6 +1013,7 @@ def save_con_per_dt(is_init, now, all_fuel, interactions:ComponentInteraction, c
 
     return 0
 
+
 def burnup_arrays_tocsv(fh, d_time, interactions):
     row = [interactions.xmat, interactions.tdry, interactions.tign, interactions.tout, interactions.WOO, interactions.wodot, interactions.diam, interactions.ddot, interactions.qcum, interactions.tcum, interactions.acum]
     

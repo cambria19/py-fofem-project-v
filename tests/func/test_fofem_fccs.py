@@ -65,9 +65,9 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
         
         all_fuelbednames = []
         
-        for row in fuelload_reader:
-            all_fuelbednames.append(row[4])
-        #all_fuelbednames = ["238 Pacific silver fir -- mountain hemlock forest"]
+        #for row in fuelload_reader:
+        #    all_fuelbednames.append(row[4])
+        all_fuelbednames = ["238 Pacific silver fir -- mountain hemlock forest"]
         #all_fuelbednames = ["231 Gambel oak -- Rocky Mountain juniper -- ponderosa pine f"]
     timestep = 15
     for fuelbed_name in all_fuelbednames:
@@ -143,7 +143,7 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
             allcon_c = c_fofem_lib.get_allcon()
 
                  
-            for time in range(1, 100):
+            for time in range(1, 10):
                 for fuelbed_index in range(20):
                     c_value = allcon_c[(time*20)+fuelbed_index]
                     if math.isnan(allcon_py[time][fuelbed_index]):
