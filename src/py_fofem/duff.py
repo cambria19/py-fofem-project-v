@@ -112,10 +112,8 @@ def duff_eq15(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynamic)
 
     if flinput.covergroup == e_Covergroup.RedJacPin:
         pine = 1
-        logging.debug("pine = 1")
     else:
         pine = 0
-        logging.debug("pine = 0")
 
     residual_duff_depth = -0.791 + (0.004 * env_var.dfm*100) + (0.8 * flinput.f_DuffDepth) + (0.56 * pine)
 
@@ -192,23 +190,18 @@ def duff_eq19(hsfbdcon: HSFBDCon):
 
 
 def duff_eq20(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynamic):
-    logging.debug("starting duff eq 20")
-    logging.debug("depth is " + str(flinput.f_DuffDepth) + ", type" + str(type(flinput.f_DuffDepth)))
 
     mineral_content = 5.0
     if flinput.f_DuffDepth > 0:
         duff_load10th = flinput.f_Duff / (flinput.f_DuffDepth * 10)  # amount of duff per 10th of inch
     else:
         hsfbdcon.f_DufPer = 0
-        logging.debug("No duff consumption because there is no duff")
         return
 
     if flinput.f_DuffDepth >= 4:  # have at least one layer
         duff_per_layer = duff_load10th * 40  # duff in a 4 inch layer
-        logging.debug("multiple layers of duff remain")
     else:
         duff_per_layer = flinput.f_Duff  # only one layer, use all flinput.f_Duff
-        logging.debug("last layer of duff")
 
     depth_remaining = flinput.f_DuffDepth
     duff_remaining = flinput.f_Duff
@@ -222,28 +215,20 @@ def duff_eq20(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynamic)
     for layer in range(250):
         if mc_layer < 10:
             f_DufPer = 1
-            logging.debug("moisture content case 1")
         elif (mc_layer >= 10) and (mc_layer < 30):
             f_DufPer = 1 - (mc_layer * 0.00167)
-            logging.debug("moisture content case 2")
         elif (mc_layer >= 30) and (mc_layer < 140):
             f_DufPer = 1.0 / (1.0 + (math.exp(-1.0 * (2.033 - (0.043 * mc_layer) + (0.44 * mineral_content)))))
-            logging.debug("moisture content case 3")
         elif (mc_layer >= 140) and (mc_layer < 170):
             f_DufPer = 0.143441 - ((mc_layer - 140.0) * 0.0049)
-            logging.debug("moisture conetent case 4")
         elif mc_layer >= 170:
             f_DufPer = 0
-            logging.debug("moisture content case 5")
 
         total_duff_consumed = total_duff_consumed + (duff_per_layer * f_DufPer)
-        logging.debug("total duff consumed up to this point = " + str(total_duff_consumed))
 
         if depth_remaining < 4:
-            logging.debug("end function because all duff layers have been accounted for")
             break
 
-        logging.debug("on to next duff layer")
         depth_remaining = depth_remaining - 4
         duff_remaining = duff_remaining - duff_per_layer
 
@@ -255,7 +240,6 @@ def duff_eq20(hsfbdcon: HSFBDCon, flinput: FuelloadInput, env_var: PointDynamic)
             moisture_increment = 12
 
         mc_layer = mc_layer + moisture_increment
-        logging.debug("new mc_layer is =" + str(mc_layer))
         # end loop
 
     hsfbdcon.f_DufPer = (total_duff_consumed / flinput.f_Duff) * 100

@@ -64,12 +64,12 @@ class FuelloadInput: #PointStatic
         self.f_DW1 = 0  # 1 Hr, 0->1/4 inch
         self.f_DW10 = 0  # 10 Hr, 1/4 -> 1 inch
         self.f_DW100 = 0  # 100 Hr, 1 -> 3 inch
-
-        self.f_Snd_DW6 = 0  # Large Wood Sound 1000 Hr ,6,9 & 20+ size classes
-        self.f_Snd_DW9 = 0
+        # Large Wood Sound 1000 Hr ,6,9 & 20+ size classes
+        self.f_Snd_DW3_9 = 0
+        self.f_Rot_DW3_9 = 0  # Large Wood Rotten 1000 Hr
+        self.f_Snd_DW9_20 = 0
+        self.f_Rot_DW9_20 = 0
         self.f_Snd_DW20 = 0
-        self.f_Rot_DW6 = 0  # Large Wood Rotten 1000 Hr
-        self.f_Rot_DW9 = 0
         self.f_Rot_DW20 = 0
         
         # fuel load inputs for non burnup calc
@@ -80,11 +80,12 @@ class FuelloadInput: #PointStatic
         self.f_Duff = 0  # Duff Load
         self.f_DuffDepth = 0  # Depth
 
-        # these fields are populated by HSF_Mng
+
         self.region = e_Region.No_Region  # region
         self.season = e_Season.No_Season  # season
         self.fuelcat = e_FuelCat.No_Cat
         self.covergroup = e_Covergroup.CGNone  # covergroup
+        self.dufftype = e_DuffType.none
 
     # class methods
     # check if value is valid and if so set as self.inputname, otherwise log error code
@@ -96,22 +97,18 @@ class FuelloadInput: #PointStatic
         self.f_Lit = float(value)
 
     def set_f_DW1(self, value):
-        if 0 <= float(value) <= 0.25:
-            self.f_DW1 = float(value)
+        if value == 0:
+            self.f_DW1 = 0.0000001
         else:
-            logging.warning("f_DW1 must be between 0 and 0.25")
+            self.f_DW1 = float(value)
 
     def set_f_DW10(self, value):
-        if 0.25 <= float(value) <= 1.0:
-            self.f_DW10 = float(value)
-        else:
-            logging.warning("f_DW10 must be between 0.25 and 1")
+        self.f_DW10 = float(value)
+
     
     def set_f_DW100(self, value):
-        if 1 <= float(value) <= 3.0:
-            self.f_DW100 = float(value)
-        else:
-            logging.warning("f_DW100 must be between 1 and 3")
+        self.f_DW100 = float(value)
+
 
     def set_f_LitMoi(self, value):
         if 1.0 <= float(value) <= 100.0:
@@ -119,20 +116,20 @@ class FuelloadInput: #PointStatic
         else:
             logging.warning("f_LitMoi must be between 1.0 and 100.0")
 
-    def set_f_Snd_DW6(self, value):
-        self.f_Snd_DW6 = float(value)
+    def set_f_Snd_DW3_9(self, value):
+        self.f_Snd_DW3_9 = float(value)
 
-    def set_f_Snd_DW9(self, value):
-        self.f_Snd_DW9 = float(value)
+    def set_f_Snd_DW9_20(self, value):
+        self.f_Snd_DW9_20 = float(value)
 
     def set_f_Snd_DW20(self, value):
         self.f_Snd_DW20 = float(value)
 
-    def set_f_Rot_DW6(self, value):
-        self.f_Rot_DW6 = float(value)
+    def set_f_Rot_DW3_9(self, value):
+        self.f_Rot_DW3_9 = float(value)
 
-    def set_f_Rot_DW9(self, value):
-        self.f_Rot_DW9 = float(value)
+    def set_f_Rot_DW9_20(self, value):
+        self.f_Rot_DW9_20 = float(value)
 
     def set_f_Rot_DW20(self, value):
         self.f_Rot_DW20 = float(value)
@@ -150,17 +147,33 @@ class FuelloadInput: #PointStatic
         self.f_Shrub = float(value)
 
     def set_f_Duff(self, value):
-        if 0.446 <= float(value) <= 356.78:
-            self.f_Duff = float(value)
-        else:
-            logging.warning("f_Duff must be between 0.446 and 356.78")
+        self.f_Duff = float(value)
+
+
 
     def set_f_Depth(self, value):  # 0-999
         if 0 <= float(value) <= 999:
             self.f_Depth = float(value)
         else:
             logging.warning("f_Depth must be between 0 and 999")
+        
+    def set_season(self, date:str): #date format YYYY-MM-DD_HH:MM:SS
+        if int(str(date)[5:7]) < 6 and int(str(date)[5:7]) >= 3:
+            value = "Spring"
+        elif int(str(date)[5:7]) < 9:
+            value = "Summer"
+        elif int(str(date)[5:7]) < 12:
+            value = "Fall"
+        else:
+            value = "Winter"
+        self.season = e_Season(value)
 
+        
+    def set_fuelcat(self, value):
+        self.fuelcat = e_FuelCat(value)
+
+    def set_region(self, lat, lon): #TODO fix path
+        fofem_regions_shp = 'src/py_fofem/data/region_data/FOFEM_regions-polygon.shp'
     def set_region(self, lat, lon):
         fofem_regions_shp = 'src/py_fofem/data/FOFEMregions/FOFEM_regions-polygon.shp'
         regions = gpd.read_file(fofem_regions_shp)
@@ -172,8 +185,8 @@ class FuelloadInput: #PointStatic
                     return row['Name']
     
         value = identify_region(lat, lon, regions)
-        #self.region = e_Region(value)
-        self.region = "Pacific West"
+        self.region = e_Region(value)
+
         
     def set_covergroup(self, value):
         try:
@@ -204,32 +217,32 @@ class PointDynamic:
         self.u = 0.0                                                    # mean horizontal windspeed
         self.d = 0.3                                                    # fuelbed height
         self.tamb = 21                                                  # ambient temperature
-        self.dfm = 0.0                                                  # Duff Moisture - decial percent, 0.1 -> 1.96 
-        self.r0 = 1.83                                                  # minimum value of mixing parameter
-        self.dr = 0.40                                                  # max - min value of mixing parameter
+        self.r0 = 1.8300000429153442                                                  # minimum value of mixing parameter
+        self.dr = 0.40000000596046448                                                 # max - min value of mixing parameter
         self.f_Pc_CroBrn = 0  
+
         
         
     def set_f_MoisDW1000(self, value):
-        if 1 <= float(value) <= 300:
+        if 0.01 <= float(value) <= 3:
             self.f_MoistDW1000 = float(value)
         else:
             logging.warning("f_MoistDW1000 must be between 1 and 300")
         
     def set_f_MoisDW100(self, value):
-        if 1 <= float(value) <= 300:
-            self.f_MoistDW1000 = float(value)
+        if 0.01 <= float(value) <= 3:
+            self.f_MoistDW100 = float(value)
         else:
             logging.warning("f_MoistDW1000 must be between 1 and 300")
         
     def set_f_MoisDW10(self, value):
-        if 3 <= float(value) <= 298:
+        if 0.01 <= float(value) <= 2.98:
             self.f_MoistDW10 = float(value)
         else:
             logging.warning("f_MoistDW10 must be between 3 and 298")
         
     def set_f_MoisDW1(self, value):
-        self.f_MoisDW1 = value
+        self.f_MoistDW1 = value
         
     def set_f_LitMoi(self, value):
         self.f_LitMoi = value
@@ -244,7 +257,7 @@ class PointDynamic:
         self.d = value
         
     def set_u(self, value):
-        self.u_wind = value
+        self.u = value
         
     def set_tamb(self, value):
         self.tamb = value
@@ -260,24 +273,26 @@ class PointDynamic:
 class GlobalStatic:
     def __init__(self):
         #simulation parameters
+        self.ntimes = 3000              # total number of timesteps to perform - default to max of 3000
         self.MAXNO = 20   # Max number of fuel loadings allowed           
+        self.MAXKL = (self.MAXNO*(self.MAXNO +1)//2) + self.MAXNO
         self.MXSTEP = 20  # max dimension of historical sequences
         self.tpdry = 353.0                                              # temperature ( all components ) start drying ( K )
         self.gf_CriInt = 15                                             # fire intensity that decides smoldering vs flaming
-        self.htval = 18600.0                                            # low heat of combustion , J / kg
+        self.htval = 1.86e7                                             # low heat of combustion , J / kg
         self.Snd_dendry = 513.0                                         # ovendry mass density, kg/cum Sound
         self.Rot_dendry = 224.0                                         # ovendry mass density, kg/cum Rotten
         self.cheat = 2750.0                                             # specific heat capacity (J / K) / kg dry mass
         self.condry = 0.133                                             # thermal conductivity W / m  K , ovendry
-        self.Snd_tpig = 327.0                                           # ignition temperature , K   Sound
-        self.Rot_tpig = 302.0                                           # ignition temperature , K   Rotten
-        self.tchar = 377.0                                              # char temperature , K
-        self.ash = 0.05                                                 # mineral content , fraction dry mass
+        self.Snd_tpig = 600.0                                           # ignition temperature , K   Sound
+        self.Rot_tpig = 575.0                                           # ignition temperature , K   Rotten
+        self.tchar = 650.0                                              # char temperature , K
+        self.ash = 0.050000000000000003                                 # mineral content , fraction dry mass
         self.ComEffFla = 0.97                                           # combustion efficiency, flaming
         self.ComEffSmo = 0.67                                           # combustion efficiency, smoldering
-        self.tpig_adj = 273                                             # adjustment factor for tpig
-        self.tchar_adj = 273                                            # adjustment factor for tchar
         self.ch2o = 4186.0                                              # specific heat capacity of water , J / kg K 
+        self.hs_maxload60 = 10                                          # max herb and shrub consumed in 60 seconds
+        self.hs_maxload15 = self.hs_maxload60/4                         # max herb and shrub consumed in 15 seconds
         
         
         
@@ -295,6 +310,10 @@ class FuelComponent:
         self.fint =   0.0                                               # correction to fi to compute local intensity that may be different due to k burning
         self.area =   0.0                                               # surface area of larger component
         self.work =   0.0                                               # workspace array
+        self.key = 0
+                                             
+
+                               
         self.htval =  0.0                                               # heat of combustion J/kg
         self.condry = 0.133                                             # thermal conductivity W / m  K , ovendry 
                
@@ -302,18 +321,19 @@ sim_params = GlobalStatic()
 #data associated with a fuel pairing
 class ComponentInteraction:
     def __init__(self):
-        self.xmat   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)
-        self.tdry   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)          # time of drying start of the larger of each fuel component pair
-        self.tign   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # ignition time for the larger of each fuel component pair
-        self.tout   = [1.0e30]*(sim_params.MAXNO*(sim_params.MAXNO +1)//2)          # burnout time of larger component of pairs
-        self.WOO    = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # initial dry loading by interaction pairs
-        self.wodot  = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # dry loading loss rate for larger of pair
-        self.diam   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # initial diameter , m [ by interaction pairs ]
-        self.ddot   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # diameter reduction rate , larger of pair , m / s
-        self.qcum   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # cumulative heat input to larger of pair , J / sq m
-        self.tcum   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # cumulative temp integral for qcum ( drying )
-        self.acum   = np.zeros(sim_params.MAXNO*(sim_params.MAXNO +1)//2)           # heat pulse area for historical rate averaging
-        self.qdot   = np.zeros((sim_params.MAXNO*(sim_params.MAXNO +1)//2, sim_params.MXSTEP))           # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
+        
+        self.xmat   = np.zeros(sim_params.MAXKL)
+        self.tdry   = np.full(sim_params.MAXKL, 1.0e30)          # time of drying start of the larger of each fuel component pair
+        self.tign   = np.full(sim_params.MAXKL, 1.0e30)           # ignition time for the larger of each fuel component pair
+        self.tout   = np.full(sim_params.MAXKL, 1.0e30)          # burnout time of larger component of pairs
+        self.WOO    = np.zeros(sim_params.MAXKL)           # initial dry loading by interaction pairs
+        self.wodot  = np.zeros(sim_params.MAXKL)           # dry loading loss rate for larger of pair
+        self.diam   = np.zeros(sim_params.MAXKL)           # initial diameter , m [ by interaction pairs ]
+        self.ddot   = np.zeros(sim_params.MAXKL)           # diameter reduction rate , larger of pair , m / s
+        self.qcum   = np.zeros(sim_params.MAXKL)           # cumulative heat input to larger of pair , J / sq m
+        self.tcum   = np.zeros(sim_params.MAXKL)           # cumulative temp integral for qcum ( drying )
+        self.acum   = np.zeros(sim_params.MAXKL)           # heat pulse area for historical rate averaging
+        self.qdot   = np.zeros((sim_params.MAXKL, sim_params.MXSTEP))           # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
 
     def __str__(self):
         return f'xmat:{str(self.xmat):s}\ntdry:{str(self.tdry):s}tign{str(self.tign):s}\ntout:{str(self.tout):s}\nWOO:{str(self.WOO):s}:\nwodot:{str(self.con_rate):s}\ndiam:{str(self.diam):s}\nddot:{str(self.ddot):s}\nqcum:{str(self.qcum):s}\ntcum:{str(self.tcum):s}\nacum:{str(self.acum):s}\nqdot:{str(self.qdot):s}'
@@ -338,18 +358,19 @@ class SigmaVals:
 # the python version of the cpp ES structure
 class Consumption:
     def __init__(self):
-        self.ntimes = 0                 # number of iterations so far
+        self.fi_fudgefac1 = 0  #fudge factors that save wodot that start trashes
+        self.fi_fudgefac2 = 0  #fudge factors that save wodot that start trashes
+        
         self.cr_BrnIg = ""              # YES or NO, is the model ignited under current conditions
         
-        self.d_cd_duff = 0              # duff consumed per timestep
-        self.d_cn_canopy = 0            # canopy fuels consumed per timestep,
-        self.d_cn_HS = 0                # herb, shrub consumed per timestep
-        self.d_cn_Lit = 0               # litter consumed per timestep
-        self.d_cn_1Hr = 0               # 1h woody fuels consumed per timestep
-        self.d_cn_10Hr = 0              # 10h woody fuels consumed per timestep
-        self.d_cn_100Hr = 0             # 100h woody fueld consumed per timestep
-        self.d_cn_1kHr = 0              # 1000h woody fuels consumed per timestep, smolder and flame
-        self.d_cn_canopy = 0            # 1000h woody fuels consumed per timestep, smolder and flame
+        self.d_cn_duff = 0              # duff consumed each timestep
+        self.d_cn_canopy = 0            # canopy fuels consumed each timestep,
+        self.d_cn_HS = 0                # herb, shrub consumed each timestep
+        self.d_cn_Lit = 0               # litter consumed each timestep
+        self.d_cn_1Hr = 0               # 1h woody fuels consumed each timestep
+        self.d_cn_10Hr = 0              # 10h woody fuels consumed each timestep
+        self.d_cn_100Hr = 0             # 100h woody fueld consumed each timestep
+        self.d_cn_1kHr = 0              # 1000h woody fuels consumed each timestep, smolder and flame
         
         self.d_cn_LitSmoPerCent =  0    # percent of litter that was smoldering this timestep, 0 or 1)
         self.d_cn_1HrSmoPerCent = 0     # percent of 1h that was smoldering this timestep, 0 or 1)
@@ -365,6 +386,7 @@ class Consumption:
         self.d_SmoDur = 0               # smoldering duration
         self.dN_FlaCon = 0              # flaming consumed total
         self.dN_SmoCon = 0              # smoldering consumed total
+        self.gf_TotConTPA = 0
         self.d_DuffCon = 0              # duff consumed this timestep  
         self.d_HSFBCon = 0              # herb,shrub,foliage, branch consumed this time step
         self.dN_DuffCon = 0             # duff consumed total
@@ -381,6 +403,12 @@ class Consumption:
         self.SFI_HSFI = 0  #FI for herb/shrub in SFI (HSBI_Next)
         self.SFI_gfbox = 0  #gf_box in SFI
         
+        self.dr_Lst = np.zeros(sim_params.MAXNO)
+        self.dr_Cur = np.zeros(sim_params.MAXNO)
+        self.dr_Dif = np.zeros(sim_params.MAXNO)
+        self.dr_Done = np.zeros(sim_params.MAXNO)
+        self.dr_DD = np.zeros(sim_params.MAXNO)
+        self.all_consumption = np.zeros((3001,sim_params.MAXNO))
         self.dr_Lst = [0] * sim_params.MAXNO
         self.dr_Cur = [0] * sim_params.MAXNO
         self.dr_Dif = 0
@@ -488,6 +516,8 @@ class Emission:
 # data structure for consumption outputs
 class ConOutput:
     def __init__(self):
+        
+        self.final_dict = {}
         # All fuel loads are in Tons Per Acre
 
         self.f_LitPre = 0  # Preburn loading
