@@ -1,12 +1,38 @@
 import logging
+import json
 import math
 import numpy as np
-
-
-from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, GlobalStatic, PointDynamic, Consumption, HSFBDCon, ConOutput, e_DuffType, SigmaVals
+from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, GlobalStatic, PointDynamic, Consumption, HSFBDCon, ConOutput, e_DuffType, SigmaVals, Emission
 from .duff import duff_manager
-from .es_calc import es_calc
+from .es_calc import save_consumed_amounts, es_calc
 from .utils import loc, tpa_to_kisq
+from .sfi import HSBI_FirstMinute, HSBI_Next
+import csv
+
+from cffi import FFI
+import pytest
+
+
+
+
+#make an FFI object
+ffi = FFI()
+
+#FFI-style headers - these files describe functions in ffi c-like format.
+headers_directory = "tests/ffi_headers"
+header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
+
+
+for path in header_paths:
+    with open(path, 'r') as myfile:
+        source = myfile.read()
+        ffi.cdef(source)
+        
+#ffi.cdef("int myfunc(int input, int *output);")
+#TODO: make sure that dylib filenames are always correct
+#path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
+path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
+c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
 
 # Run Burnup
@@ -44,20 +70,19 @@ def BRN_Intensity(f_con, f_sec):
 # Ret:  d_AmtCon......Amount Consumed.
 
 
-def Duff_CPTS(con, d_Duf_CPT, d_timeSec):
-    if con.ad_Duf_ConTot == 0:  # no duff left
+def Duff_CPTS(flinput:FuelloadInput, d_Duf_CPT, d_timeSec):
+    if flinput.f_Duff == 0:  # no duff left
         return 0
     if d_Duf_CPT == 0:  # nothing being consumed
         return 0
 
     d_AmtCon = d_Duf_CPT * d_timeSec
 
-    if con.ad_Duf_ConTot >= d_AmtCon:  # check if there is enough left to consumed
-        con.ad_Duf_ConTot = con.ad_Duf_ConTot - d_AmtCon  # reduce total
-        return d_AmtCon
+    if flinput.f_Duff >= d_AmtCon:  # check if there is enough left to consumed
+        flinput.f_Duff = flinput.f_Duff - d_AmtCon  # reduce total
     else:  # not enough left so consumed the rest
-        d_AmtCon = con.ad_Duf_ConTot
-        con.ad_Duf_ConTot = 0
+        d_AmtCon = flinput.f_Duff
+        flinput.f_Duff = 0
         return d_AmtCon
 
 
@@ -73,23 +98,28 @@ def Duff_CPTS(con, d_Duf_CPT, d_timeSec):
 # Ret: Fire Intensity
 
 
-def FireIntensity(all_fuels, interactions:ComponentInteraction):
+def FireIntensity(all_fuels, interactions:ComponentInteraction, con:Consumption, sim_params:GlobalStatic):
     #TODO check how moisture is handled, latent heat?, 
-    sim_params = GlobalStatic()
-    con = Consumption()
     d_TotFla = 0
     d_TotSmo = 0
     fi_sum = 0
     noduffsum = 0
     wnoduffsum = 0
     interaction_index = 0 
+    
+    if con.fi_fudgefac1 != 0:                 # A kludge to save what the    
+          interactions.wodot[0]= con.fi_fudgefac1               # 'Start' function was trashing
+          con.fi_fudgefac1 = 0                         # This will only happen on the 
+    if con.fi_fudgefac2 != 0:                 # first time step              
+          interactions.wodot[1]= con.fi_fudgefac2
+          con.fi_fudgefac2 = 0 
  
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
         row_length = i + 2  #each 'row' contains i+2 elements (i+1 elements plus 'alone' element)
         wnoduff = sum(interactions.wodot[interaction_index + 1 : interaction_index + row_length]) #sum dry loading loss rate of larger component for all interactions
         wdotk = wnoduff + interactions.wodot[interaction_index]
-        term = (1.0 - sim_params.ash) * fuel_component.htval * wdotk * 1e-03 #non ash fuel * heat of combustion * comsumption rate * 1e-3
-        noduffterm = (1.0 - sim_params.ash) * fuel_component.htval * wnoduff * 1e-03 #non ash fuel * heat of combustion * comsumption rate * 1e-3
+        term = (1.0 - sim_params.ash) * sim_params.htval * wdotk * 1e-03 #non ash fuel * heat of combustion * comsumption rate * 1e-3
+        noduffterm = (1.0 - sim_params.ash) * sim_params.htval * wnoduff * 1e-03 #non ash fuel * heat of combustion * comsumption rate * 1e-3
         
         
         if fuel_component.area > 1e-8: 
@@ -198,8 +228,10 @@ def TIgnite(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar, tamb, sim_params:Glo
             break
         else:
             break
-
-    beta = pinv * (1.0 - xav) / xav
+    if xav == 0:
+        beta = 0
+    else:
+        beta = pinv * (1.0 - xav) / xav
     conw = cond + conc * dend * fmof
     dtb = tpdr - tamb
     dti = tpig - tamb
@@ -295,20 +327,20 @@ def adjust_drytime(interaction_index, fire_env_temp, mean_surface_temp, theta, c
 
 def time_to_ignition(dt, tf, interaction_index, fuel_component:FuelComponent, interactions:ComponentInteraction, sim_params:GlobalStatic, env_var:PointDynamic):
     ts = 0.5 * (sim_params.tpdry + fuel_component.tpig) #surface temperature = average surface drying temp and ignition temp
-    hf, hb, en = HeatExchange(interactions.diam[interaction_index], tf, ts, fuel_component.condry, env_var.u, env_var.d)   
+    hf, hb, en = HeatExchange(interactions.diam[interaction_index], tf, ts, sim_params.condry, env_var.u, env_var.d)   
     interactions.tcum[interaction_index]  = max((tf - ts) * (dt-interactions.tdry[interaction_index]), 0.0) #difference between fire env temp and surface temp * timestep 
     interactions.qcum[interaction_index]  = hb * interactions.tcum[interaction_index] #cumulative heat input to larger of pair , J / sq m 
 
-    dtign = TIgnite( sim_params.tpdry, fuel_component.tpig, tf, fuel_component.condry, sim_params.cheat, fuel_component.fmois, fuel_component.dendry, hb, env_var.tamb, sim_params)
+    dtign = TIgnite( sim_params.tpdry, fuel_component.tpig, tf, sim_params.condry, sim_params.cheat, fuel_component.fmois, fuel_component.dendry, hb, env_var.tamb, sim_params)
     return interactions.tdry[interaction_index] + dtign #time to ignition including drying and ignition delay
 
 def empirical_burn_rate_factor(fuel_component:FuelComponent, sim_params:GlobalStatic):
-    fuel_component.alfa = fuel_component.condry / (fuel_component.dendry * sim_params.cheat) # dry thermal diffusivity of component , sq m / s
+    fuel_component.alfa = sim_params.condry / (fuel_component.dendry * sim_params.cheat) # dry thermal diffusivity of component , sq m / s
     delm = 1.67 * fuel_component.fmois          # effect of moisture on burning rate (scale factor)
     heatk = fuel_component.dendry / 446.0       # effect of componant mass density (empirical)
     return heatk * 2.01e06 * (1.0 + delm)       # empirical burn rate factor J/cu m -K
     
-def calc_dw_burning_rates(dt, tf, rindef, all_fuels:list, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
+def calc_dw_burning_rates(dt, tf, rindef, all_fuels:list, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic, con:Consumption):
     #Go through all component pairs and establish burning rates
     #for all componants that are ignited, extrapolate to end time dt
     interaction_index = 0
@@ -316,7 +348,7 @@ def calc_dw_burning_rates(dt, tf, rindef, all_fuels:list, fuel_component:FuelCom
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
         row_length = i + 2
         if fuel_component.flit == 0.0:      #not ignited
-            for j in range(0, row_length):
+            for j in range(row_length):
                 interactions.ddot[interaction_index] = 0.0 #diameter reduction rate , larger of pair , m / s
                 interactions.tout[interaction_index] = rindef #burnout time of larger component of pairs
                 interactions.wodot[interaction_index] = 0.0 #dry loading loss rate for larger of pair
@@ -324,19 +356,19 @@ def calc_dw_burning_rates(dt, tf, rindef, all_fuels:list, fuel_component:FuelCom
         else: #ignited
             ts = sim_params.tchar #surface temp is char temp
             
-            for j in range(0, row_length):
-                hf, hb, en = HeatExchange(interactions.diam[interaction_index], tf, ts, fuel_component.condry, env_var.u, env_var.d) #calc hf (film heat transfer coefficient), 
+            for j in range(row_length):
+                hf, hb, en = HeatExchange(interactions.diam[interaction_index], tf, ts, sim_params.condry, env_var.u, env_var.d) #calc hf (film heat transfer coefficient), 
                                                               #hb ("effective" film heat transfer coefficient including radiation heat transfer), 
                                                               #c (wood's thermal conductivity)
                                                               #en (themodified Nusselt number used to estimate onset of surface drying)
                 interactions.qdot[interaction_index][0] = hb * max((tf - ts), 0.0) #history ( post ignite ) of heat transfer rate 
-                aint = (fuel_component.condry / hb) ** 2
+                aint = (sim_params.condry / hb) ** 2
                 ddt = dt - interactions.tign[interaction_index] #time since ignition
                 interactions.acum[interaction_index] = aint * ddt #heat pulse area for historical rate averaging
                 interactions.ddot[interaction_index] = interactions.qdot[interaction_index][0] * fuel_component.work #diameter reduction rate , larger of pair , m / s
                 interactions.tout[interaction_index] = interactions.diam[interaction_index] / interactions.ddot[interaction_index]       #time burned out is diameter/diameter reduction rate
                 dnext = max(0.0, (interactions.diam[interaction_index] - ddt * interactions.ddot[interaction_index])) #new diameter = old diameter - time since ignition * diameter reduction rate
-                wnext = interactions.WOO[interaction_index] * (dnext / interactions.diam[interaction_index]) ** 2 #update fuel load
+                wnext = interactions.WOO[interaction_index] * ((dnext / interactions.diam[interaction_index]) ** 2) #update fuel load
                 interactions.wodot[interaction_index] = (interactions.WOO[interaction_index] - wnext) / ddt #dry loading loss rate for larger of pair
                 interactions.diam[interaction_index] = dnext #set new diameter
                 ad_Con = ad_Con + (interactions.WOO[interaction_index] -  wnext) #consumed woody fuels and litter
@@ -346,6 +378,10 @@ def calc_dw_burning_rates(dt, tf, rindef, all_fuels:list, fuel_component:FuelCom
                 df = 0.0
                 if dnext <= 0.0: #no fuel left
                     df = interactions.xmat[interaction_index] #consolidated interaction matrix
+                    if interaction_index == 0:
+                        con.fi_fudgefac1 = interactions.wodot[interaction_index]
+                    elif interaction_index == 1:
+                        con.fi_fudgefac2 = interactions.wodot[interaction_index]
                     interactions.wodot[interaction_index] = 0
                     interactions.ddot[interaction_index] = 0
 
@@ -355,7 +391,7 @@ def calc_dw_burning_rates(dt, tf, rindef, all_fuels:list, fuel_component:FuelCom
         
     return ad_Con
     
-def start(all_fuels, dt, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
+def start(all_fuels, dt, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic, con:Consumption):
     rindef = 1.0e30
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
         heatk =  empirical_burn_rate_factor(fuel_component, sim_params)
@@ -376,7 +412,7 @@ def start(all_fuels, dt, fuel_component:FuelComponent, interactions:ComponentInt
 
     interaction_index = 0
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
-        conwet = fuel_component.condry + 4.27e-04 * fuel_component.dendry * fuel_component.fmois #thermal conductivity of component adjusted for moisture
+        conwet = sim_params.condry + 4.27e-04 * fuel_component.dendry * fuel_component.fmois #thermal conductivity of component adjusted for moisture
         row_length = i + 2
         for j in range(0, row_length):
             interactions.tdry[interaction_index] = adjust_drytime(interaction_index, tf, tx, thd, conwet, fuel_component, interactions, env_var, sim_params) #save dimentionless time required to acheive dimensionless temperature rise required for the start of drying
@@ -421,7 +457,7 @@ def start(all_fuels, dt, fuel_component:FuelComponent, interactions:ComponentInt
                 interactions.tign[interaction_index] -= trt
             interaction_index = interaction_index + 1
                 
-    ad_Con = calc_dw_burning_rates(dt, tf, rindef, all_fuels, fuel_component, interactions, env_var, sim_params)
+    ad_Con = calc_dw_burning_rates(dt, tf, rindef, all_fuels, fuel_component, interactions, env_var, sim_params, con)
     return 0
     #return ad_Con
 
@@ -490,7 +526,7 @@ def start(all_fuels, dt, fuel_component:FuelComponent, interactions:ComponentInt
 #       ch2o =          specific heat capacity of water , J / kg K
 #       hvap =          heat of vaporization of water , J / kg
 
-def get_preignite_params(i, j, fid, env_var:PointDynamic, fuel_component:FuelComponent):
+def get_preignite_params(i, j, fid, env_var:PointDynamic, interacting_component:FuelComponent):
     if j == 0: #alone case
        r = env_var.r0
        gi = env_var.fi + fid
@@ -498,14 +534,14 @@ def get_preignite_params(i, j, fid, env_var:PointDynamic, fuel_component:FuelCom
        r = env_var.r0
        gi = env_var.fi
     else:  
-       r = env_var.r0 + 0.5 * fuel_component.flit * env_var.dr
-       gi = env_var.fi + fuel_component.flit * fuel_component.fint
+       r = env_var.r0 + 0.5 * interacting_component.flit * env_var.dr
+       gi = env_var.fi + interacting_component.flit * interacting_component.fint
     return r, gi
 
 def calc_avg_heat_per_sec(interaction_index, tnext, dt, gi, r, tamb, diameter, ts, tlit, tifi, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
     #calc average heat per second
     tf = TempF(gi, r, tamb)
-    hf, hb, en = HeatExchange(diameter, tf, ts, fuel_component.condry, env_var.u, env_var.d)
+    hf, hb, en = HeatExchange(diameter, tf, ts, sim_params.condry, env_var.u, env_var.d)
     qqq = hb * max(tf - ts, 0.0) #heat transfer rate
     tst = max(tlit, tifi) #time of ignition or end of ignition phase
     nspan = max(1, round((tnext - tst) / dt))  #number of timesteps since t
@@ -515,7 +551,7 @@ def calc_avg_heat_per_sec(interaction_index, tnext, dt, gi, r, tamb, diameter, t
         for mu in range(2, sim_params.MXSTEP + 1):
             interactions.qdot[interaction_index][mu-2] = interactions.qdot[interaction_index][mu-1]
         interactions.qdot[interaction_index][sim_params.MXSTEP-1] = qqq
-    aint = (fuel_component.condry / hb)**2
+    aint = (sim_params.condry / hb)**2
     interactions.acum[interaction_index] = interactions.acum[interaction_index] + (aint * dt) #heat pulse area for historical rate averaging
     tav1 = tnext - tlit
     tav2 = interactions.acum[interaction_index] / fuel_component.alfa 
@@ -532,21 +568,22 @@ def calc_avg_heat_per_sec(interaction_index, tnext, dt, gi, r, tamb, diameter, t
     for index in range(min(nspan, sim_params.MXSTEP)-1, -1, -1):
         if index == 0:  
             deltim = tnext - tspan - tlit #alone case
-        if tspan + deltim >= tavg:
+        if (tspan + deltim) >= tavg:
             deltim = tavg - tspan
         qdsum = qdsum + (interactions.qdot[interaction_index][index] * deltim) #sum of heat energy since ignition
         tspan = tspan + deltim
         if tspan >= tavg:
             break
-    return max(qdsum / tspan, 0.0) #average heat/second
+        
+    return max(0.0, qdsum / tspan) #average heat/second
 
 
-def drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, env_var:PointDynamic, fuel_component:FuelComponent, interactions:ComponentInteraction, sim_params:GlobalStatic):
-    r, gi = get_preignite_params(i, j, fid, env_var, fuel_component)
+def drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, env_var:PointDynamic, fuel_component:FuelComponent, interacting_component:FuelComponent, interactions:ComponentInteraction, sim_params:GlobalStatic):
+    r, gi = get_preignite_params(i, j, fid, env_var, interacting_component)
     tf = TempF(gi, r, env_var.tamb)
     ts = env_var.tamb
     dia = interactions.diam[interaction_index]
-    hf, hb, en = HeatExchange(interactions.diam[interaction_index], tf, ts, fuel_component.condry, env_var.u, env_var.d)
+    hf, hb, en = HeatExchange(interactions.diam[interaction_index], tf, ts, sim_params.condry, env_var.u, env_var.d)
     dqdt = hb * max(0.0, tf - ts) #heat transfer rate
     interactions.qcum[interaction_index] += dqdt * dt # cumulative heat input to larger of pair , J / sq m
     interactions.tcum[interaction_index] += max(0.0, tf - ts) * dt # cumulative temp integral for qcum ( drying )
@@ -556,20 +593,19 @@ def drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, en
     dtlite = rindef
     #calc time of ignition
     if tfe > (fuel_component.tpig + 10.0):
-        dtlite = TIgnite( sim_params.tpdry, fuel_component.tpig, tf, fuel_component.condry, sim_params.cheat , fuel_component.fmois, fuel_component.dendry, heff, env_var.tamb, sim_params)
+        dtlite = TIgnite( sim_params.tpdry, fuel_component.tpig, tfe, sim_params.condry, sim_params.cheat , fuel_component.fmois, fuel_component.dendry, heff, env_var.tamb, sim_params)
     interactions.tign[interaction_index] = 0.5 * (dryt + dtlite)
     # If larger component will ignite before time step over , must interpolate
     if tnext > interactions.tign[interaction_index]:
         ts = sim_params.tchar
-        hf, hb, en = HeatExchange(interactions.diam[interaction_index], tf, ts, fuel_component.condry, env_var.u, env_var.d)
+        hf, hb, en = HeatExchange(interactions.diam[interaction_index], tf, ts, sim_params.condry, env_var.u, env_var.d)
         interactions.qdot[interaction_index][0] = hb * max(tf - ts, 0.0)
     
                 
 
 
-def step(all_fuels, dt, now, tin, fid, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
+def step(all_fuels, dt, now, tin, fid, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
     
-    now = now + 1 #timstep number, index marks end of time step
     tnow = tin #run time in seconds
     tnext = tnow + dt 
     tifi = tnow - ((now - 1) * dt)  # time when fire ignition phase ended ( at now = 1 )
@@ -602,9 +638,12 @@ def step(all_fuels, dt, now, tin, fid, fuel_component:FuelComponent, interaction
                 if j == 0:
                     r = env_var.r0 + 0.5 * env_var.dr #mixing ratio for alone case
                     gi = env_var.fi + fid
+                elif j == (i + 1):
+                    r = env_var.r0 + 0.5 * (1.0 + fuel_component.flit) * env_var.dr
+                    gi = env_var.fi + fuel_component.flit * fuel_component.fint
                 else:                                      
                     r = env_var.r0 + 0.5 * (1.0 + interacting_component.flit) * env_var.dr #mixing ratio
-                    gi = env_var.fi + interacting_component.fint + interacting_component.flit * interacting_component.fint
+                    gi = env_var.fi + fuel_component.fint + interacting_component.flit * interacting_component.fint
                     
                 qdavg = calc_avg_heat_per_sec(interaction_index, tnext, dt, gi, r, env_var.tamb, interactions.diam[interaction_index], ts, tlit, tifi, fuel_component, interactions, env_var, sim_params)
                 interactions.ddot[interaction_index] = qdavg * fuel_component.work #diameter reduction rate
@@ -630,7 +669,7 @@ def step(all_fuels, dt, now, tin, fid, fuel_component:FuelComponent, interaction
             # See if larger component has reached outer surface drying stage yet
             dryt = interactions.tdry[interaction_index]
             if tnow >= dryt and tnow < tlit: #check of drying has started but ignition has not occured
-                drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, env_var, fuel_component, interactions, sim_params)
+                drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, env_var, fuel_component, interacting_component, interactions, sim_params)
                 interaction_index = interaction_index + 1
                 continue
 
@@ -638,7 +677,7 @@ def step(all_fuels, dt, now, tin, fid, fuel_component:FuelComponent, interaction
             # heat input and driving temperature difference , predict drying start
             if tnow < dryt:
                 factor = fuel_component.fmois * fuel_component.dendry
-                conwet = fuel_component.condry + 4.27e-04 * factor
+                conwet = sim_params.condry + 4.27e-04 * factor
                 r, gi = get_preignite_params(i, j, fid, env_var, interacting_component)
                 tf = TempF(gi, r, env_var.tamb)
                 if tf <= (sim_params.tpdry + 10.0):
@@ -647,7 +686,7 @@ def step(all_fuels, dt, now, tin, fid, fuel_component:FuelComponent, interaction
                 dia = interactions.diam[interaction_index]
                 ts = 0.5 * (env_var.tamb + sim_params.tpdry)
     
-                hf, hb, en = HeatExchange(dia, tf, ts, fuel_component.condry, env_var.u, env_var.d)
+                hf, hb, en = HeatExchange(dia, tf, ts, sim_params.condry, env_var.u, env_var.d)
     
                 dtcum = max((tf - ts) * dt, 0.0)
                 interactions.tcum[interaction_index] = interactions.tcum[interaction_index] + dtcum
@@ -667,7 +706,7 @@ def step(all_fuels, dt, now, tin, fid, fuel_component:FuelComponent, interaction
 
                 if interactions.tdry[interaction_index] < tnext:
                     ts = sim_params.tpdry
-                    hf, hb, en = HeatExchange(dia, tf, ts, fuel_component.condry, env_var.u, env_var.d)
+                    hf, hb, en = HeatExchange(dia, tf, ts, sim_params.condry, env_var.u, env_var.d)
                     dqdt = hb * (tf - ts)
                     delt = tnext - interactions.tdry[interaction_index]
                     interactions.qcum[interaction_index] = dqdt * delt
@@ -678,7 +717,7 @@ def step(all_fuels, dt, now, tin, fid, fuel_component:FuelComponent, interaction
                     if tf <= (fuel_component.tpig + 10.0):
                         continue
                     
-                    dtlite = TIgnite( sim_params.tpdry, fuel_component.tpig, tf, fuel_component.condry, sim_params.cheat , fuel_component.fmois, fuel_component.dendry, hb, env_var.tamb, sim_params)
+                    dtlite = TIgnite( sim_params.tpdry, fuel_component.tpig, tf, sim_params.condry, sim_params.cheat , fuel_component.fmois, fuel_component.dendry, hb, env_var.tamb, sim_params)
                     interactions.tign[interaction_index] = 0.5 * (interactions.tdry[interaction_index] + dtlite)
 
                     if tnext > interactions.tign[interaction_index]:
@@ -700,6 +739,9 @@ def step(all_fuels, dt, now, tin, fid, fuel_component:FuelComponent, interaction
             if tnext > interactions.tout[interaction_index]:
                 fuel_component.fout = fuel_component.fout + interactions.xmat[interaction_index]
             interaction_index = interaction_index + 1
+            
+
+            
 
 
 # Name: DuffBurn
@@ -738,13 +780,13 @@ def DuffBurn(wdf, dfm, f_DufConPerCent, dufftype:e_DuffType):
     return ad_Duf_CPTS, tdf, dfi # duff consumed per timestep
 
 def FireInt_DuffType(rm, dufftype:e_DuffType):
-    if dufftype == dufftype.PeatLow:
+    if dufftype == e_DuffType.PeatLow:
         f = 11.25 - (4.05 * rm)   
-    elif dufftype == dufftype.PeatHigh:
+    elif dufftype == e_DuffType.PeatHigh:
         f = 15.00 - (5.40 * rm)
-    elif dufftype == dufftype.DuffLow:
+    elif dufftype == e_DuffType.DuffLow:
         f = 18.75 - (6.75 * rm)
-    elif dufftype == dufftype.DuffHigh:
+    elif dufftype == e_DuffType.DuffHigh:
         f = 22.50 - ( 8.10 * rm )
     else:    
         f = 11.25 - (4.05 * rm) #default
@@ -830,7 +872,43 @@ def OverLaps(all_fuels:list, interactions:ComponentInteraction):
 
 
 def Sorter(fuel_components:list):
-    fuel_components.sort(key = lambda component: (-component.sigma, component.fmois, component.dendry))
+    #fuel_components.sort(key = lambda component: (-component.sigma, component.fmois, component.dendry))
+    fuel_components.sort(key = lambda component: (-component.sigma))
+    
+
+    
+def c_sorter(all_fuels:list):
+    #for testing only
+     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
+        #for j, interacting_component in enumerate([FuelComponent()] + all_fuels[:i+1]):
+        fuel_component.key = i
+        
+     for j in range(2,len(all_fuels)+1):
+        current_component = all_fuels[j-1]
+        s = 1.0 / current_component.sigma
+        fm = current_component.fmois
+        de = current_component.dendry
+        earlyout = False
+
+        for i in range(j-2, -1, -1):
+            earlyout = True
+            usi = 1.0 / all_fuels[i].sigma
+            if usi < s:
+                break 
+            if usi == s:
+                if all_fuels[i].fmois < fm:
+                    break
+                if all_fuels[i].fmois == fm:
+                    if all_fuels[i].dendry <= de:
+                        break 
+
+            all_fuels[i+1] = all_fuels[i]
+            earlyout = False
+            
+        if not earlyout:
+            i = 0
+        all_fuels[i+1] = current_component
+
  
 
 
@@ -865,7 +943,7 @@ def Sorter(fuel_components:list):
 def Arrays(all_fuels, interactions:ComponentInteraction):
     
 
-    Sorter(all_fuels)  # call SORTER( maxno , number , sigma , fmois , dendry , key 
+    #Sorter(all_fuels)  # call SORTER( maxno , number , sigma , fmois , dendry , key 
         
     OverLaps(all_fuels, interactions)  # call OVLAPS( wdry , sigma , dendry , ak , number , maxno , maxkl , xmat , elam , alone )
         
@@ -878,8 +956,8 @@ def Arrays(all_fuels, interactions:ComponentInteraction):
             
         for j in range(row_length): #loop through interacting fuel components
             interactions.diam[interaction_index] = componant_diam
-            interaction_index = interaction_index + 1
             interactions.WOO[interaction_index]  = fuel_component.wdry * interactions.xmat[interaction_index]
+            interaction_index = interaction_index + 1
             
             
 
@@ -917,51 +995,155 @@ def Arrays(all_fuels, interactions:ComponentInteraction):
 
 #all fuel is a list of all fuel components
 
-def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, fuel_component:FuelComponent, sim_params:GlobalStatic, dufftype:e_DuffType, sigma_vals:SigmaVals):
+def save_con_per_dt(is_init, now, all_fuel, interactions:ComponentInteraction, con:Consumption):
+    interaction_index = 0
+    for i, fuel_component in enumerate(all_fuel): #loop through fuel components
+        row_length = i + 2  #each 'row' contains i+2 elements (i+1 elements plus 'alone' element)
+        con.dr_Cur[i] = sum(interactions.WOO[interaction_index : interaction_index + row_length])
+        interaction_index = interaction_index + row_length
+        
+    for i, fuel_component in enumerate(all_fuel): #loop through fuel components
+        if is_init == 1:
+            con.dr_Lst[i] = con.dr_Cur[i]
+            return 0
+
+    for i, fuel_component in enumerate(all_fuel): #loop through fuel components
+        con.dr_Dif[i] = con.dr_Lst[i] - con.dr_Cur[i]
+        con.dr_Lst[i] = con.dr_Cur[i]
+
+    return 0
+
+def burnup_arrays_tocsv(fh, d_time, interactions):
+    row = [interactions.xmat, interactions.tdry, interactions.tign, interactions.tout, interactions.WOO, interactions.wodot, interactions.diam, interactions.ddot, interactions.qcum, interactions.tcum, interactions.acum]
+    
+    verybignumber = 1000000
+    
+    for index, array in enumerate(row):
+        row[index] = np.array2string(array, max_line_width=verybignumber, formatter={'float_kind':lambda x: f'{x:E}'})[1:-1]
+    
+    fh.writerow([f'{d_time:04d}'] + row)
+    
+def component_arrays_tocsv(fh, d_time, all_fuels):
+    maxno = 20
+
+    wdry_list = np.zeros(maxno)
+    fmois_list = np.zeros(maxno)
+    dendry_list = np.zeros(maxno)
+    sigma_list = np.zeros(maxno)
+    alfa_list = np.zeros(maxno)
+    tpig_list = np.zeros(maxno)
+    flit_list = np.zeros(maxno)
+    fout_list = np.zeros(maxno)
+    fint_list = np.zeros(maxno)
+    area_list = np.zeros(maxno)
+    work_list = np.zeros(maxno)
+    key_list = np.zeros(maxno)
+    
+    for index, component in enumerate(all_fuels):
+        wdry_list[index] = component.wdry
+        fmois_list[index] = component.fmois
+        dendry_list[index] = component.dendry
+        sigma_list[index] = component.sigma
+        alfa_list[index] = component.alfa
+        tpig_list[index] = component.tpig
+        flit_list[index] = component.flit
+        fout_list[index] = component.fout
+        work_list[index] = component.work
+        area_list[index] = component.area
+        fint_list[index] = component.fint
+        key_list[index] = component.key
+
+    row = [wdry_list, fmois_list, dendry_list, sigma_list, alfa_list, tpig_list, flit_list, fout_list, fint_list, area_list, work_list, key_list] 
+    verybignumber = 1000000
+    
+    for index, array in enumerate(row):
+        row[index] = np.array2string(array, max_line_width=verybignumber, formatter={'float_kind':lambda x: f'{x:E}'})[1:-1]
+    fh.writerow([f'{d_time:04d}'] + row)
+
+
+    
+    
+def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, sim_params:GlobalStatic, dufftype:e_DuffType):
+    interactions_csv = open('brn_out_py.csv', 'w', newline='')
+    brn_out_py = csv.writer(interactions_csv, quoting=csv.QUOTE_MINIMAL)
+    brn_out_py.writerow(['time','xmat','tdry','tign','tout','WOO','wodot','diam','ddot','qcum','tcum','acum']) #write header of csv
+    
+    components_csv = open('brn_comp_py.csv', 'w', newline='')
+    brn_comp_py = csv.writer(components_csv, quoting=csv.QUOTE_MINIMAL)
+    brn_comp_py.writerow(['time','wdry','fmois','dendry','sigma','alfa','tpig','flit','fout','fint','area','work','key']) #write header of csv
+    
+    
     #TODO break first 60s up
-         
+    nruns = 0  
+    d_HerShr = hsfbdcon.f_HerCon + hsfbdcon.f_ShrCon
+    if  d_HerShr != 0:
+     f_ShrPercent = hsfbdcon.f_ShrCon / d_HerShr
+    else:
+     f_ShrPercent = 0; 
+     
+    if (sim_params.ntimes & len(all_fuel) == 0):
+        logging.info(f"ntimes = {sim_params.ntimes}, fuelbed size = {len(all_fuel)}") 
+        
     Arrays(all_fuel, interactions)
     now = 1
     d_Time = env_var.ti
 
-    # Consume duff
-    duff_manager(hsfbdcon, flinput, sim_params)  # percent duff consumed
+    component_arrays_tocsv(brn_comp_py, 0, all_fuel) #initial conditions
 
     d_tdf, ad_Duf_CPTS, d_dfi = DuffBurn(flinput.f_Duff, env_var.dfm, hsfbdcon.f_DufPer, dufftype)
-    if d_Time > d_tdf:  # after this time duff will burn out
-            d_dfi = 0
-            
     d_Duf_Tot = ad_Duf_CPTS * d_tdf
+    
+    #save_con_per_dt(1, now, all_fuel, interactions, con)
 
     # do the first time step (60 seconds)
-    d_ConWooLit = start(all_fuel, dt, fuel_component, interactions, env_var, sim_params)
-    fi = FireIntensity(all_fuel, interactions)
-    d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 60)
+    d_ConWooLit = start(all_fuel, d_Time, interactions, env_var, sim_params, con)
+    env_var.fi = FireIntensity(all_fuel, interactions, con, sim_params)
+    d_DuffCon = Duff_CPTS(flinput, ad_Duf_CPTS, 60)
     f_ConBraFol = con_out.f_BraCon + con_out.f_FolCon
     d_FBfi = BRN_Intensity(f_ConBraFol, 60)
-    fi = fi +d_FBfi + d_dfi # + d_HSFI ,fire intensity for all fuels
+    hsfi, hs_loadrm = HSBI_FirstMinute(d_HerShr, sim_params)
+    env_var.fi = env_var.fi + hsfi ##+ d_dfi  ,fire intensity for all fuels
+    #es_calc(con, emi, con_out, sim_params, env_var.fi)
+    save_con_per_dt(0, now, all_fuel, interactions, con)
+    burnup_arrays_tocsv(brn_out_py, d_Time, interactions)
+    component_arrays_tocsv(brn_comp_py, d_Time, all_fuel)
+    
+    start_con = np.empty(sim_params.MAXNO)
+    for i in range (len(all_fuel)): #loop through fuel components
+        con.all_consumption[0][i] = round(max(con.dr_Cur[i], 0), 5) #now is 1-indexed
+
+    
     #es_calc()
-    save_consumed_amounts(all_fuel, interactions, con, sigma_vals, flinput)
-    con.ntimes = con.ntimes + 60/dt
+    #save_consumed_amounts(all_fuel, interactions, con, con_out, sigma_vals, flinput)
+    #sim_params.ntimes = sim_params.ntimes + 60/dt
 
     # do timesteps (15s default)
-    while now <= con.ntimes:  # max time steps to do
-        d_ConWooLit = step(all_fuel, dt, now, d_Time, d_dfi, fuel_component, interactions, env_var, sim_params)
-        fi = FireIntensity(all_fuel, interactions)  # fire intensity wood litter
-        d_DuffCon = Duff_CPTS(d_Duf_Tot, ad_Duf_CPTS, 15)  # duff that burns this time step
-        #es_calc()
-        save_consumed_amounts(all_fuel, interactions, con, sigma_vals, flinput)
+    while now <= sim_params.ntimes:  # max time steps to do
+        #logging.debug(f"now = {now}")
+        d_ConWooLit = step(all_fuel, dt, now, d_Time, d_dfi, interactions, env_var, sim_params)
+        env_var.fi = FireIntensity(all_fuel, interactions, con, sim_params)  # fire intensity wood litter
+        hsfi, hs_loadrm = HSBI_Next(hs_loadrm, sim_params)
+        env_var.fi = env_var.fi + hsfi
+        d_DuffCon = Duff_CPTS(flinput, ad_Duf_CPTS, 15)  # duff that burns this time step
+        #es_calc(con, emi, con_out, sim_params, env_var.fi)
+        save_con_per_dt(0, now, all_fuel, interactions, con)
         
+        for i in range (len(all_fuel)): #loop through fuel components
+            con.all_consumption[now][i] = round(max(con.dr_Cur[i], 0), 5) #now is 1-indexed
+            
         now = now + 1
         d_Time = d_Time + dt
+        burnup_arrays_tocsv(brn_out_py, d_Time, interactions)
+        component_arrays_tocsv(brn_comp_py, d_Time, all_fuel)
 
-        if fi <= 0.1:  # minimum fire intensity needed to maintain burning
+        if env_var.fi <= 0.1:  # minimum fire intensity needed to maintain burning
             if d_Duf_Tot != 0:
                 continue
             break
         
-        con.ntimes = con.ntimes + 1
-
+    interactions_csv.close()
+    components_csv.close()
+    
     return 0
 
     

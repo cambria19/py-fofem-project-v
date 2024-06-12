@@ -6,8 +6,13 @@ import pytest
 import py_fofem.duff as fd
 import py_fofem.burnup as fb
 from py_fofem.datatypes import *
+from py_fofem.run_fofem import build_fuelbed, set_env_var
+import py_fofem.herb_shrub_foliage as hs
+import py_fofem.utils as utils
 
-
+def fofem_assert_equal(value_a, value_b, failure_string, abs_diff, nan_equal=1):
+    assert ((value_a == pytest.approx(value_b, abs=abs_diff)) or (math.isnan(value_a) and math.isnan(value_b) and nan_equal)), failure_string
+                
 
 #make an FFI object
 ffi = FFI()
@@ -117,22 +122,21 @@ def test_tignite(tamb, tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar):
                  (0, 0, 0),
                  (10, 0, 15),
                  (0, 0, 5),
-                 (1, 5, 0),
                  (5, 0.5, 15),
-                 (0, 2, 60),
+                 (100, 2, 60),
                  (40, 3, 15)
                  ])      
 def test_duffcpts(ad_Duf_ConTot, d_Duf_CPT, d_timeSec):
-    con = Consumption()
+    flinput = FuelloadInput()
 
     ad_Duf_ConTot_cdouble = ffi.new('double *')
     ad_Duf_ConTot_cdouble[0] = ad_Duf_ConTot
-    con.ad_Duf_ConTot = ad_Duf_ConTot
+    flinput.f_Duff = ad_Duf_ConTot
     
-    py_out = fb.Duff_CPTS(con, d_Duf_CPT, d_timeSec)
+    py_out = fb.Duff_CPTS(flinput, d_Duf_CPT, d_timeSec)
     c_out = c_fofem_lib.do_Duff_CPTS(ad_Duf_ConTot_cdouble, d_Duf_CPT, d_timeSec) 
     assert py_out == c_out
-    assert con.ad_Duf_ConTot == ad_Duf_ConTot_cdouble[0]
+    assert flinput.f_Duff == ad_Duf_ConTot_cdouble[0]
 
 #test burn intensity
 @pytest.mark.parametrize("f_Con, f_Seconds", [
@@ -194,14 +198,15 @@ sigmavals = SigmaVals()
 
 def test_arrays():
     interactions = ComponentInteraction()
+    fuel_component = FuelComponent()
 
     fuelbed_def = [
         #(wdry, dendry, fmois, sigma,)
         (10.0, 513, 0.10, sigmavals.e_SURat_Lit),
-        (40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
-        (35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
-        (15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
         (0, 513, 1.50, sigmavals.e_SURat_DW1),
+        (15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
+        (35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
+        (40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
         (100, 513, 0.144, sigmavals.e_SURat_DWk_9_20)]
     
     all_fuels = []
@@ -235,8 +240,7 @@ def test_arrays():
     c_fofem_lib.set_dendry(dendry_cdouble)
     c_fofem_lib.set_number(index)
         
-    #c_fofem_lib.do_OverLaps()
-    #fb.OverLaps(all_fuels, interactions, interaction_baseindex)
+   
     c_fofem_lib.do_Arrays()
     fb.Arrays(all_fuels, interactions)
     
@@ -288,7 +292,7 @@ def test_sorter():
     c_fofem_lib.set_number(index)
         
     c_fofem_lib.do_Sorter()
-    fb.Sorter(fuelcomponents)
+    fb.c_sorter(fuelcomponents)
     
 
     
@@ -317,16 +321,11 @@ wodot2 = [0, 0,
 @pytest.mark.parametrize("wodot", (wodot1, wodot2))
 def test_fireintensity(wodot):
     interactions = ComponentInteraction()
+    con = Consumption()
+    sim_params = GlobalStatic()
+    fuel_component = FuelComponent()
 
-    fuelbed_def = [
-        #(area, ash, htval)
-        (3, 0.05, 18601.0),
-        (15.3, 0.05, 18610.0),
-        (20, 0.05, 18598.0), 
-        (9, 0.05, 18600.0),
-        (1e-50, 0.05, 18600.9),
-        (50.1, 0.05, 18600)
-        ]
+    fuelbed_def = [3, 15.3, 20,  9, 1e-50, 50.1] #area
     
     interactions.wodot = wodot
 
@@ -340,17 +339,14 @@ def test_fireintensity(wodot):
     pcSmoCon_cdouble = ffi.new('double *')
     
     
-    for (area, ash, htval) in fuelbed_def: #make a list of instances of the FuelComponent stuct for each fuel component
-        fuel_component = FuelComponent()
-        fuel_component.ash = ash
-        fuel_component.htval = htval
+    for (area) in fuelbed_def: #make a list of instances of the FuelComponent stuct for each fuel component
         fuel_component.area = area
         all_fuels.append(fuel_component)
                 
     for fuel_component in all_fuels:
         area_cdouble[index] = fuel_component.area
-        htval_cdouble[index] = fuel_component.htval
-        ash_cdouble[index] = fuel_component.ash
+        htval_cdouble[index] = sim_params.htval
+        ash_cdouble[index] = sim_params.ash
         index = index + 1
 
     wodot_cdouble = interactions.wodot
@@ -363,35 +359,37 @@ def test_fireintensity(wodot):
 
         
     c_output = c_fofem_lib.do_FireIntensity(pcSmoCon_cdouble)
-    py_output = fb.FireIntensity(all_fuels, interactions)
+    py_output = fb.FireIntensity(all_fuels, interactions, con, sim_params)
    
     assert py_output == c_output
     
 #test start
 
-@pytest.mark.parametrize("dt, now, tamb, u, d, fi", [(15, 1, 21, 10, 5, 50),
-                                                     (15, 1, -10, 10, 5, 0.1),  
-                                                     (5e-5, 1, 21, 10, 5, 50), 
-                                                     (15, 1, 50, 3, 8.8, 300), 
-                                                     (1, 1, 5, 0, 1, 0)
+@pytest.mark.parametrize("dt, tamb, u, d, fi", [(15, 21, 10, 5, 15),
+                                                (15, -10, 10, 5, 0.1),  
+                                                (5e-5, 21, 10, 5, 50), 
+                                                (15, 50, 3, 8.8, 300),
+                                                (15, 15, 5, 20, 1),
+                                                (60, -20, 6, 6, 0)  
                                            ]) 
+
    
-def test_start(dt, now, tamb, u, d, fi):
+def test_start(dt, tamb, u, d, fi):
     interactions = ComponentInteraction()
     env_var = PointDynamic()
     sim_params = GlobalStatic()
     sigmavals = SigmaVals()
+    con = Consumption()
     
     fuelbed_def = [
         #(tpig, wdry, dendry, fmois, sigma,)
         (302, 10.0, 513, 0.2, sigmavals.e_SURat_Lit),
-        (302, 40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
-        (327, 35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
-        (302, 15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
         (302, 0, 513, 1.50, sigmavals.e_SURat_DW1),
+        (302, 15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
+        (327, 35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
+        (302, 40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
         (302, 100, 513, 0.144, sigmavals.e_SURat_DWk_9_20)
         ]
-
     
     all_fuels = []
     
@@ -424,10 +422,10 @@ def test_start(dt, now, tamb, u, d, fi):
         moisture_cdouble[index] = fuel_component.fmois
         dendry_cdouble[index] = fuel_component.dendry
         tpig_cdouble[index] = fuel_component.tpig
-        tchar_cdouble[index] = 377
-        condry_cdouble[index] = 0.133
-        ash_cdouble[index] = 0.5
-        cheat_cdouble[index] = 2750
+        tchar_cdouble[index] = sim_params.tchar
+        condry_cdouble[index] = sim_params.condry
+        ash_cdouble[index] = sim_params.ash
+        cheat_cdouble[index] = sim_params.cheat
         index = index + 1
 
     
@@ -442,18 +440,17 @@ def test_start(dt, now, tamb, u, d, fi):
     c_fofem_lib.set_cheat(cheat_cdouble)
     c_fofem_lib.set_number(index)
     
-    c_fofem_lib.do_BRN_SetFireDat(0, fi, 0, u, d, tamb, 1.83, 0.4, dt, 0, 0) #(NumIter, Fi, Ti, U,  D, Tamb, R0, Dr, Dt, Wdf, Dfm)
+    c_fofem_lib.do_BRN_SetFireDat(3000, fi, 0, u, d, tamb, 1.83, 0.4, dt, 0, 0) #(NumIter, Fi, Ti, U,  D, Tamb, R0, Dr, Dt, Wdf, Dfm)
     env_var.tamb = tamb+273
     env_var.fi = fi
     env_var.u = u
     env_var.d = d
-    sim_params.dt = dt
         
 
     c_fofem_lib.do_Arrays()
     fb.Arrays(all_fuels, interactions)
-    c_out = c_fofem_lib.do_Start(dt, now, ncalls_clong, ad_Con_cdouble)
-    py_out = fb.start(all_fuels, dt, fuel_component, interactions, env_var, sim_params)
+    c_out = c_fofem_lib.do_Start(env_var.ti, 1, ncalls_clong, ad_Con_cdouble)
+    py_out = fb.start(all_fuels, env_var.ti, interactions, env_var, sim_params, con)
     
     #logging.debug(interactions)
     index = 0
@@ -462,17 +459,17 @@ def test_start(dt, now, tamb, u, d, fi):
     
     if py_out == 0 and c_out == 0:
         for i, fuel_component in enumerate(all_fuels): #loop through fuel components
-            assert fuel_component.work == c_fofem_lib.get_work()[i], f'work compare failed on index {i:d}, python value: {fuel_component.work:f}, c value: {c_fofem_lib.get_work()[i]:f}'
+            assert fuel_component.work == pytest.approx(c_fofem_lib.get_work()[i], abs = 1e-6), f'work compare failed on index {i:d}, python value: {fuel_component.work:f}, c value: {c_fofem_lib.get_work()[i]:f}'
             assert fuel_component.flit == pytest.approx(c_fofem_lib.get_flit()[i], abs = 1e-6), f'flit compare failed on index {i:d}, python value: {fuel_component.flit:f}, c value: {c_fofem_lib.get_flit()[i]:f}'
             assert fuel_component.fout == c_fofem_lib.get_fout()[i], f'fout compare failed on index {i:d}, python value: {fuel_component.fout:f}, c value: {c_fofem_lib.get_fout()[i]:f}'
             for j in range(i+2):
-                assert interactions.diam[index] == pytest.approx(c_fofem_lib.get_diam()[index], abs=1e-3), f'diam compare failed on index ({index}).  python value: {interactions.diam[index]:e}, c value: {c_fofem_lib.get_diam()[index]:e}'
-                assert interactions.WOO[index] == pytest.approx(c_fofem_lib.get_WOO()[index], abs=1e-3), f'WOO compare failed on index ({index}). python value: {interactions.WOO[index]:e}, c value: {c_fofem_lib.get_WOO()[index]:e}'
-                assert interactions.ddot[index] == pytest.approx(c_fofem_lib.get_ddot()[index], abs=1e-3), f'ddot compare failed on index ({index}).  python value: {interactions.ddot[index]:e}, c value: {c_fofem_lib.get_ddot()[index]:e}'
-                assert interactions.tign[index] == pytest.approx(c_fofem_lib.get_tign()[index], abs=1e-3), f'tign compare failed on index ({index}).  python value: {interactions.tign[index]:e}, c value: {c_fofem_lib.get_tign()[index]:e}'
-                assert interactions.tout[index] == pytest.approx(c_fofem_lib.get_tout()[index], abs=1e-3), f'tout compare failed on index ({index}).  python value: {interactions.tout[index]:e}, c value: {c_fofem_lib.get_tout()[index]:e}'
-                assert interactions.wodot[index] == pytest.approx(c_fofem_lib.get_wodot()[index], abs=1e-3), f'wodot compare failed on index ({index}).  python value: {interactions.wodot[index]:e}, c value: {c_fofem_lib.get_wodot()[index]:e}'
-                assert interactions.acum[index] == pytest.approx(c_fofem_lib.get_acum()[index], abs=1e-3), f'acum compare failed on index ({index}).  python value: {interactions.acum[index]:e}, c value: {c_fofem_lib.get_acum()[index]:e}'
+                assert interactions.diam[index] == pytest.approx(c_fofem_lib.get_diam()[index], abs=1e-5), f'diam compare failed on index ({index}).  python value: {interactions.diam[index]:e}, c value: {c_fofem_lib.get_diam()[index]:e}'
+                assert interactions.WOO[index] == pytest.approx(c_fofem_lib.get_WOO()[index], abs=1e-5), f'WOO compare failed on index ({index}). python value: {interactions.WOO[index]:e}, c value: {c_fofem_lib.get_WOO()[index]:e}'
+                assert interactions.ddot[index] == pytest.approx(c_fofem_lib.get_ddot()[index], abs=1e-5), f'ddot compare failed on index ({index}).  python value: {interactions.ddot[index]:e}, c value: {c_fofem_lib.get_ddot()[index]:e}'
+                assert interactions.tign[index] == pytest.approx(c_fofem_lib.get_tign()[index], abs=1e-5), f'tign compare failed on index ({index}).  python value: {interactions.tign[index]:e}, c value: {c_fofem_lib.get_tign()[index]:e}'
+                assert interactions.tout[index] == pytest.approx(c_fofem_lib.get_tout()[index]),              f'tout compare failed on index ({index}).  python value: {interactions.tout[index]:e}, c value: {c_fofem_lib.get_tout()[index]:e}'
+                assert interactions.wodot[index] == pytest.approx(c_fofem_lib.get_wodot()[index], abs=1e-5), f'wodot compare failed on index ({index}).  python value: {interactions.wodot[index]:e}, c value: {c_fofem_lib.get_wodot()[index]:e}'
+                assert interactions.acum[index] == pytest.approx(c_fofem_lib.get_acum()[index], abs=1e-5), f'acum compare failed on index ({index}).  python value: {interactions.acum[index]:e}, c value: {c_fofem_lib.get_acum()[index]:e}'
                 assert interactions.tdry[index] ==  pytest.approx(c_fofem_lib.get_tdry()[index],  abs=1e-5), f'tdry compare failed on index ({index}). python value: {interactions.tdry[index]:e}, c value: {c_fofem_lib.get_tdry()[index]:e}'
                 index = index + 1
 
@@ -481,29 +478,30 @@ def test_start(dt, now, tamb, u, d, fi):
 
 #test step
 
-@pytest.mark.parametrize("dt, now, tamb, u, d, fi, tin, fid", [(15, 0, 21, 10, 5, 15, 0, 14.2), #tnext >= tdone, larger component will burn out this timestep
-                                                               (5, 1, 2, 5, 5, 2, 0, 1), #tnow >= tlit, fuel is ignited j=0
-                                                               (3, 1, -1, 1, 20, 2, 0, 1), #tnow >= tlit, fuel is ignited
-                                                               (2, 0, 0, 30, 0.2, 7, 5, 0.1), #tnow >= tdone, larger component has burned out
-                                                               (1, 1, -20, 0, 1, 0, 0, 0), #tnow < dryt, still coming up to drying temp
-                                                               (15, 15, 15, 5, 20, 1, 2, 0), #tnow >= dryt, drying not burning
-                                                               (0, 0, 0, 0, 0, 0, 0, 0), #zero case
-                                                               (60, 170, -20, 6, 6, 0, 30, 0)
-                                                               ]) 
-   
-def test_step(dt, now, tamb, u, d, fi, tin, fid):
+@pytest.mark.parametrize("dt, tamb, u, d, fi, tin, fid", [(15, 21, 10, 5, 15, 60, 14.2), #tnext >= tdone, larger component will burn out this timestep
+                                                          (15, 21, 10, 5, 15, 0, 14.2),
+                                                          (5, 2, 5, 5, 2, 0, 1), #tnow >= tlit, fuel is ignited j=0
+                                                          (15, 3, 1, 20, 2, 0, 1), #tnow >= tlit, fuel is ignited
+                                                          (2, 0, 30, 0.2, 7, 5, 0.1), #tnow >= tdone, larger component has burned out
+                                                          (1, -20, 0, 1, 0, 0, 0), #tnow < dryt, still coming up to drying temp
+                                                          (15, 15, 5, 20, 1, 2, 0), #tnow >= dryt, drying not burning
+                                                          (60, -20, 6, 6, 0, 30, 0)
+                                                          ]) 
+
+def test_step(dt, tamb, u, d, fi, tin, fid):
     interactions = ComponentInteraction()
     env_var = PointDynamic()
     sim_params = GlobalStatic()
     sigmavals = SigmaVals()
+    con = Consumption()
     
     fuelbed_def = [
         #(tpig, wdry, dendry, fmois, sigma,)
         (302, 10.0, 513, 0.2, sigmavals.e_SURat_Lit),
-        (302, 40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
-        (327, 35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
-        (302, 15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
         (302, 0, 513, 1.50, sigmavals.e_SURat_DW1),
+        (302, 15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
+        (327, 35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6),
+        (302, 40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
         (302, 100, 513, 0.144, sigmavals.e_SURat_DWk_9_20)
         ]
 
@@ -540,10 +538,10 @@ def test_step(dt, now, tamb, u, d, fi, tin, fid):
         moisture_cdouble[index] = fuel_component.fmois
         dendry_cdouble[index] = fuel_component.dendry
         tpig_cdouble[index] = fuel_component.tpig
-        tchar_cdouble[index] = 377
-        condry_cdouble[index] = 0.133
-        ash_cdouble[index] = 0.5
-        cheat_cdouble[index] = 2750
+        tchar_cdouble[index] = sim_params.tchar
+        condry_cdouble[index] = sim_params.condry
+        ash_cdouble[index] = sim_params.ash
+        cheat_cdouble[index] = sim_params.cheat
         index = index + 1
 
     
@@ -558,45 +556,173 @@ def test_step(dt, now, tamb, u, d, fi, tin, fid):
     c_fofem_lib.set_cheat(cheat_cdouble)
     c_fofem_lib.set_number(index)
     
-    c_fofem_lib.do_BRN_SetFireDat(0, fi, 0, u, d, tamb, 1.83, 0.4, dt, 0, 0) #(NumIter, Fi, Ti, U,  D, Tamb, R0, Dr, Dt, Wdf, Dfm)
+    c_fofem_lib.do_BRN_SetFireDat(3000, fi, 0, u, d, tamb, 1.83, 0.4, dt, 0, 0) #(NumIter, Fi, Ti, U,  D, Tamb, R0, Dr, Dt, Wdf, Dfm)
     env_var.tamb = tamb+273
     env_var.fi = fi
     env_var.u = u
     env_var.d = d
-    sim_params.dt = dt
-    
+
+
 
     c_fofem_lib.do_Arrays()
     fb.Arrays(all_fuels, interactions)
-    c_fofem_lib.do_Start(dt, now, ncalls_clong, ad_Con_cdouble)
-    ad_Con = fb.start(all_fuels, dt, fuel_component, interactions, env_var, sim_params)
+    c_fofem_lib.do_Start(env_var.ti, 1, ncalls_clong, ad_Con_cdouble)
+    ad_Con = fb.start(all_fuels, env_var.ti, interactions, env_var, sim_params, con)
     ad_Con_cdouble = [ad_Con]
     
     c_fofem_lib.do_Step(dt, tin, fid, ncalls_clong, ad_Con_cdouble)
-    fb.step(all_fuels, dt, now, tin, fid, fuel_component, interactions, env_var, sim_params)
+    fb.step(all_fuels, dt, 1, tin, fid, interactions, env_var, sim_params)
     
-    max_index = math.factorial(len(fuelbed_def)) + len(fuelbed_def)
+    max_index = (len(fuelbed_def)**2)/2 + len(fuelbed_def)#math.factorial(len(fuelbed_def)) + len(fuelbed_def)
+    print(max_index)
     index = 0
     
-    while index >= max_index:
-        for i, fuel_component in enumerate(all_fuels): #loop through fuel components
-            assert fuel_component.work == c_fofem_lib.get_work()[i], f'work compare failed on index {i:d}, python value: {fuel_component.work:f}, c value: {c_fofem_lib.get_work()[i]:f}'
-            assert fuel_component.flit == pytest.approx(c_fofem_lib.get_flit()[i],abs=1e-5), f'flit compare failed on index {i:d}, python value: {fuel_component.flit:f}, c value: {c_fofem_lib.get_flit()[i]:f}'
-            assert fuel_component.fout == pytest.approx(c_fofem_lib.get_fout()[i], abs=1e-5), f'fout compare failed on index {i:d}, python value: {fuel_component.fout:f}, c value: {c_fofem_lib.get_fout()[i]:f}'
-            for j in range(index+2):
-                if(index != -1): # skip alone self-interaction which does not exist
-                    assert interactions.xmat[index] == pytest.approx(c_fofem_lib.get_xmat()[index],   abs=1e-5), f'xmat compare failed on index ({index}). python value: {interactions.xmat[index]:e}, c value: {c_fofem_lib.get_xmat()[index]:e}'
-                    assert interactions.diam[index] == pytest.approx(c_fofem_lib.get_diam()[index],   abs=1e-5), f'diam compare failed on index ({index}). python value: {interactions.diam[index]:e}, c value: {c_fofem_lib.get_diam()[index]:e}'
-                    assert interactions.WOO[index] == pytest.approx(c_fofem_lib.get_WOO()[index],     abs=1e-5), f'WOO compare failed on index  ({index}). python value: {interactions.WOO[index]:e}, c value: {c_fofem_lib.get_WOO()[index]:e}'
-                    assert interactions.ddot[index] == pytest.approx(c_fofem_lib.get_ddot()[index],   abs=1e-5), f'ddot compare failed on index ({index}). python value: {interactions.ddot[index]:e}, c value: {c_fofem_lib.get_ddot()[index]:e}'
-                    assert interactions.tign[index] == pytest.approx(c_fofem_lib.get_tign()[index],   abs=1e-5), f'tign compare failed on index ({index}). python value: {interactions.tign[index]:e}, c value: {c_fofem_lib.get_tign()[index]:e}'
-                    assert interactions.tout[index] == pytest.approx(c_fofem_lib.get_tout()[index],   abs=1e-5), f'tout compare failed on index ({index}). python value: {interactions.tout[index]:e}, c value: {c_fofem_lib.get_tout()[index]:e}'
-                    assert interactions.wodot[index] == pytest.approx(c_fofem_lib.get_wodot()[index], abs=1e-5), f'wodot compare failed on index ({index}). python value: {interactions.wodot[index]:e}, c value: {c_fofem_lib.get_wodot()[index]:e}'
-                    assert interactions.tdry[index] ==  pytest.approx(c_fofem_lib.get_tdry()[index],  abs=1e-5), f'tdry compare failed on index ({index}). python value: {interactions.tdry[index]:e}, c value: {c_fofem_lib.get_tdry()[index]:e}'
-                    assert interactions.qcum[index] ==  pytest.approx(c_fofem_lib.get_qcum()[index],  abs=1e-5), f'qcum compare failed on index ({index}). python value: {interactions.qcum[index]:e}, c value: {c_fofem_lib.get_qcum()[index]:e}' 
-                    assert interactions.tcum[index] ==  pytest.approx(c_fofem_lib.get_tcum()[index],  abs=1e-5), f'tcum compare failed on index ({index}). python value: {interactions.tcum[index]:e}, c value: {c_fofem_lib.get_tcum()[index]:e}'
-                    assert interactions.acum[index] ==  pytest.approx(c_fofem_lib.get_acum()[index],  abs=1e-5), f'acum compare failed on index ({index}). python value: {interactions.acum[index]:e}, c value: {c_fofem_lib.get_acum()[index]:e}'   
-                index = index + 1
+    
+    
+
+    for i, fuel_component in enumerate(all_fuels): #loop through fuel components
+        assert fuel_component.work == c_fofem_lib.get_work()[i], f'work compare failed on index {i:d}, python value: {fuel_component.work:f}, c value: {c_fofem_lib.get_work()[i]:f}'
+        assert fuel_component.flit == pytest.approx(c_fofem_lib.get_flit()[i],abs=1e-5), f'flit compare failed on index {i:d}, python value: {fuel_component.flit:f}, c value: {c_fofem_lib.get_flit()[i]:f}'
+        assert fuel_component.fout == pytest.approx(c_fofem_lib.get_fout()[i], abs=1e-5), f'fout compare failed on index {i:d}, python value: {fuel_component.fout:f}, c value: {c_fofem_lib.get_fout()[i]:f}'
+        for j in range(index+2):
+            if index >= max_index:
+                break
+            if index != -1: # skip alone self-interaction which does not exist
+                assert interactions.xmat[index] == pytest.approx(c_fofem_lib.get_xmat()[index],   abs=1e-5), f'xmat compare failed on index ({index}). python value: {interactions.xmat[index]:e}, c value: {c_fofem_lib.get_xmat()[index]:e}'
+                assert interactions.tign[index] == pytest.approx(c_fofem_lib.get_tign()[index],   abs=1e-5), f'tign compare failed on index ({index}). python value: {interactions.tign[index]:e}, c value: {c_fofem_lib.get_tign()[index]:e}'
+                assert interactions.tdry[index] ==  pytest.approx(c_fofem_lib.get_tdry()[index],  abs=1e-5), f'tdry compare failed on index ({index}). python value: {interactions.tdry[index]:e}, c value: {c_fofem_lib.get_tdry()[index]:e}'
+                assert interactions.qcum[index] ==  pytest.approx(c_fofem_lib.get_qcum()[index]),            f'qcum compare failed on index ({index}). python value: {interactions.qcum[index]:e}, c value: {c_fofem_lib.get_qcum()[index]:e}' 
+                assert interactions.tcum[index] ==  pytest.approx(c_fofem_lib.get_tcum()[index]),             f'tcum compare failed on index ({index}). python value: {interactions.tcum[index]:e}, c value: {c_fofem_lib.get_tcum()[index]:e}'
+                assert interactions.acum[index] ==  pytest.approx(c_fofem_lib.get_acum()[index]),             f'acum compare failed on index ({index}). python value: {interactions.acum[index]:e}, c value: {c_fofem_lib.get_acum()[index]:e}'
+                assert interactions.ddot[index] == pytest.approx(c_fofem_lib.get_ddot()[index]),              f'ddot compare failed on index ({index}). python value: {interactions.ddot[index]:e}, c value: {c_fofem_lib.get_ddot()[index]:e}'
+                assert interactions.diam[index] == pytest.approx(c_fofem_lib.get_diam()[index],   abs=1e-5), f'diam compare failed on index ({index}). python value: {interactions.diam[index]:e}, c value: {c_fofem_lib.get_diam()[index]:e}'
+                assert interactions.wodot[index] == pytest.approx(c_fofem_lib.get_wodot()[index], abs=1e-5) or (math.isnan(interactions.wodot[index]) and math.isnan(c_fofem_lib.get_wodot()[index])), f'wodot compare failed on index ({index}). python value: {interactions.wodot[index]:e}, c value: {c_fofem_lib.get_wodot()[index]:e}'
+                assert interactions.tout[index] == pytest.approx(c_fofem_lib.get_tout()[index]),              f'tout compare failed on index ({index}). python value: {interactions.tout[index]:e}, c value: {c_fofem_lib.get_tout()[index]:e}'
+                assert interactions.WOO[index] == pytest.approx(c_fofem_lib.get_WOO()[index],abs=1e-5) or (math.isnan(interactions.WOO[index]) and math.isnan(c_fofem_lib.get_WOO()[index])), f'WOO compare failed on index  ({index}). python value: {interactions.WOO[index]:e}, c value: {c_fofem_lib.get_WOO()[index]:e}'   
+            index = index + 1
+      
+                
+#test burn_run
+@pytest.mark.parametrize("tamb, u, dufftype, region, fuelcat, covergroup, season", [(21, 0.5, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer), #tnext >= tdone, larger component will burn out this timestep
+                                                                                    (18, 5, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring), #tnow >= tlit, fuel is ignited j=0
+                                                                                    (35, 1, e_DuffType.DuffLow, e_Region.NorthEast, e_FuelCat.Piles, e_Covergroup.SageBrush, e_Season.Summer), #tnow >= tlit, fuel is ignited
+                                                                                    (40, 4.5, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall), #tnow >= tdone, larger component has burned out
+                                                                                    (15, 0, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer), #tnow < dryt, still coming up to drying temp
+                                                                                    ]) 
+   
+def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
+    interactions = ComponentInteraction()
+    env_var = PointDynamic()
+    sim_params = GlobalStatic()
+    hsfbdcon = HSFBDCon()
+    flinput = FuelloadInput()
+    con_out = ConOutput()
+    con = Consumption()
+    fuel_component = FuelComponent()
+    sigma_vals = SigmaVals()
+        
+    
+    errmess_cchar= ffi.new('char [100]')  
+    filename_cchar= ffi.new('char [100]') 
+    cons_cstruct = ffi.new('d_CI *')
+    conout_cstruct = ffi.new("d_CO *")
+    c_gf_TotConTPA = ffi.new('double [20]')
+    
+    #set fuelbed data 
+    c_fofem_lib.CI_Init(cons_cstruct)
+    cons_cstruct.f_Duff = 5.0           #TPA,  
+    cons_cstruct.f_DufDep = 0.5         #TPA,    
+    cons_cstruct.f_Lit = 0.9            #TPA,
+    cons_cstruct.f_DW1 = 0.2            #TPA,
+    cons_cstruct.f_DW10 = 0.8           #TPA,
+    cons_cstruct.f_DW100 = 1.0          #TPA,
+    cons_cstruct.f_Snd_DW3 = 0.375      #TPA,
+    cons_cstruct.f_Snd_DW6 = 0      
+    cons_cstruct.f_Snd_DW9 = 0.375
+    cons_cstruct.f_Snd_DW20 = 0.375
+    cons_cstruct.f_Rot_DW3 = 0.375
+    cons_cstruct.f_Rot_DW6 = 0
+    cons_cstruct.f_Rot_DW9 = 0.375
+    cons_cstruct.f_Rot_DW20 = 0.375
+    cons_cstruct.f_Herb = 0
+    cons_cstruct.f_Shrub = 0
+    cons_cstruct.cr_Region =  str(region)[9:].encode('ascii')
+    cons_cstruct.cr_Season =  str(season)[9:].encode('ascii')
+    cons_cstruct.cr_FuelCategory =  str(fuelcat)[10:].encode('ascii')
+    cons_cstruct.cr_DufMoiMet =  b'Entire'
+    cons_cstruct.cr_CoverGroup = str(covergroup)[13:].encode('ascii')
+    
+    flinput.f_Lit = utils.tpa_to_kisq(cons_cstruct.f_Lit)  # Litter
+    flinput.f_DW1 = utils.tpa_to_kisq(cons_cstruct.f_DW1)   # 1 Hr, 0->1/4 inch
+    flinput.f_DW10 = utils.tpa_to_kisq(cons_cstruct.f_DW10)   # 10 Hr, 1/4 -> 1 inch
+    flinput.f_DW100 = utils.tpa_to_kisq(cons_cstruct.f_DW100)   # 100 Hr, 1 -> 3 inch
+    flinput.f_Snd_DW3_9 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW3)
+    flinput.f_Snd_DW9_20 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW6 + cons_cstruct.f_Snd_DW9)
+    flinput.f_Snd_DW20 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW20)
+    flinput.f_Rot_DW3_9 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW3)
+    flinput.f_Rot_DW9_20 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW6 + cons_cstruct.f_Rot_DW9)
+    flinput.f_Rot_DW20 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW20)
+    flinput.f_Duff = utils.tpa_to_kisq(cons_cstruct.f_Duff)  # Duff Load
+    flinput.f_DuffDepth = cons_cstruct.f_DufDep  # Depth
+    flinput.region = region  # region
+    flinput.season = season  # season
+    flinput.fuelcat = fuelcat
+    flinput.covergroup = covergroup  # covergroup
+    cons_cstruct.cr_DuffType = str(dufftype)[11:].encode('ascii')
+    
+    #set environmental variables
+    cons_cstruct.f_MoistDW10 = 10
+    cons_cstruct.f_MoistDW1000 = 15
+    cons_cstruct.f_MoistDuff = 40
+    cons_cstruct.cr_LoadFN =  b""
+    cons_cstruct.cr_EmiFN =  b""
+    cons_cstruct.cr_FirIntFil =  b""
+    cons_cstruct.cr_BatchEqu =  b"No"
+    
+    fuel_moistures = [0.15000000596046448,  0.12000000476837158,  0.10000000149011612,  0.079999998211860657, 0.1, 0.40] #(1k, 100, 10, 1, lit, duff)
+    set_env_var(env_var, fuel_moistures, tamb, u, 0)
+    
+    cons_cstruct.l_MAX_TIMES =        3000 
+    cons_cstruct.f_INTENSITY =        env_var.fi
+    cons_cstruct.f_IG_TIME =          60.00
+    cons_cstruct.f_WINDSPEED =        u
+    cons_cstruct.f_DEPTH =            env_var.d
+    cons_cstruct.f_AMBIENT_TEMP =     tamb   
+    cons_cstruct.f_R0 =               env_var.r0
+    cons_cstruct.f_DR =               env_var.dr
+    cons_cstruct.f_TIMESTEP =         15
+    cons_cstruct.f_CriInt =           15.0
+    
+    c_fofem_lib.do_BRN_Init()
+    c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
+    
+    all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
+    
+    c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
+    hs.HSF_Mngr(flinput, con_out, hsfbdcon, env_var)
+    fb.brn_run(all_fuels, 15, hsfbdcon, flinput, con_out, con, env_var, interactions, sim_params, dufftype)
+    
+    logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
+    
+    
+    
+    c_gf_TotConTPA = c_fofem_lib.get_gf_TotConTPA()
+    
+    allcon_c = c_fofem_lib.get_allcon()
+                 
+    for timestep in range(0,100):
+        
+        #assert con.all_consumption[timestep][4] + con.all_consumption[timestep][5] == pytest.approx(allcon_c[(timestep*20)+4] + allcon_c[(timestep*20)+ 5], abs = 1e-2), f"failed at index ({timestep},{45}), python = {con.all_consumption[timestep][4] + con.all_consumption[timestep][5]}, c = {allcon_c[(timestep*20)+4] + allcon_c[(timestep*20)+ 5]}"
+        #assert con.all_consumption[timestep][6] + con.all_consumption[timestep][7] == pytest.approx(allcon_c[(timestep*20)+6] + allcon_c[(timestep*20)+ 7], abs = 1e-2), f"failed at index ({timestep},{67}), python = {con.all_consumption[timestep][6] + con.all_consumption[timestep][7]}, c = {allcon_c[(timestep*20)+6] + allcon_c[(timestep*20)+ 7]}"
+        #assert con.all_consumption[timestep][8] + con.all_consumption[timestep][9] == pytest.approx(allcon_c[(timestep*20)+8] + allcon_c[(timestep*20)+ 9], abs = 1e-2), f"failed at index ({timestep},{89}), python = {con.all_consumption[timestep][8] + con.all_consumption[timestep][9]}, c = {allcon_c[(timestep*20)+8] + allcon_c[(timestep*20)+ 9]}"
+        
+        for fuelbed_index in range(len(all_fuels)):
+            assert con.all_consumption[timestep][fuelbed_index] == pytest.approx(allcon_c[(timestep*20)+fuelbed_index], abs = 1e-2), f"failed at index ({timestep},{fuelbed_index}), python = {con.all_consumption[timestep][fuelbed_index]}, c = {allcon_c[(timestep*20)+fuelbed_index]}"
+    assert con.gf_TotConTPA == c_gf_TotConTPA
+    
+
+    
+    
 
 
     

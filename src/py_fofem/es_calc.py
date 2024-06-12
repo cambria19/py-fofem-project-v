@@ -243,7 +243,7 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
             con.d_cn_1HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW1, s_FIC)
 
         else:
-            flinput.f_Lit += component_remaining
+            flinput.f_Lit += con.dr_Cur[i]
             con.d_cn_Lit += d_Con
             con.d_cn_LitSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_Lit, s_FIC)
       

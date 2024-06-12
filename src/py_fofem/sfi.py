@@ -1,5 +1,5 @@
 # %%
-from .datatypes import ConOutput, FuelloadInput, Consumption
+from .datatypes import ConOutput, FuelloadInput, Consumption, GlobalStatic
 import numpy as np
 from .utils import tpa_to_kisq
 
@@ -9,8 +9,7 @@ from .utils import tpa_to_kisq
 
 # %%
 # Max Tons that can be consumed in a minute
-e_MaxLoa60 = 10.0
-e_MaxLoa15 = e_MaxLoa60 / 4.0
+
 
 # %%
 # Soil Heating Fire Intensity Array
@@ -18,37 +17,19 @@ e_MaxLoa15 = e_MaxLoa60 / 4.0
 # each position of the array is 15 seconds
 # These fire intensity values are used to do the non-duff soil
 # so we only store the fire intensity for wood liter herb shrub
-eC_SFI = 6000  # Soil Heating fire intensity array
-fr_SFI = np.zeros(eC_SFI + 1)
-fr_SFIhs = np.zeros(eC_SFI + 1)
+
 
 # %%
-def HSBI_Next(f_HS, f_LWfi, Con: Consumption):
-    iX_SFI = 4
-    fr_SFI = np.zeros(eC_SFI + 1)
-    fr_SFIhs = np.zeros(eC_SFI + 1)
-    HSBI_FirstMinute(f_HS, f_LWfi, Con)
-    #fix f_Con
-    # Conditionally execute Put()
-    if Con.SFI_gfbox <= 0:
-        fr_SFIhs[iX_SFI] = Con.SFI_HSFI  # Herb Shrub fire intensity
-        # TODO: what is f_LWfi? should be an input?
-        fr_SFI[iX_SFI] = f_LWfi  # Litter wood fire intensity
-        iX_SFI = iX_SFI + 1
-        if iX_SFI > eC_SFI:
-            iX_SFI = eC_SFI
-
-    elif Con.SFI_gfbox < e_MaxLoa15:
-        f_Con = Con.SFI_gfbox
-        Con.SFI_gfbox = 0
+def HSBI_Next(load_rm, sim_params:GlobalStatic):
+    if load_rm < sim_params.hs_maxload15:
+        amount_consumed = load_rm
+        load_rm = 0
     else:
-        f_Con = e_MaxLoa15
-        Con.SFI_gfbox = Con.SFI_gfbox - f_Con
-
-    Con.SFI_conN = f_Con
-    Con.SFI_HSFI = xBRN_Intensity(f_Con, 15.0)
-    return 1
-
+        amount_consumed = sim_params.hs_maxload15
+        load_rm = load_rm - amount_consumed
+    
+    hsfi = xBRN_Intensity(amount_consumed, 15.0)
+    return hsfi, load_rm
 
 
 # %%
@@ -66,72 +47,38 @@ def HSBI_Next(f_HS, f_LWfi, Con: Consumption):
 # f_LWfi..Litter Wood fire intensity,
 # Out: af_Con...amount of Herb Shrub consumed
 # af_FI....fire intenstiy from Herb Shrub
-def HSBI_FirstMinute(f_HS, f_LWfi, Cons: Consumption):
-    x = e_MaxLoa60 / 2.0
-
-    if f_HS < x :
-        # Define multiplying factors
-        multiplying_factors = {
+def HSBI_FirstMinute(f_HS, sim_params:GlobalStatic):
+  
+    half_maxload60 = sim_params.hs_maxload60 / 2.0
+    smallload_factors = {
             'A': 0.10, 
             'B': 0.20, 
             'C': 0.30,
             'D': 0.40,
             }
-        f_TotCon = 0
-        for i, element in enumerate(multiplying_factors):
-            f_TotCon += f_HS * multiplying_factors[element]
-            fr_SFIhs[i] = xBRN_Intensity(f_HS * multiplying_factors[element], 15.0) 
-        
-        iX_SFI = 4
-
-        # Fire intensity for entire load for 1 minute
-        fi = xBRN_Intensity(f_TotCon, 60.0)
-
-        Cons.SFI_conFM = f_TotCon
-        Cons.SFI_HSFI = fi
-
-        Cons.SFI_gfbox = f_HS - f_TotCon
-
-        if Cons.SFI_gfbox < 0:
-            Cons.SFI_gfbox = 0
-
-    else:
-        f = e_MaxLoa15
-        multiplying_factors = {
+    bigload_factors = {
             'B': 0.34, 
             'C': 0.54,
             'D': 1.0,
             }
-        g = 0
-        for i, element in enumerate(multiplying_factors):
-            g += f * multiplying_factors[element]
-            A = x - g
 
-        f_TotCon = g + A
-        Cons.SFI_conFM = f_TotCon
+    if f_HS < half_maxload60 :
+        # Define multiplying factors
+        f_TotCon = 0
+        for factor in smallload_factors:
+            f_TotCon += f_HS * smallload_factors[factor]
 
-        Cons.SFI_gfbox = f_HS - f_TotCon
+    else:
+        load_sum = 0
+        for factor in bigload_factors:
+            load_sum += sim_params.hs_maxload15 * bigload_factors[factor]
+        A = half_maxload60 - load_sum
+        f_TotCon = load_sum + A
         
-        fi = xBRN_Intensity(f_TotCon, 60.0)
-        Cons.SFI_HSFI = fi
-
-        if Cons.SFI_gfbox < 0:
-            Cons.SFI_gfbox = 0
-
-    # Store the Litter Wood fire intensity           */
-    # fire intenstiy = 1 watt = 1 joule per second   */
-    # Ramp up intensity for first minute,            */
-    # take to total jouls, divide into 1/4 minutes  */
-    f = f_LWfi * 60.0
-    lwfi_multiplying_factors = {
-        'a': 0.10, 
-        'b': 0.20, 
-        'c': 0.30,
-        'd': 0.40,
-        }
-    for i, element in enumerate(lwfi_multiplying_factors):
-        fr_SFI[i] = ((f * lwfi_multiplying_factors[element]) / 15.0)
-    return 1
+    # Fire intensity for entire load for 1 minute
+    load_rm = max(f_HS - f_TotCon, 0)
+    hsfi = xBRN_Intensity(f_TotCon, 60.0)
+    return hsfi, load_rm
 
 
 # %%
