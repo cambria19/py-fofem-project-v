@@ -196,7 +196,8 @@ Name: SetComponents
 """
 
     
-def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Consumption, sigma_vals:SigmaVals, flinput:FuelloadInput, fuel_component: FuelComponent, s_FIC, d_Time):
+def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Consumption, flinput:FuelloadInput, fuel_component: FuelComponent, s_FIC, d_Time):
+    sigma_vals = SigmaVals()
     interaction_index = 0
     d_Coarse = 0
  
@@ -339,7 +340,7 @@ def ES_FlaSmo(con: Consumption):
 # Name: ES_Calc
 def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: ComponentInteraction, flinput: FuelloadInput, fuel_component : FuelComponent, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time):
 
-    d_Coarse = save_consumed_amounts(all_fuels, interactions, con, sigma_vals, flinput, fuel_component, s_FIC, d_Time)
+    d_Coarse = save_consumed_amounts(all_fuels, interactions, con, flinput, fuel_component, s_FIC, d_Time)
 #/* Get wood lit consumed in smolder and Flame */
 # f_SmoWL, f_FlaWL, f_Smo1k, f_Fla1k = ES_FlaSmo(con)
 #/* 8-20-18 - See Note-2 above */ 
@@ -619,7 +620,7 @@ def GetUserinput_EFs(expEF: Expanded_EmissionFactor, filepath, filter_by, filter
 # * NOTE: Python: Urbanski EFs coming from GetUrbanski_EFs function      
 def ES_Calc_New(con:Consumption, sigma_vals:SigmaVals, emi:Emission, expef: Expanded_EmissionFactor, flinput: FuelloadInput, interactions: ComponentInteraction, fuel_component: FuelComponent, all_fuels, s_FIC, d_DuffCon, d_HSFB , d_Time):
     #set individual wood and lit fuel loads and percent smolder
-    d_Coarse =  save_consumed_amounts(all_fuels, interactions, con, sigma_vals, flinput, fuel_component, s_FIC, d_Time)
+    d_Coarse =  save_consumed_amounts(all_fuels, interactions, con, flinput, fuel_component, s_FIC, d_Time)
 
     Smocon = [ ]
     Flacon = [ ]
