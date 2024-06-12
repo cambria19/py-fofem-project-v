@@ -20,8 +20,6 @@ from .utils import kgsq_to_tpa
 # fire intensity componant array
 # dendry is dry bulk density
 # wnoduff is woody fuels no duff
-sigma_vals = SigmaVals()
-sim_params = GlobalStatic()
 
 class FIC:
     def __init__(self, all_fuels):
@@ -69,6 +67,7 @@ Desc: for the current time step save each components info
 """
 
 def FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels):
+    sigma_vals = SigmaVals()
     # print(type(cr_FS))
     # print(cr_FS)
     s_FIC = FIC(all_fuels)  # Create an instance of the FIC class
@@ -111,7 +110,8 @@ Desc: Get the percent of 1k hour fuel that goes up in smoldering
 """
 
 
-def FIC_1kSmoPercent(sigma_vals: SigmaVals, s_FIC):
+def FIC_1kSmoPercent(s_FIC):
+    sigma_vals = SigmaVals()
     tot = 0
     smo = 0
     for i, d_SIRat in enumerate(s_FIC.sigma):
@@ -223,18 +223,19 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
         if fuel_component.sigma <= d_SURat_DWk_3_6:
             flinput.f_Rot_DW20 += component_remaining
             con.d_cn_1kHr += d_Con
-            con.d_cn_1kSmoPerCent = FIC_1kSmoPercent(sigma_vals, s_FIC)
+            con.d_cn_1kSmoPerCent = FIC_1kSmoPercent(s_FIC)
 
         elif fuel_component.sigma <= d_SURat_DW100:
             flinput.f_DW100 += component_remaining
             con.d_cn_100Hr += d_Con
             con.d_cn_100HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW100, s_FIC)
-            print(con.d_cn_100HrSmoPerCent)
+            print("100hrSmoPercent:", con.d_cn_100HrSmoPerCent)
 
         elif fuel_component.sigma <= d_SURat_DW10:
             flinput.f_DW10 += component_remaining
             con.d_cn_10Hr += d_Con
             con.d_cn_10HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW10, s_FIC)
+            print("10hrSmoPercent:", con.d_cn_10HrSmoPerCent)
 
         elif fuel_component.sigma <= d_SURat_DW1:
             flinput.f_DW1 += component_remaining
