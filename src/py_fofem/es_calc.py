@@ -96,7 +96,7 @@ def FIC_SmoPercent(d_SURat, s_FIC):
     try:
         # Check the value of s_FIC.sigma during the test
         for i, sigma_value in enumerate(s_FIC.sigma):
-            # print(f"s_FIC.sigma[{i}] = {sigma_value}")
+            print(f"s_FIC.sigma[{i}] = {sigma_value}")
             if sigma_value == d_SURat and s_FIC.cr_FS[i] == "S":
                 return 1.0
         return 0
@@ -213,7 +213,6 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
         
         if d_Con > 0:
             d_Time = con.dr_Done[i]
-        con.dr_Dif = [0] * len(all_fuels)
         con.dr_Dif[i] = con.dr_Lst[i] - con.dr_Cur[i] #take difference sine last timestep to get acount consumed this timestep
         
         d_SURat_DW1 = sigma_vals.e_SURat_DW1 + 1.0
@@ -225,7 +224,7 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
             flinput.f_Rot_DW20 += component_remaining
             con.d_cn_1kHr += d_Con
             con.d_cn_1kSmoPerCent = FIC_1kSmoPercent(s_FIC)
-
+            print("1khrSmoPercent:", con.d_cn_1kHrSmoPerCent)
         elif fuel_component.sigma <= d_SURat_DW100:
             flinput.f_DW100 += component_remaining
             con.d_cn_100Hr += d_Con
@@ -242,12 +241,13 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
             flinput.f_DW1 += component_remaining
             con.d_cn_1Hr += d_Con
             con.d_cn_1HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW1, s_FIC)
+            print("1hrSmoPercent:", con.d_cn_1HrSmoPerCent)
 
         else:
             flinput.f_Lit += con.dr_Cur[i]
             con.d_cn_Lit += d_Con
             con.d_cn_LitSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_Lit, s_FIC)
-      
+            print("LitSmoPercent:", con.d_cn_LitSmoPerCent)
         d_SAV = sigma_vals.e_SURat_DWk_3_6 + 1.0
         s = fuel_component.sigma
         if s <= d_SAV:
