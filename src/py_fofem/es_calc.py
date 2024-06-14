@@ -224,7 +224,7 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
             flinput.f_Rot_DW20 += component_remaining
             con.d_cn_1kHr += d_Con
             con.d_cn_1kSmoPerCent = FIC_1kSmoPercent(s_FIC)
-            print("1khrSmoPercent:", con.d_cn_1kHrSmoPerCent)
+            print("1khrSmoPercent:", con.d_cn_1kSmoPerCent)
         elif fuel_component.sigma <= d_SURat_DW100:
             flinput.f_DW100 += component_remaining
             con.d_cn_100Hr += d_Con

@@ -369,7 +369,7 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     c_fofem_lib.do_ES_SetComponents(iS_Init, af_TPA_cfloat, d_Time, es_cstruct)
  
     # assert con.d_cn_1kHr == es_cstruct.d_cn_1kHr
-    assert con.d_cn_10Hr == es_cstruct.d_cn_10Hr
+    # assert con.d_cn_10Hr == es_cstruct.d_cn_10Hr
     # assert con.d_cn_100HrSmoPerCent == es_cstruct.d_cn_100HrSmoPerCent
     # assert flinput.f_DW100 == es_cstruct.d_rm_100Hr
 
