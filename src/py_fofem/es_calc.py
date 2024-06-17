@@ -20,8 +20,6 @@ from .utils import kgsq_to_tpa
 # fire intensity componant array
 # dendry is dry bulk density
 # wnoduff is woody fuels no duff
-sigma_vals = SigmaVals()
-sim_params = GlobalStatic()
 
 class FIC:
     def __init__(self, all_fuels):
@@ -69,6 +67,7 @@ Desc: for the current time step save each components info
 """
 
 def FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels):
+    sigma_vals = SigmaVals()
     # print(type(cr_FS))
     # print(cr_FS)
     s_FIC = FIC(all_fuels)  # Create an instance of the FIC class
@@ -97,7 +96,7 @@ def FIC_SmoPercent(d_SURat, s_FIC):
     try:
         # Check the value of s_FIC.sigma during the test
         for i, sigma_value in enumerate(s_FIC.sigma):
-            # print(f"s_FIC.sigma[{i}] = {sigma_value}")
+            print(f"s_FIC.sigma[{i}] = {sigma_value}")
             if sigma_value == d_SURat and s_FIC.cr_FS[i] == "S":
                 return 1.0
         return 0
@@ -111,7 +110,8 @@ Desc: Get the percent of 1k hour fuel that goes up in smoldering
 """
 
 
-def FIC_1kSmoPercent(sigma_vals: SigmaVals, s_FIC):
+def FIC_1kSmoPercent(s_FIC):
+    sigma_vals = SigmaVals()
     tot = 0
     smo = 0
     for i, d_SIRat in enumerate(s_FIC.sigma):
@@ -196,7 +196,8 @@ Name: SetComponents
 """
 
     
-def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Consumption, sigma_vals:SigmaVals, flinput:FuelloadInput, fuel_component: FuelComponent, s_FIC, d_Time):
+def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Consumption, flinput:FuelloadInput, fuel_component: FuelComponent, s_FIC, d_Time):
+    sigma_vals = SigmaVals()
     interaction_index = 0
     d_Coarse = 0
  
@@ -212,7 +213,6 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
         
         if d_Con > 0:
             d_Time = con.dr_Done[i]
-        con.dr_Dif = [0] * len(all_fuels)
         con.dr_Dif[i] = con.dr_Lst[i] - con.dr_Cur[i] #take difference sine last timestep to get acount consumed this timestep
         
         d_SURat_DW1 = sigma_vals.e_SURat_DW1 + 1.0
@@ -223,29 +223,31 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
         if fuel_component.sigma <= d_SURat_DWk_3_6:
             flinput.f_Rot_DW20 += component_remaining
             con.d_cn_1kHr += d_Con
-            con.d_cn_1kSmoPerCent = FIC_1kSmoPercent(sigma_vals, s_FIC)
-
+            con.d_cn_1kSmoPerCent = FIC_1kSmoPercent(s_FIC)
+            print("1khrSmoPercent:", con.d_cn_1kSmoPerCent)
         elif fuel_component.sigma <= d_SURat_DW100:
             flinput.f_DW100 += component_remaining
             con.d_cn_100Hr += d_Con
             con.d_cn_100HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW100, s_FIC)
-            print(con.d_cn_100HrSmoPerCent)
+            print("100hrSmoPercent:", con.d_cn_100HrSmoPerCent)
 
         elif fuel_component.sigma <= d_SURat_DW10:
             flinput.f_DW10 += component_remaining
             con.d_cn_10Hr += d_Con
             con.d_cn_10HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW10, s_FIC)
+            print("10hrSmoPercent:", con.d_cn_10HrSmoPerCent)
 
         elif fuel_component.sigma <= d_SURat_DW1:
             flinput.f_DW1 += component_remaining
             con.d_cn_1Hr += d_Con
             con.d_cn_1HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW1, s_FIC)
+            print("1hrSmoPercent:", con.d_cn_1HrSmoPerCent)
 
         else:
             flinput.f_Lit += con.dr_Cur[i]
             con.d_cn_Lit += d_Con
             con.d_cn_LitSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_Lit, s_FIC)
-      
+            print("LitSmoPercent:", con.d_cn_LitSmoPerCent)
         d_SAV = sigma_vals.e_SURat_DWk_3_6 + 1.0
         s = fuel_component.sigma
         if s <= d_SAV:
@@ -338,7 +340,7 @@ def ES_FlaSmo(con: Consumption):
 # Name: ES_Calc
 def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: ComponentInteraction, flinput: FuelloadInput, fuel_component : FuelComponent, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time):
 
-    d_Coarse = save_consumed_amounts(all_fuels, interactions, con, sigma_vals, flinput, fuel_component, s_FIC, d_Time)
+    d_Coarse = save_consumed_amounts(all_fuels, interactions, con, flinput, fuel_component, s_FIC, d_Time)
 #/* Get wood lit consumed in smolder and Flame */
 # f_SmoWL, f_FlaWL, f_Smo1k, f_Fla1k = ES_FlaSmo(con)
 #/* 8-20-18 - See Note-2 above */ 
@@ -618,7 +620,7 @@ def GetUserinput_EFs(expEF: Expanded_EmissionFactor, filepath, filter_by, filter
 # * NOTE: Python: Urbanski EFs coming from GetUrbanski_EFs function      
 def ES_Calc_New(con:Consumption, sigma_vals:SigmaVals, emi:Emission, expef: Expanded_EmissionFactor, flinput: FuelloadInput, interactions: ComponentInteraction, fuel_component: FuelComponent, all_fuels, s_FIC, d_DuffCon, d_HSFB , d_Time):
     #set individual wood and lit fuel loads and percent smolder
-    d_Coarse =  save_consumed_amounts(all_fuels, interactions, con, sigma_vals, flinput, fuel_component, s_FIC, d_Time)
+    d_Coarse =  save_consumed_amounts(all_fuels, interactions, con, flinput, fuel_component, s_FIC, d_Time)
 
     Smocon = [ ]
     Flacon = [ ]
