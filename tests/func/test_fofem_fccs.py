@@ -33,7 +33,7 @@ c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib
 
 #test burn_run
 
-fuel_moistures1 = [0.15,  0.12,  0.10,  0.08, 0.1, 0.40] #mois_1kh, mois_100h, mois_10h, mois_1h, mois_lit, mois_duff
+fuel_moistures1 = [0.15000000596046448,  0.12000000476837158,  0.10000000149011612,  0.079999998211860657, 0.10000000149011612, 0.40] #mois_1kh, mois_100h, mois_10h, mois_1h, mois_lit, mois_duff
 fuel_moistures2 = [0.1,  0.1,  0.1,  0.05, 0.05, 0.10]
 fuel_moistures3 = [0.4,  0.3,  0.2,  0.1, 0.1, 0.80]
 
@@ -67,10 +67,10 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
         
         #for row in fuelload_reader:
         #    all_fuelbednames.append(row[4])
-        all_fuelbednames = ["238 Pacific silver fir -- mountain hemlock forest"]
-        #all_fuelbednames = ["231 Gambel oak -- Rocky Mountain juniper -- ponderosa pine f"]
+        #all_fuelbednames = ["238 Pacific silver fir -- mountain hemlock forest"]
+        all_fuelbednames = ["030 Turbinella oak -- alderleaf mountain mahogany shrubland"]
     timestep = 15
-    for fuelbed_name in all_fuelbednames:
+    for fuelbed_name in all_fuelbednames[:38]:
         logging.info(f"fuelbed = {fuelbed_name}")
         allcon_py, season, region, gf_TotConTPA = main(lat, lon, date, fuelbed_name, timestep, fuel_moistures, tamb, u, per_cro_brn, fuelcat, dufftype)
         
@@ -149,7 +149,7 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
                     if math.isnan(allcon_py[time][fuelbed_index]):
                         allcon_py[time][fuelbed_index] = 0
     
-                    assert allcon_py[time][fuelbed_index] == pytest.approx(allcon_c[(time*20)+fuelbed_index], abs = 1e-3), f"failed at index ({fuelbed_name}, {time},{fuelbed_index}), python = {allcon_py[time][fuelbed_index]}, c = {c_value}"
+                    assert allcon_py[time][fuelbed_index] == pytest.approx(allcon_c[(time*20)+fuelbed_index], abs = 1e-4), f"failed at index ({fuelbed_name}, {time},{fuelbed_index}), python = {allcon_py[time][fuelbed_index]}, c = {c_value}"
  
 
 

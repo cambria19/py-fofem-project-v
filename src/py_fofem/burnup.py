@@ -2,7 +2,7 @@ import logging
 import json
 import math
 import numpy as np
-from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, GlobalStatic, PointDynamic, Consumption, HSFBDCon, ConOutput, e_DuffType, SigmaVals, Emission
+from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, GlobalStatic, PointDynamic, Consumption, ConOutput, e_DuffType, SigmaVals, Emission
 from .duff import duff_manager
 from .es_calc import save_consumed_amounts, es_calc
 from .utils import loc, tpa_to_kisq
@@ -340,11 +340,10 @@ def empirical_burn_rate_factor(fuel_component:FuelComponent, sim_params:GlobalSt
     heatk = fuel_component.dendry / 446.0       # effect of componant mass density (empirical)
     return heatk * 2.01e06 * (1.0 + delm)       # empirical burn rate factor J/cu m -K
     
-def calc_dw_burning_rates(dt, tf, rindef, all_fuels:list, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic, con:Consumption):
+def calc_dw_burning_rates(dt, tf, rindef, ad_Con, all_fuels:list, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic, con:Consumption):
     #Go through all component pairs and establish burning rates
     #for all componants that are ignited, extrapolate to end time dt
     interaction_index = 0
-    ad_Con = 0
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
         row_length = i + 2
         if fuel_component.flit == 0.0:      #not ignited
@@ -393,6 +392,7 @@ def calc_dw_burning_rates(dt, tf, rindef, all_fuels:list, fuel_component:FuelCom
     
 def start(all_fuels, dt, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic, con:Consumption):
     rindef = 1.0e30
+    ad_Con = 0
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
         heatk =  empirical_burn_rate_factor(fuel_component, sim_params)
         fuel_component.work = 1.0 / (255.0 * heatk) # normalize out driving temperature difference (Tfire-Tchar) to average value of ab experiments used to find above constants
@@ -457,7 +457,7 @@ def start(all_fuels, dt, interactions:ComponentInteraction, env_var:PointDynamic
                 interactions.tign[interaction_index] -= trt
             interaction_index = interaction_index + 1
                 
-    ad_Con = calc_dw_burning_rates(dt, tf, rindef, all_fuels, fuel_component, interactions, env_var, sim_params, con)
+    ad_Con = calc_dw_burning_rates(dt, tf, rindef, ad_Con, all_fuels, fuel_component, interactions, env_var, sim_params, con)
     return 0
     #return ad_Con
 
@@ -578,7 +578,7 @@ def calc_avg_heat_per_sec(interaction_index, tnext, dt, gi, r, tamb, diameter, t
     return max(0.0, qdsum / tspan) #average heat/second
 
 
-def drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, env_var:PointDynamic, fuel_component:FuelComponent, interacting_component:FuelComponent, interactions:ComponentInteraction, sim_params:GlobalStatic):
+def drying_not_burning(i, j, interaction_index, dt, tnext, tnow, dryt, fid, rindef, ad_Con, env_var:PointDynamic, fuel_component:FuelComponent, interacting_component:FuelComponent, interactions:ComponentInteraction, sim_params:GlobalStatic):
     r, gi = get_preignite_params(i, j, fid, env_var, interacting_component)
     tf = TempF(gi, r, env_var.tamb)
     ts = env_var.tamb
@@ -597,11 +597,32 @@ def drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, en
     interactions.tign[interaction_index] = 0.5 * (dryt + dtlite)
     # If larger component will ignite before time step over , must interpolate
     if tnext > interactions.tign[interaction_index]:
-        ts = sim_params.tchar
-        hf, hb, en = HeatExchange(interactions.diam[interaction_index], tf, ts, sim_params.condry, env_var.u, env_var.d)
-        interactions.qdot[interaction_index][0] = hb * max(tf - ts, 0.0)
+        ignite_before_tnext(tf, dia, ad_Con, interaction_index, dt, tnext, tnow, env_var, fuel_component, interactions, sim_params)
+        
+
+def ignite_before_tnext(tf, dia, ad_Con, interaction_index, dt, tnext, tnow, env_var:PointDynamic, fuel_component:FuelComponent, interactions:ComponentInteraction, sim_params:GlobalStatic):
+    # If larger component will ignite before time step over , must interpolate
+    ts = sim_params.tchar
+    hf, hb, en = HeatExchange(interactions.diam[interaction_index], tf, ts, sim_params.condry, env_var.u, env_var.d)
+    interactions.qdot[interaction_index][0] = hb * max(tf - ts, 0.0)
+    interactions.ddot[interaction_index] = interactions.qdot[interaction_index][0] * fuel_component.work
+    delt = tnext - interactions.tign[interaction_index]
+    dnext = max(0.0, dia - delt * interactions.ddot[interaction_index])
+    wnext = interactions.WOO[interaction_index] * (dnext / dia)**2
+    if dnext == 0.0:
+      interactions.tout[interaction_index] = tnow + dia / interactions.ddot[interaction_index]
+    elif (dnext > 0.0) and (dnext < dia):
+      rate = dia / (dia - dnext)
+      interactions.tout[interaction_index] = tnow + rate * dt
+    if (interactions.tout[interaction_index] > tnow):
+      ddt = min(dt, (interactions.tout[interaction_index] - tnow))
+      interactions.wodot[interaction_index] = (interactions.WOO[interaction_index] - wnext) / ddt
+    else:
+      interactions.wodot[interaction_index] = 0.0
+    interactions.diam[interaction_index] = dnext
+    ad_Con = ad_Con + (interactions.WOO[interaction_index] - wnext)
+    interactions.WOO[interaction_index] = wnext
     
-                
 
 
 def step(all_fuels, dt, now, tin, fid, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
@@ -669,7 +690,7 @@ def step(all_fuels, dt, now, tin, fid, interactions:ComponentInteraction, env_va
             # See if larger component has reached outer surface drying stage yet
             dryt = interactions.tdry[interaction_index]
             if tnow >= dryt and tnow < tlit: #check of drying has started but ignition has not occured
-                drying_not_burning(i, j, interaction_index, dt, tnext, dryt, fid, rindef, env_var, fuel_component, interacting_component, interactions, sim_params)
+                drying_not_burning(i, j, interaction_index, dt, tnext, tnow, dryt, fid, rindef, ad_Con, env_var, fuel_component, interacting_component, interactions, sim_params)
                 interaction_index = interaction_index + 1
                 continue
 
@@ -1064,7 +1085,7 @@ def component_arrays_tocsv(fh, d_time, all_fuels):
 
     
     
-def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, sim_params:GlobalStatic, dufftype:e_DuffType):
+def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, sim_params:GlobalStatic, dufftype:e_DuffType):
     interactions_csv = open('brn_out_py.csv', 'w', newline='')
     brn_out_py = csv.writer(interactions_csv, quoting=csv.QUOTE_MINIMAL)
     brn_out_py.writerow(['time','xmat','tdry','tign','tout','WOO','wodot','diam','ddot','qcum','tcum','acum']) #write header of csv
@@ -1076,9 +1097,9 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
     
     #TODO break first 60s up
     nruns = 0  
-    d_HerShr = hsfbdcon.f_HerCon + hsfbdcon.f_ShrCon
+    d_HerShr = con_out.f_HerCon + con_out.f_ShrCon
     if  d_HerShr != 0:
-     f_ShrPercent = hsfbdcon.f_ShrCon / d_HerShr
+     f_ShrPercent = con_out.f_ShrCon / d_HerShr
     else:
      f_ShrPercent = 0; 
      
@@ -1091,7 +1112,7 @@ def brn_run(all_fuel, dt, hsfbdcon: HSFBDCon, flinput: FuelloadInput, con_out: C
 
     component_arrays_tocsv(brn_comp_py, 0, all_fuel) #initial conditions
 
-    d_tdf, ad_Duf_CPTS, d_dfi = DuffBurn(flinput.f_Duff, env_var.dfm, hsfbdcon.f_DufPer, dufftype)
+    d_tdf, ad_Duf_CPTS, d_dfi = DuffBurn(flinput.f_Duff, env_var.dfm, con_out.f_DufPer, dufftype)
     d_Duf_Tot = ad_Duf_CPTS * d_tdf
     
     #save_con_per_dt(1, now, all_fuel, interactions, con)
