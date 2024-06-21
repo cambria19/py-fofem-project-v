@@ -3,114 +3,53 @@ import math
 
 from .utils import InchToMilMeter, MilMeterToInch, tpa_to_mtph
 from .datatypes import ConOutput, FuelloadInput, e_Covergroup, e_FuelCat, e_Region, PointDynamic
-
-# Functions for doing duff calculations (from FOF_DUF.cpp)
-# Equation numbers come from FOFEM user manual /https://www.firelab.org/sites/default/files/2021-02/FOFEM_6-7_User_Guide.pdf
-# default equation: duff_eq2
-
-# Equation 2:
-# Used for predicting percent duff consumption (%DC) from entire or average duff moisture (EDM) content in the Interior West and Pacific West.  This equation is also the default equation that FOFEM uses when it cannot find another duff consumption algorithm.
-#  %DC = 83.7 - 0.426 EDM
-# Source: Brown, J.K., Marsden, M.M., Ryan, K.C., Reinhardt, E.D. 1985. Predicting duff and woody fuel consumed by prescribed fire in the northern Rocky Mountains. USDA Forest Service Res. Pap. INT-337.
-
+from .utils import kisq_to_tpa
 
 def duff_eq2(con_out: ConOutput, env_var: PointDynamic):
+    # Used for predicting percent duff consumption (%DC) from entire or average duff moisture (EDM) content in the Interior West and Pacific West.  This equation is also the default equation that FOFEM uses when it cannot find another duff consumption algorithm.
+    # Source: Brown, J.K., Marsden, M.M., Ryan, K.C., Reinhardt, E.D. 1985. Predicting duff and woody fuel consumed by prescribed fire in the northern Rocky Mountains. USDA Forest Service Res. Pap. INT-337.
     con_out.f_DufPer = max(83.7 - (0.426 * env_var.dfm*100), 0)
-    return con_out.f_DufPer
-
-
-# Equation 15:  Used for predicting residual duff depth (RD) from average duff moisture (EDM) and preburn duff depth (DPRE). (PINE=1 if cover group is jack pine or 0 if other).
-# This equation was based on data assimilated from many studies and is used where a more site specific equation is lacking.
-# RD = -0.791 + 0.004 EDM + 0.8 DPRE + 0.56 PINE
-# subtract from DPRE to get depth reduction
-# percent consumed = depth reduction/depth *100
-# Source: Reinhardt, E.D., Keane, R.E., Brown, J.K., Turner, D.L. 1991. Duff consumption from prescribed fire in the U.S. and Canada: a broadly based empirical approach. Proceedings, 11th Conference on Fire and Forest Meteorology.
-
 
 def duff_eq15(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
-    # env_var.duff_moisture = moistdw1000
+    # This equation was based on data assimilated from many studies and is used where a more site specific equation is lacking.
+    # Source: Reinhardt, E.D., Keane, R.E., Brown, J.K., Turner, D.L. 1991. Duff consumption from prescribed fire in the U.S. and Canada: a broadly based empirical approach. Proceedings, 11th Conference on Fire and Forest Meteorology.
 
     if flinput.covergroup == e_Covergroup.RedJacPin:
         pine = 1
     else:
         pine = 0
-
-    residual_duff_depth = -0.791 + (0.004 * env_var.dfm*100) + (0.8 * flinput.f_DuffDepth) + (0.56 * pine)
-
-    f_DufRed = flinput.f_DuffDepth - residual_duff_depth
-
-    if f_DufRed > flinput.f_DuffDepth:
-        f_DufRed = flinput.f_DuffDepth
-
-    if residual_duff_depth < 0:
-        residual_duff_depth = 0
+        
+    residual_duff_depth = max(0, -0.791 + (0.004 * env_var.dfm*100) + (0.8 * flinput.f_DuffDepth) + (0.56 * pine))
+    f_DufRed = max(flinput.f_DuffDepth - residual_duff_depth, flinput.f_DuffDepth)
+    
     if flinput.f_DuffDepth > 0:
         con_out.f_DufPer = f_DufRed / flinput.f_DuffDepth * 100
     else:
         con_out.f_DufPer = 0
-    return con_out.f_DufPer
-
-
-# Equation 16:   Used for predicting duff consumption (%DR) in the Southeast except in pocosin cover groups.
-# PreDL110=litter load+duff load+1-hr load+10-hr load,
-# EDM=entire duff moisture,
-# PreL110=preburn litter load+1-hr+10-hr,
-# DuLittCons=load of litter+duff consumed
-# DuLittCons = 3.4958 + (0.3833 PreDL110) – (0.0237 EDM) – (5.6075/PreDL110)
-# If DuLittCons <= PreL110 then %DR = 0
-# If DuLittCons > PreL110 then %DR = ((DuLittCons – PreL110) / (PreDL110 – PreL110)) * 100%
-# Source: Hough, W.A. 1978. Estimating available fuel weight consumed by prescribed fires in the south. USDA Forest Service Res. Pap. SE-187.
-
 
 def duff_eq16(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
-
-    f_WPRE = flinput.f_Lit + flinput.f_Duff
+    # Used for predicting duff consumption (%DR) in the Southeast except in pocosin cover groups.
+    # Source: Hough, W.A. 1978. Estimating available fuel weight consumed by prescribed fires in the south. USDA Forest Service Res. Pap. SE-187.
+    lit_load_tpa = kisq_to_tpa(flinput.f_Lit)/0.8 #undo modifications made for burnup
+    duff_load_tpa = kisq_to_tpa(flinput.f_Duff)
+    f_WPRE = lit_load_tpa + duff_load_tpa
 
     if f_WPRE > 0:
         f_W = 3.4958 + (0.3833 * f_WPRE) - (0.0237 * env_var.dfm*100) - (5.6075 / f_WPRE)
     else:
         f_W = 0
 
-    if f_W < 0 or f_W <= flinput.f_Lit or f_WPRE == 0:
+    if f_W < 0 or f_W <= lit_load_tpa or f_WPRE == 0:
         con_out.f_DufPer = 0
     else:
-        con_out.f_DufPer = min(max(100 * ((f_W - flinput.f_Lit) / (f_WPRE - flinput.f_Lit)), 0), 100)
-    return con_out.f_DufPer
-
-# Equation 17: Piles: FOFEM assumes nominal duff consumption in pile burning (Below the piles).
-#%DR=% duff reduction %DR = 10%
-# Source: Anecdotal evidence
-
-
-def duff_eq17(con_out: ConOutput):
-    con_out.f_DufPer = 10
-    return con_out.f_DufPer
-
-# Equation 19: Chaparral: FOFEM assumes complete duff consumption in chaparral types.
-# %DR=% duff reduction %DR = 100%
-# Source: Anecdotal evidence
-
-
-def duff_eq19(con_out: ConOutput):
-    con_out.f_DufPer = 100
-    return con_out.f_DufPer
-
-
-# Equation 20:  Pocosin: Calculates root mat percent biomass consumption (%DR) for deep organic soils in the pocosin cover groups in the southeast US.
-# NOTE: This equations does not predict consumption of muck soils underlying the root mat.  The root mat and is divided into layers of no more than 4” thickness.
-# Consumption of each layer is calculated separately then summed as the total estimated consumption. Moisture content of layer 1 (MCLayer) is the duff moisture content set on the UI.
-# Moisture content of layers 2, 3, 4, and 5 are 3%, 9%, 18% and 30% greater, respectively, than the moisture content of layer 1.
-# Moisture content of layers 6 and greater are 12% higher than each previous layer. Percent consumption of each layer is calculated using the following logic:
-# If MCLayer <10 then %DR=100%
-# If MCLayer > 10 and MCLayer <30 then %DR = Load * (0.949932 + ((30- MCLayer)*0.00251))
-# If MCLayer > 30 and MCLayer < 140 then %DR =  Load *(1/(1 + (EXP(-1*(2.033-(0.043* MCLayer) + (0.44*Mineral Content*))))))
-# If MCLayer > 140 and MCLayer < 170 then %DR = Load * (0.143441-((MCLayer -140)*0.0049))
-# If MCLayer > 170 then %DR=0% *Mineral content is set to 5%
-# Source: Reardon 2016, per. comm.; Reardon, James; Hungerford, Roger; Ryan, Kevin 2007. Factors affecting sustained smoldering in organic soils from pocosin and pond pine woodland wetlands. International Journal of Wildland Fire. 16: 107-118.
-
+        con_out.f_DufPer = min(max(100 * ((f_W - lit_load_tpa) / (f_WPRE - lit_load_tpa)), 0), 100)
 
 def duff_eq20(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
-
+    # Pocosin: Calculates root mat percent biomass consumption (%DR) for deep organic soils in the pocosin cover groups in the southeast US.
+    # This equations does not predict consumption of muck soils underlying the root mat.  The root mat and is divided into layers of no more than 4” thickness.
+    # Consumption of each layer is calculated separately then summed as the total estimated consumption. 
+    # Source: Reardon 2016, per. comm.; Reardon, James; Hungerford, Roger; Ryan, Kevin 2007. Factors affecting sustained smoldering in organic soils from pocosin and pond pine woodland wetlands. International Journal of Wildland Fire. 16: 107-118.
+    
     mineral_content = 5.0
     if flinput.f_DuffDepth > 0:
         duff_load10th = flinput.f_Duff / (flinput.f_DuffDepth * 10)  # amount of duff per 10th of inch
@@ -126,13 +65,10 @@ def duff_eq20(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic)
     depth_remaining = flinput.f_DuffDepth
     duff_remaining = flinput.f_Duff
     mc_layer = env_var.dfm*100  # moisture content of layer, increases with depth
-
     moisture_increment = 0
     total_duff_consumed = 0
 
-    # loop through the layers
-
-    for layer in range(250):
+    for layer in range(250): # loop through the layers
         if mc_layer < 10:
             f_DufPer = 1
         elif (mc_layer >= 10) and (mc_layer < 30):
@@ -163,122 +99,59 @@ def duff_eq20(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic)
         # end loop
 
     con_out.f_DufPer = (total_duff_consumed / flinput.f_Duff) * 100
-    return con_out.f_DufPer
 
-#Name: Equ_CP_Red       Coastal Plain
-# Desc: Calc amount of Duff+Lit layer reduction
-# Calc amount of Duff layer reduction
-# This equations was developed by Geoff Wang, Clemson Univ. South
-# Carolina,
-# This equation works different that all other duff reduction eqs
-#        in that it works on duff + litter depth,
-# Note-1: Wang said to assume that there is 2 centimeters (20 millimeters)
-#         of litter in the forest floor depth, so I check, and as long as
-#         there is some litter (load) present then I add the 2 cm
-#     In: a_CI->f_DufDep
-#    Out: a_Duf->i_RedEqu..Equation number
-#         a_Duf->f_Red.....Amuont of duff reduction
 
 def Equ_CP_Red(flinput: FuelloadInput, con_out: ConOutput):
-    e_LitLay = 20.0   #20 millimeter litter layer
-
+    # Calc amount of Duff+Lit layer reduction in Coastal Plains
+    # Calc amount of Duff layer reduction
+    # This equations was developed by Geoff Wang, Clemson Univ. South
+    # Carolina,
+    # This equation works different that all other duff reduction eqs in that it works on duff + litter depth
+    
     if flinput.f_DuffDepth <= 0:
         return
+    e_LitLay = 20.0   #assume there is at least 20 millimeter litter layer if any
     Td = InchToMilMeter(flinput.f_DuffDepth)  #Tot depth in millimeters
 
-    if flinput.f_Lit > 0:
+    if kisq_to_tpa(flinput.f_Lit) > 0:
         Td += e_LitLay
     
-    Y = -9.939+(0.896 * Td)-(29.582 / Td)
-
-    if Y > Td:    #Shouldn't Happen, check  Consumd
-        Y = Td    #doesn't exceed, total depth
-
-    if Y < 0:
-        Y = 0
-
-    Dr = Y - e_LitLay  #take away the lit thickness
-    if Dr < 0:    #would mean lit wasn't all consmed
-        Dr = 0
-
+    Y = min(max(-9.939+(0.896 * Td)-(29.582 / Td), Td), 0)
+    Dr = min(Y - e_LitLay, 0)  #take away the lit thickness
     con_out.f_DufRed = MilMeterToInch(Dr)  #Amount of reductin in inches
-
-# Name:  Equ_CP_Per      Coastal Plain
-#  Desc:  Duff AND Litter percent of reduction
-#         This equations was developed by Geoff Wang, Clemson Univ. South
-#          Carolina,
-#         Unlike all other duff reduction equations this one also does
-#          litter and uses litter moisture (not duff moisture)
-#  How it Works:
-#         The eq gives the total amount consumed, from that we determine
-#          how much litter was consumed and how much duff gets consumed.
-#         We assume that any & all litter gets consumed before any duff.
-#         So if:
-#             prefire Lit = 5 and Duf = 5
-#             Total Consumed = 2.5
-#             Then, 50 percent of the litter is consumed, but no Duff
-#         If:
-#             Total Consumed = 7.5
-#             Then, 100 percent of litter and 50 percent of duff is consumed
-#  Note-1: I ask and they said this was in 0 -> 100
-# 
-#    In:  a_CI.....see below
-#   Out:  a_DUF....see below this return Litter and Duff percents
-    
+  
 def Equ_CP_Per(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic):
-
+    # Duff AND Litter percent of reduction for Coastal Pains
+    # This equations was developed by Geoff Wang, Clemson Univ. South Carolina, Unlike all other duff reduction equations this one also does litter and uses litter moisture (not duff moisture)
+    # The eq gives the total amount consumed, from that we determine how much litter was consumed and how much duff gets consumed.
+    # We assume that any & all litter gets consumed before any duff.
+    
+    lit_load_tpa = kisq_to_tpa(flinput.f_Lit)
     con_out.f_DufEq = 30  #the equations number 
 
-    if flinput.f_Lit + flinput.f_Duff <= 0:
+    if lit_load_tpa + flinput.f_Duff <= 0:
         return
-    Ll = tpa_to_mtph(flinput.f_Lit)   #Get to Metric Tons
+    Ll = tpa_to_mtph(lit_load_tpa)   #Get to Metric Tons
     Dl = tpa_to_mtph(flinput.f_Duff)  #Lit Load and Duff Load
 
     X1_Load = Ll + Dl
     X2_LitMoi = env_var.f_LitMoi
-
-#Total amount consumed, includes litter and duff                         
-    Tc = -3.893 + ( (0.944*X1_Load) - (0.078*X2_LitMoi))
-
-    if Tc > X1_Load:
-        Tc = X1_Load
-    if Tc < 0:
-        Tc = 0
+                          
+    Tc = min(max(-3.893 + ( (0.944*X1_Load) - (0.078*X2_LitMoi)), 0), X1_Load) #Total amount consumed, includes litter and duff 
+    Dc = max(Tc - Ll, 0)    #Tot consmd minus pre-fir Lit load 
+    Lc = Tc - Dc    #Lit consmd is total - Duf consumed
     
-    Dc = Tc - Ll    #Tot consmd minus pre-fir Lit load 
-    if Dc <= 0:     #get amount of duff consumed
-        Dc = 0
-    
-    Lc = Tc - Dc    #Lit consmd is total - Duf consmd
-# Now determine the results as percents,  0 -> 100                          
-# Duff and Litter percents consumed are each kept separate 
+    # Now determine the results as percents,  0 -> 100                          
+    # Duff and Litter percents consumed are each kept separate 
     if Dl <= 0:
         con_out.f_DufPer = 0
     else:
-        con_out.f_DufPer = 100.0 * (Dc / Dl)
+        con_out.f_DufPer = min(100.0 * (Dc / Dl), 100)
 
     if Ll <= 0:
         con_out.f_LitPer = 0
     else:
-        con_out.f_LitPer = 100.0 * (Lc / Ll)
-
-#checks prevent any small over runs like - 100.00123  
-    if con_out.f_LitPer > 100.0:
-        con_out.f_LitPer = 100.0
-    
-    if con_out.f_DufPer > 100.0:
-        con_out.f_DufPer = 100.0
-        
-    con_out.f_LitEq = 30
-
-
-## Name: Equ_CP_MSE
-## Desc: Coastal Plain - Calculate Percent or Mineral Soil Exposure
-#def Equ_CP_MSE(con_out: ConOutput):
-#    hsfbdcon.f_MSEPer = 5.0
-#    hsfbdcon.i_MSEEqu = 32
-#
-# end numbered duff equations
+        con_out.f_LitPer = min(100.0 * (Lc / Ll), 100)
 
 
 def calc_duff_consumed(con_out: ConOutput, flinput: FuelloadInput):
@@ -291,14 +164,6 @@ def calc_duff_consumed(con_out: ConOutput, flinput: FuelloadInput):
     return duff_consumed
 
 
-# regional duff calcs
-
-
-def duff_default(con_out: ConOutput):
-    # if no other equations are better fits
-    con_out.f_DufEq = 2
-
-
 def duff_south_east(con_out: ConOutput, flinput: FuelloadInput):
     if flinput.covergroup == e_Covergroup.Pocosin:
         con_out.f_DufEq = 20
@@ -309,9 +174,8 @@ def duff_south_east(con_out: ConOutput, flinput: FuelloadInput):
 
 
 def duff_north_east(con_out: ConOutput, flinput: FuelloadInput):
-    if flinput.covergroup == e_Covergroup.WhiPinHem:
-        con_out.f_DufEq = 2
-    elif (flinput.covergroup == e_Covergroup.RedJacPin) or (flinput.covergroup == e_Covergroup.BalBRWSpr):
+    con_out.f_DufEq = 2
+    if (flinput.covergroup == e_Covergroup.RedJacPin) or (flinput.covergroup == e_Covergroup.BalBRWSpr):
         con_out.f_DufEq = 15
 
 
@@ -323,9 +187,9 @@ def call_duff_eq(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynam
     elif con_out.f_DufEq == 16:
         duff_eq16(con_out, flinput, env_var)
     elif con_out.f_DufEq == 17:
-        duff_eq17(con_out)
+        con_out.f_DufPer = 10 #Piles: FOFEM assumes nominal duff consumption in pile burning (Below the piles). Source: Anecdotal evidence
     elif con_out.f_DufEq == 19:
-        duff_eq19(con_out)
+        con_out.f_DufPer = 100 #Chaparral: FOFEM assumes complete duff consumption in chaparral types. Source: Anecdotal evidence
     elif con_out.f_DufEq == 20:
         duff_eq20(con_out, flinput, env_var)
     elif con_out.f_DufEq == 30:
@@ -337,9 +201,10 @@ def call_duff_eq(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynam
 
 
 def duff_manager(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
-    # if env_var.duff_moisture < 0.1: #env_var.duff_moisture must be greater than 0.1 to prevent problems in the soil heating model
-    #   con_out.f_DufPer = 100
-
+    #top level duff equation, duff equations will be selected based on region, fuel catagory and covertype and then percent consumed will be calculated accordingly. 
+    # Equation numbers come from FOFEM user manual /https://www.firelab.org/sites/default/files/2021-02/FOFEM_6-7_User_Guide.pdf
+    # default equation: duff_eq2
+    
     if flinput.fuelcat == e_FuelCat.Piles:  # calculate percent consumed for outliers
         # piles always consume 10%
         con_out.f_DufEq = 17
@@ -354,8 +219,8 @@ def duff_manager(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynam
         elif flinput.region == e_Region.SouthEast:
             duff_south_east(con_out, flinput)
         else:
-            con_out.f_DufEq = 0
-            logging.warning("Duff equation not set")
+            con_out.f_DufEq = 2
+            logging.warning("No region match, using default duff eq")
     call_duff_eq(con_out, flinput, env_var)
 
     if env_var.dfm <= 0.1:
@@ -367,6 +232,5 @@ def duff_manager(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynam
     con_out.f_DufCon = calc_duff_consumed(con_out, flinput)
     con_out.f_DufPos = flinput.f_Duff - con_out.f_DufCon
 
+    logging.info(f"Percent duff calculated = {str(con_out.f_DufPer)}, based on equation number {con_out.f_DufEq}")
 
-    logging.info("Percent duff calculated based on equation number " + str(con_out.f_DufEq))
-    logging.debug("duff percent consumed is: " + str(con_out.f_DufPer))

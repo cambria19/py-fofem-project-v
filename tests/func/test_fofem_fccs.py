@@ -37,27 +37,24 @@ fuel_moistures1 = [0.15000000596046448,  0.12000000476837158,  0.100000001490116
 fuel_moistures2 = [0.1,  0.1,  0.1,  0.05, 0.05, 0.10]
 fuel_moistures3 = [0.4,  0.3,  0.2,  0.1, 0.1, 0.80]
 
-@pytest.mark.parametrize("lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, dufftype", [#(37.4422246, -120.8096457, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, "Natural", e_DuffType.DuffHigh),  #pacificwest
-                                                                                           #(37.4422246, -120.8096457, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, "Natural", e_DuffType.DuffLow), #pacificwest
-                                                                                           #(37.4422246, -120.8096457, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, "Piles", e_DuffType.PeatLow), #pacificwest
-                                                                                           #(33.1781212, -86.8722401, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, "Natural", e_DuffType.DuffHigh),  #southeast
-                                                                                           #(33.1781212, -86.8722401, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, "Natural", e_DuffType.PeatHigh),#southeast
-                                                                                           #(33.1781212, -86.8722401, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, "Slash", e_DuffType.DuffLow),#southeast
-                                                                                           #(42.3082579, -84.9200788, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, "Natural", e_DuffType.DuffHigh),#northeast
-                                                                                           (42.3082579, -84.9200788, "2020-08-013_00:00:00", 30, 1, fuel_moistures1, 50, "Natural", e_DuffType.DuffLow),#northeast
-                                                                                           #(42.3082579, -84.9200788, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, "Piles", e_DuffType.DuffLow),#northeast
-                                                                                           #(39.0284634, -115.0822209, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, "Natural", e_DuffType.DuffHigh),#interiorwest
-                                                                                           #(39.0284634, -115.0822209, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, "Natural", e_DuffType.DuffLow),#interiorwest
-                                                                                           #(39.0284634, -115.0822209, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, "Slash", e_DuffType.DuffLow)#interiorwest
+@pytest.mark.parametrize("lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, dufftype", 
+                         [#(37.4422246, -120.8096457, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),  #pacificwest
+                          #(37.4422246, -120.8096457, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.DuffLow), #pacificwest
+                          #(37.4422246, -120.8096457, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, e_FuelCat.Piles, e_DuffType.PeatLow), #pacificwest
+                          #(33.1781212, -86.8722401, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),  #southeast
+                          #(33.1781212, -86.8722401, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.PeatHigh),#southeast
+                          #(33.1781212, -86.8722401, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, e_FuelCat.Slash, e_DuffType.DuffLow),#southeast
+                          #(42.3082579, -84.9200788, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),#northeast
+                          #(42.3082579, -84.9200788, "2020-08-013_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.DuffLow),#northeast
+                          #(42.3082579, -84.9200788, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, e_FuelCat.Piles, e_DuffType.DuffLow),#northeast
+                          #(39.0284634, -115.0822209, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),#interiorwest
+                          #(39.0284634, -115.0822209, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.DuffLow),#interiorwest
+                          (39.0284634, -115.0822209, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, e_FuelCat.Slash, e_DuffType.DuffLow)#interiorwest
                                                                                              ])
    
 def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, dufftype):
     
     fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
-    
-    errmess_cchar= ffi.new('char [100]')  
-    cons_cstruct = ffi.new('d_CI *')
-    conout_cstruct = ffi.new("d_CO *")
     
     with open(fccs_data_path, newline="") as fccs_csv:
         fuelload_reader = csv.reader(fccs_csv, delimiter=",")
@@ -65,19 +62,20 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
         
         all_fuelbednames = []
         
-        #for row in fuelload_reader:
-        #    all_fuelbednames.append(row[4])
+        for row in fuelload_reader:
+            all_fuelbednames.append(row[4])
         #all_fuelbednames = ["238 Pacific silver fir -- mountain hemlock forest"]
-        all_fuelbednames = ["030 Turbinella oak -- alderleaf mountain mahogany shrubland"]
+        #all_fuelbednames = ["021 Lodgepole pine forest"]
+        
     timestep = 15
-    for fuelbed_name in all_fuelbednames[:38]:
+    for fuelbed_name in all_fuelbednames[:20]:
         logging.info(f"fuelbed = {fuelbed_name}")
         allcon_py, season, region, gf_TotConTPA = main(lat, lon, date, fuelbed_name, timestep, fuel_moistures, tamb, u, per_cro_brn, fuelcat, dufftype)
         
         with open(fccs_data_path, newline="") as fccs_csv:
             fuelload_reader = csv.reader(fccs_csv, delimiter=",")
             next(fuelload_reader)  # skip header row
-
+            
             for i, row in enumerate(fuelload_reader):
                 if row[4] == fuelbed_name:
                     logging.debug(f'setting c loads: {i}, {row[4]}')
@@ -106,7 +104,7 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
                     cons_cstruct.f_Shrub = float(row[9])
                     cons_cstruct.cr_Region =  str(region)[9:].encode('ascii')
                     cons_cstruct.cr_Season =  str(season)[9:].encode('ascii')
-                    cons_cstruct.cr_FuelCategory =  str(fuelcat).encode('ascii')
+                    cons_cstruct.cr_FuelCategory =  str(fuelcat)[10:].encode('ascii')
                     cons_cstruct.cr_DufMoiMet =  b'Entire'
                     cons_cstruct.cr_CoverGroup = str(covergroup).encode('ascii')
                     cons_cstruct.cr_DuffType = str(dufftype)[11:].encode('ascii')
@@ -132,8 +130,8 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
             cons_cstruct.f_DR =               0.4
             cons_cstruct.f_TIMESTEP =         15
             cons_cstruct.f_CriInt =           15.0
+
             
-    
             c_fofem_lib.do_BRN_Init()
             c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
             c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
@@ -150,7 +148,9 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
                         allcon_py[time][fuelbed_index] = 0
     
                     assert allcon_py[time][fuelbed_index] == pytest.approx(allcon_c[(time*20)+fuelbed_index], abs = 1e-4), f"failed at index ({fuelbed_name}, {time},{fuelbed_index}), python = {allcon_py[time][fuelbed_index]}, c = {c_value}"
- 
+                    
+                #assert con_out.f_DufCon == conout_cstruct.f_DufCon, f"failed at index ({fuelbed_name}, {time},{fuelbed_index}), python = {con_out.f_DufCon}, c = {conout_cstruct.f_DufCon}"
+
 
 
 

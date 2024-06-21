@@ -70,20 +70,20 @@ def BRN_Intensity(f_con, f_sec):
 # Ret:  d_AmtCon......Amount Consumed.
 
 
-def Duff_CPTS(flinput:FuelloadInput, d_Duf_CPT, d_timeSec):
-    if flinput.f_Duff == 0:  # no duff left
-        return 0
+def Duff_CPTS(effective_duff_load, d_Duf_CPT, d_timeSec):
+    if effective_duff_load == 0:  # no duff left
+        d_AmtCon =  0
     if d_Duf_CPT == 0:  # nothing being consumed
-        return 0
-
+        d_AmtCon = 0
+    
     d_AmtCon = d_Duf_CPT * d_timeSec
 
-    if flinput.f_Duff >= d_AmtCon:  # check if there is enough left to consumed
-        flinput.f_Duff = flinput.f_Duff - d_AmtCon  # reduce total
+    if effective_duff_load >= d_AmtCon:  # check if there is enough left to consumed
+        effective_duff_load = effective_duff_load - d_AmtCon  # reduce total 
     else:  # not enough left so consumed the rest
-        d_AmtCon = flinput.f_Duff
-        flinput.f_Duff = 0
-        return d_AmtCon
+        d_AmtCon = effective_duff_load
+        effective_duff_load = 0
+    return d_AmtCon, effective_duff_load
 
 
 # wodot , ash , htval , maxno , number , maxkl , area , fint , fi )
@@ -1112,15 +1112,16 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
 
     component_arrays_tocsv(brn_comp_py, 0, all_fuel) #initial conditions
 
-    d_tdf, ad_Duf_CPTS, d_dfi = DuffBurn(flinput.f_Duff, env_var.dfm, con_out.f_DufPer, dufftype)
+    ad_Duf_CPTS, d_tdf, d_dfi = DuffBurn(flinput.f_Duff, env_var.dfm, con_out.f_DufPer, dufftype)
     d_Duf_Tot = ad_Duf_CPTS * d_tdf
+    effective_duff_load = con_out.f_DufPre * con_out.f_DufPer / 100
     
-    #save_con_per_dt(1, now, all_fuel, interactions, con)
+
 
     # do the first time step (60 seconds)
-    d_ConWooLit = start(all_fuel, d_Time, interactions, env_var, sim_params, con)
+    start(all_fuel, d_Time, interactions, env_var, sim_params, con)
     env_var.fi = FireIntensity(all_fuel, interactions, con, sim_params)
-    d_DuffCon = Duff_CPTS(flinput, ad_Duf_CPTS, 60)
+    d_DuffCon, effective_duff_load = Duff_CPTS(effective_duff_load, ad_Duf_CPTS, 60)
     f_ConBraFol = con_out.f_BraCon + con_out.f_FolCon
     d_FBfi = BRN_Intensity(f_ConBraFol, 60)
     hsfi, hs_loadrm = HSBI_FirstMinute(d_HerShr, sim_params)
@@ -1130,11 +1131,12 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
     burnup_arrays_tocsv(brn_out_py, d_Time, interactions)
     component_arrays_tocsv(brn_comp_py, d_Time, all_fuel)
     
-    start_con = np.empty(sim_params.MAXNO)
     for i in range (len(all_fuel)): #loop through fuel components
         con.all_consumption[0][i] = round(max(con.dr_Cur[i], 0), 5) #now is 1-indexed
 
-    
+    if (d_Time > d_tdf): #past time when duff is burned out
+        d_dfi = 0
+        
     #es_calc()
     #save_consumed_amounts(all_fuel, interactions, con, con_out, sigma_vals, flinput)
     #sim_params.ntimes = sim_params.ntimes + 60/dt
@@ -1142,11 +1144,13 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
     # do timesteps (15s default)
     while now <= sim_params.ntimes:  # max time steps to do
         #logging.debug(f"now = {now}")
-        d_ConWooLit = step(all_fuel, dt, now, d_Time, d_dfi, interactions, env_var, sim_params)
+        step(all_fuel, dt, now, d_Time, d_dfi, interactions, env_var, sim_params)
         env_var.fi = FireIntensity(all_fuel, interactions, con, sim_params)  # fire intensity wood litter
         hsfi, hs_loadrm = HSBI_Next(hs_loadrm, sim_params)
         env_var.fi = env_var.fi + hsfi
-        d_DuffCon = Duff_CPTS(flinput, ad_Duf_CPTS, 15)  # duff that burns this time step
+        d_DuffCon, effective_duff_load = Duff_CPTS(effective_duff_load, ad_Duf_CPTS, 15)  # duff that burns this time step
+        if d_DuffCon == 0:
+            d_dfi = 0
         #es_calc(con, emi, con_out, sim_params, env_var.fi)
         save_con_per_dt(0, now, all_fuel, interactions, con)
         

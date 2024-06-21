@@ -19,6 +19,9 @@ class e_Covergroup(Enum):
     GrassGroup = "GG"
     CoastPlain = "CP"
     CGNone = ""
+    
+    def list():
+        return list(map(lambda x: x.value, e_Covergroup._member_map_.values()))
 
 
 class e_Season(Enum):
@@ -28,6 +31,9 @@ class e_Season(Enum):
     Spring = "Spring"
     Summer = "Summer"
     Fall = "Fall"
+    
+    def list():
+        return list(map(lambda x: x.value, e_Season._member_map_.values()))
 
 
 class e_Region(Enum):
@@ -37,6 +43,9 @@ class e_Region(Enum):
     InteriorWest = "Interior West"
     PacificWest = "Pacific West"
     NorthEast = "North East"
+    
+    def list():
+        return list(map(lambda x: x.value, e_Region._member_map_.values()))
 
 
 class e_FuelCat(Enum):
@@ -46,6 +55,7 @@ class e_FuelCat(Enum):
     Piles = "Piles"
     Slash = "Slash"
     
+        
 class e_DuffType(Enum):
     #duff types
     PeatLow = "PeatLow"
