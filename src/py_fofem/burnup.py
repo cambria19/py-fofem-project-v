@@ -14,92 +14,55 @@ import pytest
 
 
 
-
-#make an FFI object
-ffi = FFI()
-
-#FFI-style headers - these files describe functions in ffi c-like format.
-headers_directory = "tests/ffi_headers"
-header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
-
-
-for path in header_paths:
-    with open(path, 'r') as myfile:
-        source = myfile.read()
-        ffi.cdef(source)
-        
-#ffi.cdef("int myfunc(int input, int *output);")
-#TODO: make sure that dylib filenames are always correct
-#path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
-path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
-c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
-
-
 # Run Burnup
 
-# Name: BRN_Intensity
-# Desc: Calculate Intensity for Herb, Shrub, Foliage and Branch
-# A = heat content BTU/lb
-# B = convert tons to lb
-# C = convert ft2 to acre
-# D = convert min to sec
-# E = convert BTU/ft2/sec to kW/m2
-# In: f_Con....Consumed amount (herb+shrub+foliage+branch)
-# Ret: intensity
-
-
-def BRN_Intensity(f_con, f_sec):
+def BRN_Intensity(amount_consumed, timestep_s):
+    #Calculate Burn Intensity of crown fires
+    # A = heat content BTU/lb
+    # B = convert tons to lb
+    # C = convert ft2 to acre
+    # D = convert min to sec
+    # E = convert BTU/ft2/sec to kW/m2
     a = 8000
     b = 2000
     c = 43560
-    d = f_sec
+    d = timestep_s
     e = 11.35
     f = a * b / c / d * e
-    f = f * f_con
+    f = f * amount_consumed
     return f
 
 
-# Name: Duff_CPTS
-# Desc: Calc the Duff Consumed per time step.
-#    This also adjusts the total Duff that is remaining to be consumed
-#    This function maintains the Total amount of Duff that has not be used yet, so when the Total gets down to or near 0 the function will return 0 or the small remaining amount.
-# In: d_Duf_CPT.....duff to be consumed per second
-#    d_timeSec.....number of seconds
-# In/Out: *ad_Duf_ConTot.....running amount of Total Duff, whatever is
-#                            calculated and returned is deducted from here
-# Ret:  d_AmtCon......Amount Consumed.
 
-
-def Duff_CPTS(effective_duff_load, d_Duf_CPT, d_timeSec):
-    if effective_duff_load == 0:  # no duff left
-        d_AmtCon =  0
-    if d_Duf_CPT == 0:  # nothing being consumed
-        d_AmtCon = 0
+def Duff_CPTS(available_duff_load, consumption_rate, d_timeSec):
+    # Calc the Duff Consumed per time step. Kg m-2 s-1
+    # This also adjusts the total Duff remaining to be consumed
+    # This function maintains the Total amount of Duff that has not be used yet, so when the Total gets down to or near 0 the function will return 0 or the small remaining amount.
     
-    d_AmtCon = d_Duf_CPT * d_timeSec
+    if available_duff_load == 0:  # no duff left
+        amount_consumed =  0
+    if consumption_rate == 0:  # nothing being consumed
+        amount_consumed = 0
+    
+    amount_consumed = consumption_rate * d_timeSec
 
-    if effective_duff_load >= d_AmtCon:  # check if there is enough left to consumed
-        effective_duff_load = effective_duff_load - d_AmtCon  # reduce total 
+    if available_duff_load >= amount_consumed:  # check if there is enough left to consumed
+        available_duff_load = available_duff_load - amount_consumed  # reduce total 
     else:  # not enough left so consumed the rest
-        d_AmtCon = effective_duff_load
-        effective_duff_load = 0
-    return d_AmtCon, effective_duff_load
-
-
-# wodot , ash , htval , maxno , number , maxkl , area , fint , fi )
-# Computes fi = site avg fire intensity given the burning rates of all
-# interacting pairs of fuel components [ wodot ] , the mineral ash content
-# of each component [ ash ] , the heat of combustion value [ htval ] for
-# each , and the number of fuel components [ number ] , where max = maxno.
-# fi is in kW / sq m , while htval is in J / kg.
-# fint( k ) is the correction to fi to adjust
-# the intensity level to be the local value where size k is burning.
-# Out: ad_pcSmoCon......percent that was consumed in Smoldering
-# Ret: Fire Intensity
+        amount_consumed = available_duff_load
+        available_duff_load = 0
+    return amount_consumed, available_duff_load
 
 
 def FireIntensity(all_fuels, interactions:ComponentInteraction, con:Consumption, sim_params:GlobalStatic):
-    #TODO check how moisture is handled, latent heat?, 
+    # Computes site avg fire intensity given the burning rates of all
+    # interacting pairs of fuel components [ wodot ] , the mineral ash content
+    # of each component [ ash ] , the heat of combustion value [ htval ] for
+    # each , and the number of fuel components , where max = maxno.
+    # fi is in kW / sq m , while htval is in J / kg.
+    # fint( k ) is the correction to fi to adjust
+    # the intensity level to be the local value where size k is burning. 
+    
     d_TotFla = 0
     d_TotSmo = 0
     fi_sum = 0
@@ -107,10 +70,10 @@ def FireIntensity(all_fuels, interactions:ComponentInteraction, con:Consumption,
     wnoduffsum = 0
     interaction_index = 0 
     
-    if con.fi_fudgefac1 != 0:                 # A kludge to save what the    
+    if con.fi_fudgefac1 != 0:                                   # A kludge to save what the    
           interactions.wodot[0]= con.fi_fudgefac1               # 'Start' function was trashing
-          con.fi_fudgefac1 = 0                         # This will only happen on the 
-    if con.fi_fudgefac2 != 0:                 # first time step              
+          con.fi_fudgefac1 = 0                                  # This will only happen on the first time step 
+    if con.fi_fudgefac2 != 0:                              
           interactions.wodot[1]= con.fi_fudgefac2
           con.fi_fudgefac2 = 0 
  
@@ -1114,14 +1077,14 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
 
     ad_Duf_CPTS, d_tdf, d_dfi = DuffBurn(flinput.f_Duff, env_var.dfm, con_out.f_DufPer, dufftype)
     d_Duf_Tot = ad_Duf_CPTS * d_tdf
-    effective_duff_load = con_out.f_DufPre * con_out.f_DufPer / 100
+    available_duff_load = con_out.f_DufPre * con_out.f_DufPer / 100
     
 
 
     # do the first time step (60 seconds)
     start(all_fuel, d_Time, interactions, env_var, sim_params, con)
     env_var.fi = FireIntensity(all_fuel, interactions, con, sim_params)
-    d_DuffCon, effective_duff_load = Duff_CPTS(effective_duff_load, ad_Duf_CPTS, 60)
+    d_DuffCon, available_duff_load = Duff_CPTS(available_duff_load, ad_Duf_CPTS, 60)
     f_ConBraFol = con_out.f_BraCon + con_out.f_FolCon
     d_FBfi = BRN_Intensity(f_ConBraFol, 60)
     hsfi, hs_loadrm = HSBI_FirstMinute(d_HerShr, sim_params)
@@ -1148,7 +1111,7 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
         env_var.fi = FireIntensity(all_fuel, interactions, con, sim_params)  # fire intensity wood litter
         hsfi, hs_loadrm = HSBI_Next(hs_loadrm, sim_params)
         env_var.fi = env_var.fi + hsfi
-        d_DuffCon, effective_duff_load = Duff_CPTS(effective_duff_load, ad_Duf_CPTS, 15)  # duff that burns this time step
+        d_DuffCon, available_duff_load = Duff_CPTS(available_duff_load, ad_Duf_CPTS, 15)  # duff that burns this time step
         if d_DuffCon == 0:
             d_dfi = 0
         #es_calc(con, emi, con_out, sim_params, env_var.fi)

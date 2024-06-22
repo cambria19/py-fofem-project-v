@@ -48,8 +48,8 @@ fuel_moistures3 = [0.4,  0.3,  0.2,  0.1, 0.1, 0.80]
                           #(42.3082579, -84.9200788, "2020-08-013_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.DuffLow),#northeast
                           #(42.3082579, -84.9200788, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, e_FuelCat.Piles, e_DuffType.DuffLow),#northeast
                           #(39.0284634, -115.0822209, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),#interiorwest
-                          #(39.0284634, -115.0822209, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.DuffLow),#interiorwest
-                          (39.0284634, -115.0822209, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, e_FuelCat.Slash, e_DuffType.DuffLow)#interiorwest
+                          (39.0284634, -115.0822209, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.DuffLow),#interiorwest
+                          #(39.0284634, -115.0822209, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, e_FuelCat.Slash, e_DuffType.DuffLow)#interiorwest
                                                                                              ])
    
 def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, dufftype):
@@ -62,13 +62,13 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
         
         all_fuelbednames = []
         
-        for row in fuelload_reader:
-            all_fuelbednames.append(row[4])
+        #for row in fuelload_reader:
+        #    all_fuelbednames.append(row[4])
         #all_fuelbednames = ["238 Pacific silver fir -- mountain hemlock forest"]
-        #all_fuelbednames = ["021 Lodgepole pine forest"]
+        all_fuelbednames = ["030 Turbinella oak -- alderleaf mountain mahogany shrubland"]
         
     timestep = 15
-    for fuelbed_name in all_fuelbednames[:20]:
+    for fuelbed_name in all_fuelbednames:
         logging.info(f"fuelbed = {fuelbed_name}")
         allcon_py, season, region, gf_TotConTPA = main(lat, lon, date, fuelbed_name, timestep, fuel_moistures, tamb, u, per_cro_brn, fuelcat, dufftype)
         

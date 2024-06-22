@@ -229,7 +229,7 @@ class PointDynamic:
         self.tamb = 21                                                  # ambient temperature
         self.r0 = 1.8300000429153442                                                  # minimum value of mixing parameter
         self.dr = 0.40000000596046448                                                 # max - min value of mixing parameter
-        self.f_Pc_CroBrn = 0  
+        self.f_Pc_CroBrn = 0 
 
         
         
