@@ -8,7 +8,7 @@ import py_fofem.duff as fd
 import py_fofem.burnup as brn
 import py_fofem.es_calc as es
 import py_fofem.utils as utils
-from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, HSFBDCon, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType
+from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType
 
 
 def row_to_emifactor(row: list) -> EmissionFactor:
@@ -32,8 +32,8 @@ def row_to_flinput(input:FuelloadInput,row: list, covergroup, region, fuel_moist
     input.set_f_Rot_DW9_20(utils.tpa_to_kisq(float(row[18])))
     input.set_f_Snd_DW20(utils.tpa_to_kisq(float(row[16])))
     input.set_f_Rot_DW20(utils.tpa_to_kisq(float(row[19])))
-    input.set_f_CroFol(utils.tpa_to_kisq(float(row[20])))
-    input.set_f_CroBra(utils.tpa_to_kisq(float(row[21])))
+    input.set_f_CroFol(float(row[20]))
+    input.set_f_CroBra(float(row[21]))
     input.set_f_Herb(float(row[10]))
     input.set_f_Shrub(float(row[9]))
     input.set_f_Duff(utils.tpa_to_kisq(float(row[7])))
@@ -205,7 +205,6 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
 def main(lat, lon, date, fuelbed_name, timestep, fuel_moistures:list, ambient_temp, windspeed, percent_crown_burn, fuelcat, dufftype):
     flinput = FuelloadInput()
     con_out = ConOutput()
-    hsfbdcon = HSFBDCon()
     env_var = PointDynamic()
     con = Consumption()
     interactions = ComponentInteraction()
@@ -217,9 +216,9 @@ def main(lat, lon, date, fuelbed_name, timestep, fuel_moistures:list, ambient_te
     component_list = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     save_inital_load(con_out, flinput)
     set_env_var(env_var,fuel_moistures, ambient_temp, windspeed, percent_crown_burn)
-    hf.HSF_Mngr(flinput, con_out, hsfbdcon, env_var)
+    hf.HSF_Mngr(flinput, con_out, env_var)
     #brn run includes timeloop
-    brn.brn_run(component_list, timestep, hsfbdcon, flinput, con_out, con, env_var, interactions, sim_params, dufftype)
+    brn.brn_run(component_list, timestep, flinput, con_out, con, env_var, interactions, sim_params, dufftype)
     
     logging.debug(f"season = {flinput.season}, region = {flinput.region}, fuelcat = {fuelcat}")
     return con.all_consumption, flinput.season, flinput.region, con.gf_TotConTPA

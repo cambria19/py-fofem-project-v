@@ -19,6 +19,9 @@ class e_Covergroup(Enum):
     GrassGroup = "GG"
     CoastPlain = "CP"
     CGNone = ""
+    
+    def list():
+        return list(map(lambda x: x.value, e_Covergroup._member_map_.values()))
 
 
 class e_Season(Enum):
@@ -28,6 +31,9 @@ class e_Season(Enum):
     Spring = "Spring"
     Summer = "Summer"
     Fall = "Fall"
+    
+    def list():
+        return list(map(lambda x: x.value, e_Season._member_map_.values()))
 
 
 class e_Region(Enum):
@@ -37,6 +43,9 @@ class e_Region(Enum):
     InteriorWest = "Interior West"
     PacificWest = "Pacific West"
     NorthEast = "North East"
+    
+    def list():
+        return list(map(lambda x: x.value, e_Region._member_map_.values()))
 
 
 class e_FuelCat(Enum):
@@ -46,6 +55,7 @@ class e_FuelCat(Enum):
     Piles = "Piles"
     Slash = "Slash"
     
+        
 class e_DuffType(Enum):
     #duff types
     PeatLow = "PeatLow"
@@ -219,7 +229,7 @@ class PointDynamic:
         self.tamb = 21                                                  # ambient temperature
         self.r0 = 1.8300000429153442                                                  # minimum value of mixing parameter
         self.dr = 0.40000000596046448                                                 # max - min value of mixing parameter
-        self.f_Pc_CroBrn = 0  
+        self.f_Pc_CroBrn = 0 
 
         
         
@@ -345,12 +355,12 @@ class SigmaVals:
     def __init__(self):
         self.e_SURat_Lit      = 8200
         self.e_SURat_DW1      = 1480.0
-        self.e_SURat_DW10     = 394.0
-        self.e_SURat_DW100    = 105.0
-        self.e_SURat_DWk_3_6  = 39.4
+        self.e_SURat_DW10     = 394.00000000000006
+        self.e_SURat_DW100    = 104.99999999999999
+        self.e_SURat_DWk_3_6  = 39.400001525878906
         self.e_SURat_DWk_6_9  = 21.9
-        self.e_SURat_DWk_9_20 = 12.7
-        self.e_SURat_DWk_20   = 5.91
+        self.e_SURat_DWk_9_20 = 12.699999809265137
+        self.e_SURat_DWk_20   = 5.9099998474121094
                                                  
                                                                                              
   
@@ -409,40 +419,37 @@ class Consumption:
         self.dr_Done = np.zeros(sim_params.MAXNO)
         self.dr_DD = np.zeros(sim_params.MAXNO)
         self.all_consumption = np.zeros((3001,sim_params.MAXNO))
-        self.dr_Lst = [0] * sim_params.MAXNO
-        self.dr_Cur = [0] * sim_params.MAXNO
-        self.dr_Done = 0
-        self.dr_DD = 0
 
 
 
-class HSFBDCon:
-    def __init__(self):
-        self.f_HerPer = 0  # Percent Amount Herb Consumed
-        self.i_HerPerEqu = 0
-        self.f_HerPost = 0
-        self.f_HerCon = 0
-        self.f_ShrPer = 0  # Percent Amount Shrub Consumed
-        self.i_ShrPerEqu = 0
-        self.f_ShrPost = 0
-        self.f_ShrCon = 0
-        self.f_BraPer = 0  # Percent Amount Branch Consumed
-        self.f_BraPost = 0
-        self.f_BraCon = 0
-        self.f_FolPer = 0  # Percent Amount Foliage Consumed
-        self.f_FolPost = 0
-        self.f_FolCon = 0
-        self.f_DufPer = 0  # Percent Amount Consumed
-        self.i_DufPerEqu = 0
-        self.f_DufRed = 0  # How many inches of duff get removed
-        self.f_DufPost = 0
-        self.f_DufCon = 0
-        self.i_RedEqu = 0 
-        self.i_LitEqu = 0
-        self.f_PerLit = 0 #Percent Litter Consumed
-        self.f_MSEPer = 0
-        self.i_MSEEqu = 0
 
+#class HSFBDCon:
+#    def __init__(self):
+#        self.f_HerPer = 0  # Percent Amount Herb Consumed
+#        self.i_HerPerEqu = 0
+#        self.f_HerPost = 0
+#        self.f_HerCon = 0
+#        self.f_ShrPer = 0  # Percent Amount Shrub Consumed
+#        self.i_ShrPerEqu = 0
+#        self.f_ShrPost = 0
+#        self.f_ShrCon = 0
+#        self.f_BraPer = 0  # Percent Amount Branch Consumed
+#        self.f_BraPost = 0
+#        self.f_BraCon = 0
+#        self.f_FolPer = 0  # Percent Amount Foliage Consumed
+#        self.f_FolPost = 0
+#        self.f_FolCon = 0
+#        self.f_DufPer = 0  # Percent Amount Consumed
+#        self.i_DufPerEqu = 0
+#        self.f_DufRed = 0  # How many inches of duff get removed
+#        self.f_DufPost = 0
+#        self.f_DufCon = 0
+#        self.i_RedEqu = 0 
+#        self.i_LitEqu = 0
+#        self.f_PerLit = 0 #Percent Litter Consumed
+#        self.f_MSEPer = 0
+#        self.i_MSEEqu = 0
+#
 
 # data structure for Emissions that gets updated every timestep
 # Emission are in g/sq m, Gram per Square meter
@@ -523,6 +530,7 @@ class ConOutput:
         self.f_LitCon = 0  # Consumed amount
         self.f_LitPos = 0  # Post burn loading (remaining load)
         self.f_LitPer = 0  # percent of load consumed
+        self.f_LitEq = 0
 
         self.f_DW1Pre = 0
         self.f_DW1Con = 0
@@ -549,26 +557,32 @@ class ConOutput:
         self.f_DufCon = 0
         self.f_DufPos = 0
         self.f_DufPer = 0
+        self.f_DufEq = 0
+        self.f_DufRed = 0
         #herb
         self.f_HerPre = 0
         self.f_HerCon = 0
         self.f_HerPos = 0
         self.f_HerPer = 0
+        self.f_HerEq = 0
         # Shrub
         self.f_ShrPre = 0
         self.f_ShrCon = 0
         self.f_ShrPos = 0
         self.f_ShrPer = 0
+        self.f_ShrEq = 0
         # Foliage
         self.f_FolPre = 0
         self.f_FolCon = 0
         self.f_FolPos = 0
         self.f_FolPer = 0
+
         # Branch
         self.f_BraPre = 0
         self.f_BraCon = 0
         self.f_BraPos = 0
         self.f_BraPer = 0
+
         #Canopy
         self.f_CanPre = 0
         self.f_CanCon = 0

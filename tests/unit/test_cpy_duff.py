@@ -4,7 +4,7 @@ import logging
 
 import py_fofem.duff as fd
 import py_fofem.es_calc as fes
-from py_fofem.datatypes import HSFBDCon, PointDynamic, FuelloadInput, e_Covergroup, e_Region, e_FuelCat
+from py_fofem.datatypes import PointDynamic, FuelloadInput, e_Covergroup, e_Region, e_FuelCat, ConOutput
 
 
 #make an FFI object
@@ -92,9 +92,9 @@ def python2consumption_cstruct(env_var:PointDynamic, fl_input:FuelloadInput, sig
 #test that duff manager runs  
 def test_duff_manager():
     env_var = PointDynamic()
-    hsfbdcon = HSFBDCon()
+    con_out = ConOutput
     fl_input = FuelloadInput()
-    fd.duff_manager(hsfbdcon, fl_input, env_var)
+    fd.duff_manager(con_out, fl_input, env_var)
     
 #test duff equation 15 
 
@@ -107,7 +107,7 @@ def test_duff_manager():
 def test_duffeq15(duff_moisture, duff_depth, covergroup):
     #TODO not catching pine case
     env_var = PointDynamic()
-    hsfbdcon = HSFBDCon()
+    con_out = ConOutput
     fl_input = FuelloadInput()
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
@@ -126,10 +126,10 @@ def test_duffeq15(duff_moisture, duff_depth, covergroup):
     logging.debug(cons_cstruct.f_DufDep)
     logging.debug(cons_cstruct.cr_CoverGroup)
     
-    fd.duff_eq15(hsfbdcon, fl_input, env_var)
+    fd.duff_eq15(con_out, fl_input, env_var)
     fofem_lib.Equ_15_RedPer(cons_cstruct, duff_cstruct, cr_pine)
     
-    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
+    assert con_out.f_DufPer == pytest.approx(duff_cstruct.f_Per)
     
   
 #test duff equation 16
@@ -142,7 +142,7 @@ def test_duffeq15(duff_moisture, duff_depth, covergroup):
 ])
 def test_duffeq16(test_lit, test_duff, test_dfm):
     env_var = PointDynamic()
-    hsfbdcon = HSFBDCon()
+    con_out = ConOutput
     fl_input = FuelloadInput()
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
@@ -155,10 +155,10 @@ def test_duffeq16(test_lit, test_duff, test_dfm):
     cons_cstruct.f_Lit = test_lit
     cons_cstruct.f_Duff = test_duff
 
-    fd.duff_eq16(hsfbdcon, fl_input, env_var)
+    fd.duff_eq16(con_out, fl_input, env_var)
     fofem_lib.Equ_16_Per (cons_cstruct, duff_cstruct)
     
-    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
+    assert con_out.f_DufPer == pytest.approx(duff_cstruct.f_Per)
 
 
 
@@ -166,7 +166,7 @@ def test_duffeq16(test_lit, test_duff, test_dfm):
 @pytest.mark.parametrize("test_dfm", [0.100, 1.972, 0.500] )
 def test_duffeq2(test_dfm):
     env_var = PointDynamic()
-    hsfbdcon = HSFBDCon()
+    con_out = ConOutput
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
     
@@ -174,9 +174,9 @@ def test_duffeq2(test_dfm):
     env_var.dfm = test_dfm
     cons_cstruct.f_MoistDuff = test_dfm*100
     
-    fd.duff_eq2(hsfbdcon, env_var)
+    fd.duff_eq2(con_out, env_var)
     fofem_lib.Equ_2_Per(cons_cstruct, duff_cstruct)
-    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
+    assert con_out.f_DufPer == pytest.approx(duff_cstruct.f_Per)
  
 #test eq 20
    
@@ -200,7 +200,7 @@ def test_duffeq2(test_dfm):
 
 def test_duffeq20(dfm, duff_depth, duff_load):
     env_var = PointDynamic()
-    hsfbdcon = HSFBDCon()
+    con_out = ConOutput
     fl_input = FuelloadInput()
     
     cons_cstruct = ffi.new('d_CI *')
@@ -214,9 +214,9 @@ def test_duffeq20(dfm, duff_depth, duff_load):
     cons_cstruct.f_DufDep = duff_depth
     cons_cstruct.f_Duff = duff_load
     
-    py_out = fd.duff_eq20(hsfbdcon, fl_input, env_var)
+    py_out = fd.duff_eq20(con_out, fl_input, env_var)
     c_out = fofem_lib.Equ_20_PerRed_Pocosin (cons_cstruct, duff_cstruct)
-    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
+    assert con_out.f_DufPer == pytest.approx(duff_cstruct.f_Per)
     
     #test coastal plain (CP) reduction
 @pytest.mark.parametrize("duff_depth, lit", [
@@ -226,7 +226,7 @@ def test_duffeq20(dfm, duff_depth, duff_load):
 
 def test_Equ_CP_Red(duff_depth, lit):
     fl_input = FuelloadInput()
-    hsfbdcon = HSFBDCon()
+    con_out = ConOutput
     
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
@@ -237,9 +237,9 @@ def test_Equ_CP_Red(duff_depth, lit):
     cons_cstruct.f_DufDep = duff_depth
     cons_cstruct.f_Lit = lit
 
-    py_out = fd.Equ_CP_Red(fl_input, hsfbdcon)
+    py_out = fd.Equ_CP_Red(fl_input, con_out)
     c_out = fofem_lib.Equ_CP_Red (cons_cstruct, duff_cstruct)
-    assert hsfbdcon.f_DufRed == pytest.approx(duff_cstruct.f_Red)
+    assert con_out.f_DufRed == pytest.approx(duff_cstruct.f_Red)
 
 #test coastal plain (CP) percent reduction
 @pytest.mark.parametrize("duff_depth, lit, litmoi", [
@@ -249,7 +249,7 @@ def test_Equ_CP_Red(duff_depth, lit):
 
 def test_Equ_CP_Per(duff_depth, lit, litmoi):
     fl_input = FuelloadInput()
-    hsfbdcon = HSFBDCon()
+    con_out = ConOutput
     env_var = PointDynamic()
     
     cons_cstruct = ffi.new('d_CI *')
@@ -262,9 +262,9 @@ def test_Equ_CP_Per(duff_depth, lit, litmoi):
     cons_cstruct.f_DufDep = duff_depth
     cons_cstruct.f_Lit = lit
 
-    py_out = fd.Equ_CP_Red(fl_input, hsfbdcon)
+    py_out = fd.Equ_CP_Per(fl_input, con_out, env_var)
     c_out = fofem_lib.Equ_CP_Per (cons_cstruct, duff_cstruct)
-    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
+    assert con_out.f_DufPer == pytest.approx(duff_cstruct.f_Per)
 
 #test duff manager
 @pytest.mark.parametrize("cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit, lit_moi", [
@@ -282,14 +282,14 @@ def test_Equ_CP_Per(duff_depth, lit, litmoi):
     (e_Covergroup.SageBrush, e_Region.PacificWest, e_FuelCat.Natural, 10, 0.20, 1, 0.80, 1.2), #pacificwest, sage, low dfm
     (e_Covergroup.ShrubGroup, e_Region.InteriorWest, e_FuelCat.Natural, 20, 1.972, 1, 1.1, 1.4), #interior west, shrub, high dfm
     (e_Covergroup.CoastPlain, e_Region.SouthEast, e_FuelCat.Natural, 80, 0.20, 20, 1.2, 2.1), #southeast coastal plain
-    (e_Covergroup.CoastPlain, e_Region.SouthEast, e_FuelCat.Natural, 1.2, 20, 2.142, -1.2, 2.1), #southeast coastal plain
+    (e_Covergroup.CoastPlain, e_Region.SouthEast, e_FuelCat.Natural, 1.2, 20, 2.142, 1.2, 2.1), #southeast coastal plain
     (e_Covergroup.CoastPlain, e_Region.SouthEast, e_FuelCat.Natural, .2, 0.20, 2.142, .2, .3) #southeast coastal plain
     ]) 
 
         
 def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit, lit_moi):
     env_var = PointDynamic()
-    hsfbdcon = HSFBDCon()
+    con_out = ConOutput
     fl_input = FuelloadInput()
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
@@ -316,11 +316,11 @@ def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit,
     logging.debug("fuel cat original = " + str(fuelcat))
     logging.debug("fuel cat = " + str(str(fuelcat)[10:].encode('ascii')))
     
-    fd.duff_manager(hsfbdcon, fl_input, env_var)
+    fd.duff_manager(con_out, fl_input, env_var)
     fofem_lib.DUF_Mngr(cons_cstruct, duff_cstruct)
     
-    assert hsfbdcon.i_DufPerEqu == duff_cstruct.i_PerEqu
-    print(hsfbdcon.i_DufPerEqu)
-    assert hsfbdcon.f_DufPer == pytest.approx(duff_cstruct.f_Per)
+    assert con_out.f_DufEq == duff_cstruct.i_PerEqu
+    print(con_out.f_DufEq)
+    assert con_out.f_DufPer == pytest.approx(duff_cstruct.f_Per)
 
     

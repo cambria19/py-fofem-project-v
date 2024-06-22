@@ -306,6 +306,18 @@ Desc: Convert Tons Per Acre to Kilograms per square meter
 def tpa_to_kisq(tpa:float):
     g = 4.46
     return tpa/g
+  
+  
+"""
+Name: kisq_to_tpa
+Desc: Convert Kilograms per square meter to Tons Per Acre
+  Ret: answer
+"""
+
+
+def kisq_to_tpa(kisq:float):
+    g = 4.46
+    return kisq * g
 
 
 """
