@@ -42,18 +42,18 @@ fuel_moistures2 = [0.1,  0.12,  0.1,  0.08, 0.08, 0.10]
 fuel_moistures3 = [0.4,  0.22,  0.2,  0.18, 0.18, 0.80]
 
 @pytest.mark.parametrize("lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, dufftype", 
-                         [#(37.4422246, -120.8096457, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),  #pacificwest
-                          #(37.4422246, -120.8096457, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.DuffLow), #pacificwest
+                         [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),  #pacificwest
+                          (37.4422246, -120.8096457, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.DuffLow), #pacificwest
+                          (33.1781212, -86.8722401, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures2, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),  #southeast
+                          (33.1781212, -86.8722401, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.PeatHigh), #southeast
+                          (42.3082579, -84.9200788, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),#northeast
+                          (42.3082579, -84.9200788, "2020-08-013_00:00:00", 30, 1, fuel_moistures3, 50, e_FuelCat.Natural, e_DuffType.DuffLow), #northeast
+                          (39.0284634, -115.0822209, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh), #interiorwest
+                          (39.0284634, -115.0822209, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.DuffLow), #interiorwest
+                          #(39.0284634, -115.0822209, "2023-04-15_00:00:00", 15, 2, fuel_moistures2, 25, e_FuelCat.Slash, e_DuffType.DuffLow),#interiorwest
+                          #(42.3082579, -84.9200788, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, e_FuelCat.Piles, e_DuffType.DuffLow), #northeast
+                          #(33.1781212, -86.8722401, "2023-04-15_00:00:00", 15, 2, fuel_moistures3, 25, e_FuelCat.Slash, e_DuffType.DuffLow), #southeast
                           #(37.4422246, -120.8096457, "2023-04-15_00:00:00", 15, 2, fuel_moistures2, 25, e_FuelCat.Piles, e_DuffType.PeatLow), #pacificwest
-                          #(33.1781212, -86.8722401, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures2, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),  #southeast
-                          #(33.1781212, -86.8722401, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.PeatHigh),#southeast
-                          #(33.1781212, -86.8722401, "2023-04-15_00:00:00", 15, 2, fuel_moistures3, 25, e_FuelCat.Slash, e_DuffType.DuffLow),#southeast
-                          #(42.3082579, -84.9200788, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),#northeast
-                          #(42.3082579, -84.9200788, "2020-08-013_00:00:00", 30, 1, fuel_moistures3, 50, e_FuelCat.Natural, e_DuffType.DuffLow),#northeast
-                          #(42.3082579, -84.9200788, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, e_FuelCat.Piles, e_DuffType.DuffLow),#northeast
-                          #(39.0284634, -115.0822209, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),#interiorwest
-                          (39.0284634, -115.0822209, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.DuffLow),#interiorwest
-                          #(39.0284634, -115.0822209, "2023-04-15_00:00:00", 15, 2, fuel_moistures2, 25, e_FuelCat.Slash, e_DuffType.DuffLow)#interiorwest
                                                                                              ])
    
 def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, dufftype):
@@ -68,7 +68,7 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
         #for row in fuelload_reader: #create list of all fccs fuelbeds to test test them all
         #    all_fuelbednames.append(row[4])
         
-        all_fuelbednames = ["061 Whitebark pine / subalpine fir forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
+        all_fuelbednames = ["432 Florida poisontree -- West Indian mahogany forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
 
         
     timestep = 15
