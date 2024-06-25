@@ -41,16 +41,16 @@ def test_ES_FlaSmo(lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hu
     # d_ES = ffi.new("d_ES *")
     # ES_cstruct
 
-    con.d_cn_Lit = lit
-    con.d_cn_1Hr = onehr
-    con.d_cn_10Hr = tenhr
-    con.d_cn_100Hr = hunhr
-    con.d_cn_1kHr = thouhr
-    con.d_cn_LitSmoPerCent = litper
-    con.d_cn_1HrSmoPerCent = oneper
-    con.d_cn_10HrSmoPerCent = tenper
-    con.d_cn_100HrSmoPerCent = hunper
-    con.d_cn_1kSmoPerCent = thouper
+    con.lit_con = lit
+    con.dw1_con = onehr
+    con.dw10_con = tenhr
+    con.dw100_con = hunhr
+    con.dw1k_con = thouhr
+    con.percent_litsmo = litper
+    con.percent_dw1smo = oneper
+    con.percent_dw10smo = tenper
+    con.percent_dw100smo = hunper
+    con.percent_dw1ksmo = thouper
 
     es_cstruct.d_cn_Lit = lit
     es_cstruct.d_cn_1Hr = onehr
@@ -78,19 +78,19 @@ def test_ES_FlaSmo(lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hu
 sigma_vals = SigmaVals()
 glob_defines = GlobalStatic()
 @pytest.mark.parametrize("d_SURat, d_dendry, term, test, wnoduff, cr_FS", [
-                (sigma_vals.e_SURat_Lit,     1,              2, 0.5, 1,  "F" ),
-                (sigma_vals.e_SURat_DW1,     2,              5, 0.4, 10,  "F" ),
-                (sigma_vals.e_SURat_DW10,     3,              6, 0.3, 20,  "S" ),
-                (sigma_vals.e_SURat_DW100,    4,              8, 0.2, 100,  "S" ),  
+                (sigma_vals.sigma_lit,     1,              2, 0.5, 1,  "F" ),
+                (sigma_vals.sigma_dw1,     2,              5, 0.4, 10,  "F" ),
+                (sigma_vals.sigma_dw10,     3,              6, 0.3, 20,  "S" ),
+                (sigma_vals.sigma_dw100,    4,              8, 0.2, 100,  "S" ),  
                 # (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry, 1, 5, 2, "F"),
-                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry,   2, 5, 8,  "S"),
-                (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Snd_dendry,   1, 2, 3,  "F"),
-                (sigma_vals.e_SURat_DWk_9_20, glob_defines.Snd_dendry,   2, 5, 6,  "S"),
-                (sigma_vals.e_SURat_DWk_20  , glob_defines.Snd_dendry,   1, 100, 40,  "F"),
-                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry,   2, 0.5, 20,  "S"),
-                (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry,   3, 0.1, 0.5,  "S"),
-                (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry,   4, -2, -1,  "S"),
-                (sigma_vals.e_SURat_DWk_20,   glob_defines.Rot_dendry,   6, 8.4, 100,  "S"),
+                (sigma_vals.sigma_dw3_6 , glob_defines.sound_density,   2, 5, 8,  "S"),
+                (sigma_vals.sigma_dw6_9 , glob_defines.sound_density,   1, 2, 3,  "F"),
+                (sigma_vals.sigma_dw9_20, glob_defines.sound_density,   2, 5, 6,  "S"),
+                (sigma_vals.sigma_dw20  , glob_defines.sound_density,   1, 100, 40,  "F"),
+                (sigma_vals.sigma_dw3_6 , glob_defines.rot_density,   2, 0.5, 20,  "S"),
+                (sigma_vals.sigma_dw6_9 , glob_defines.rot_density,   3, 0.1, 0.5,  "S"),
+                (sigma_vals.sigma_dw9_20, glob_defines.rot_density,   4, -2, -1,  "S"),
+                (sigma_vals.sigma_dw20,   glob_defines.rot_density,   6, 8.4, 100,  "S"),
 ])
 def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 
@@ -103,19 +103,19 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 
     fuelbed_def =  [
                 #(sigma, dendry,)
-                (sigma_vals.e_SURat_Lit,     1),
-                (sigma_vals.e_SURat_DW1,     2),
-                (sigma_vals.e_SURat_DW10,     3),
-                (sigma_vals.e_SURat_DW100,    4),  
-                (sigma_vals.e_SURat_DWk_3_6     , glob_defines.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_9_20, glob_defines.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_20  , glob_defines.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry),
-                (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry),
-                (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry),
-                (sigma_vals.e_SURat_DWk_20  , glob_defines.Rot_dendry),
+                (sigma_vals.sigma_lit,     1),
+                (sigma_vals.sigma_dw1,     2),
+                (sigma_vals.sigma_dw10,     3),
+                (sigma_vals.sigma_dw100,    4),  
+                (sigma_vals.sigma_dw3_6     , glob_defines.sound_density),
+                (sigma_vals.sigma_dw3_6 , glob_defines.sound_density),
+                (sigma_vals.sigma_dw6_9 , glob_defines.sound_density),
+                (sigma_vals.sigma_dw9_20, glob_defines.sound_density),
+                (sigma_vals.sigma_dw20  , glob_defines.sound_density),
+                (sigma_vals.sigma_dw3_6 , glob_defines.rot_density),
+                (sigma_vals.sigma_dw6_9 , glob_defines.rot_density),
+                (sigma_vals.sigma_dw9_20, glob_defines.rot_density),
+                (sigma_vals.sigma_dw20  , glob_defines.rot_density),
     
     ]
     all_fuels = [FuelComponent() for _ in fuelbed_def]
@@ -222,14 +222,14 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 
 
 @pytest.mark.parametrize("d_SURat, d_dendry, term, test, wnoduff, cr_FS, d_Time, iS_Init", [
-                (sigma_vals.e_SURat_DW1     , 300,                         1, 5, 2, "F", 60, 0),
+                (sigma_vals.sigma_dw1     , 300,                         1, 5, 2, "F", 60, 0),
                 (-100     , 300,                         1, 5, 2, "F", 55, 0),
-                (sigma_vals.e_SURat_DW10    , 301.5,                       -0.1, -2, 4.5, "F", 50, 1),
-                (sigma_vals.e_SURat_DW100   , 455,                         0.2, 0.1, 10, "S", 40, 0),
-                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry,   0, 0, 0,  "F", 20, 1),
-                (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Snd_dendry,   1, 2, 3,  "F", 10, 0),
-                (sigma_vals.e_SURat_DWk_9_20, glob_defines.Snd_dendry,   2, 5, 6,  "S", 0, 1),
-                (sigma_vals.e_SURat_DWk_20  , glob_defines.Snd_dendry,   1, 100, 40,  "F", 60, 0),
+                (sigma_vals.sigma_dw10    , 301.5,                       -0.1, -2, 4.5, "F", 50, 1),
+                (sigma_vals.sigma_dw100   , 455,                         0.2, 0.1, 10, "S", 40, 0),
+                (sigma_vals.sigma_dw3_6 , glob_defines.sound_density,   0, 0, 0,  "F", 20, 1),
+                (sigma_vals.sigma_dw6_9 , glob_defines.sound_density,   1, 2, 3,  "F", 10, 0),
+                (sigma_vals.sigma_dw9_20, glob_defines.sound_density,   2, 5, 6,  "S", 0, 1),
+                (sigma_vals.sigma_dw20  , glob_defines.sound_density,   1, 100, 40,  "F", 60, 0),
                 # (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry,   2, 0.5, 20,  "S", 50, 1),
                 # (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry,   3, 0.1, 0.5,  "S", 40, 0),
                 # (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry,   4, -2, -1,  "S", 30, 1),
@@ -258,14 +258,14 @@ def test_save_consumed_amounts(d_SURat, d_dendry, term, test, wnoduff, cr_FS, d_
 
     fuelbed_def =  [
                 #(sigma, dendry,)
-                (sigma_vals.e_SURat_DW1    , 0),
+                (sigma_vals.sigma_dw1    , 0),
                 (-100  , 300), 
-                (sigma_vals.e_SURat_DW10  , 301.5),
-                (sigma_vals.e_SURat_DW100   , 455),
-                (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_9_20, glob_defines.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_20  , glob_defines.Snd_dendry),
+                (sigma_vals.sigma_dw10  , 301.5),
+                (sigma_vals.sigma_dw100   , 455),
+                (sigma_vals.sigma_dw3_6 , glob_defines.sound_density),
+                (sigma_vals.sigma_dw6_9 , glob_defines.sound_density),
+                (sigma_vals.sigma_dw9_20, glob_defines.sound_density),
+                (sigma_vals.sigma_dw20  , glob_defines.sound_density),
                 # (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry),
                 # (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry),
                 # (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry),
@@ -305,9 +305,9 @@ def test_save_consumed_amounts(d_SURat, d_dendry, term, test, wnoduff, cr_FS, d_
 
 
 @pytest.mark.parametrize("d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, iS_Init, d_SURat, d_dendry, term, test, wnoduff, cr_FS", [
-        (6800, 2300, 0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20, 15, 0, sigma_vals.e_SURat_Lit,     1,              2, 0.5, 1,  "F" ),
-        (3693, 2000, 0.75, .18, .55, 2.0, 6.0, 20, 45, 25, 20, 25, 45, 1, sigma_vals.e_SURat_DW1,     2,              5, 0.4, 10,  "F" ), 
-        (1800, 2000, 0.95, .28, .55, 2.0, 7.0, 20, 25, 85, 10, 19, 60, 1, sigma_vals.e_SURat_DW10,     3,              6, 0.3, 20,  "S" ), 
+        (6800, 2300, 0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20, 15, 0, sigma_vals.sigma_lit,     1,              2, 0.5, 1,  "F" ),
+        (3693, 2000, 0.75, .18, .55, 2.0, 6.0, 20, 45, 25, 20, 25, 45, 1, sigma_vals.sigma_dw1,     2,              5, 0.4, 10,  "F" ), 
+        (1800, 2000, 0.95, .28, .55, 2.0, 7.0, 20, 25, 85, 10, 19, 60, 1, sigma_vals.sigma_dw10,     3,              6, 0.3, 20,  "S" ), 
         ])
 def test_es_calc(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, iS_Init,d_SURat, d_dendry, term, test, wnoduff, cr_FS):
     con = Consumption()
@@ -332,16 +332,16 @@ def test_es_calc(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, o
     d_pcSmo_value = d_pcSmo_cdouble[0]
     d_time_value = d_time_cdouble[0]
 
-    con.d_cn_Lit = lit
-    con.d_cn_1Hr = onehr
-    con.d_cn_10Hr = tenhr
-    con.d_cn_100Hr = hunhr
-    con.d_cn_1kHr = thouhr
-    con.d_cn_LitSmoPerCent = litper
-    con.d_cn_1HrSmoPerCent = oneper
-    con.d_cn_10HrSmoPerCent = tenper
-    con.d_cn_100HrSmoPerCent = hunper
-    con.d_cn_1kSmoPerCent = thouper
+    con.lit_con = lit
+    con.dw1_con = onehr
+    con.dw10_con = tenhr
+    con.dw100_con = hunhr
+    con.dw1k_con = thouhr
+    con.percent_litsmo = litper
+    con.percent_dw1smo = oneper
+    con.percent_dw10smo = tenper
+    con.percent_dw100smo = hunper
+    con.percent_dw1ksmo = thouper
 
     es_cstruct.d_cn_Lit = lit
     es_cstruct.d_cn_1Hr = onehr
@@ -370,9 +370,9 @@ def test_es_calc(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, o
     assert emi.dN_PM10F == pytest.approx(es_cstruct.dN_PM10F)
 
 @pytest.mark.parametrize("d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, x, Covtyp,d_SURat, d_dendry, term, test, wnoduff, cr_FS ", [
-        (6800, 2300, 0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20, 15, 0, 0, sigma_vals.e_SURat_Lit, 1, 2, 0.5, 1,  "F" ),
-        (3693, 2000, 0.75, .18, .55, 2.0, 6.0, 20, 45, 25, 20, 25, 45, 0, 0,  2, sigma_vals.e_SURat_DW1, 5, 0.4, 10,  "F"), 
-        (1800, 2000, 0.95, .28, .55, 2.0, 7.0, 20, 25, 85, 10, 19, 60, 0, 0,  3, sigma_vals.e_SURat_DW10, 6, 0.3, 20,  "S" ), 
+        (6800, 2300, 0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20, 15, 0, 0, sigma_vals.sigma_lit, 1, 2, 0.5, 1,  "F" ),
+        (3693, 2000, 0.75, .18, .55, 2.0, 6.0, 20, 45, 25, 20, 25, 45, 0, 0,  2, sigma_vals.sigma_dw1, 5, 0.4, 10,  "F"), 
+        (1800, 2000, 0.95, .28, .55, 2.0, 7.0, 20, 25, 85, 10, 19, 60, 0, 0,  3, sigma_vals.sigma_dw10, 6, 0.3, 20,  "S" ), 
         ])
 def test_es_calcnew(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, x, Covtyp, d_SURat, d_dendry, term, test, wnoduff, cr_FS):
     con = Consumption()
@@ -398,16 +398,16 @@ def test_es_calcnew(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper
     d_time_value = d_time_cdouble[0]
     f_FirInt_value = f_FirInt_cfloat[0]
 
-    con.d_cn_Lit = lit
-    con.d_cn_1Hr = onehr
-    con.d_cn_10Hr = tenhr
-    con.d_cn_100Hr = hunhr
-    con.d_cn_1kHr = thouhr
-    con.d_cn_LitSmoPerCent = litper
-    con.d_cn_1HrSmoPerCent = oneper
-    con.d_cn_10HrSmoPerCent = tenper
-    con.d_cn_100HrSmoPerCent = hunper
-    con.d_cn_1kSmoPerCent = thouper
+    con.lit_con = lit
+    con.dw1_con = onehr
+    con.dw10_con = tenhr
+    con.dw100_con = hunhr
+    con.dw1k_con = thouhr
+    con.percent_litsmo = litper
+    con.percent_dw1smo = oneper
+    con.percent_dw10smo = tenper
+    con.percent_dw100smo = hunper
+    con.percent_dw1ksmo = thouper
 
     es_cstruct.d_cn_Lit = lit
     es_cstruct.d_cn_1Hr = onehr

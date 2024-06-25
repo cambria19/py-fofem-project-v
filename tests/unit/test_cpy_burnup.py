@@ -49,7 +49,7 @@ def test_heatexchange(u, d, dia, tf, ts, cond):
     hfm_cdouble = ffi.new('double *')
     hbar_cdouble = ffi.new('double *')
     en_cdouble = ffi.new('double *')
-    hfm, hbar, enu = fb.HeatExchange(dia, tf, ts, cond, u, d) 
+    hfm, hbar, enu = fb.calc_heatflux(dia, tf, ts, cond, u, d) 
     c_fofem_lib.do_HeatExchange(dia, tf, ts, hfm_cdouble, hbar_cdouble, cond, en_cdouble) 
 
     
@@ -65,7 +65,7 @@ def test_heatexchange(u, d, dia, tf, ts, cond):
                   ])
 def test_dry_time(enu, theta):
         
-    py_out = fb.DryTime(enu, theta)
+    py_out = fb.calc_time_till_drying(enu, theta)
     c_out = c_fofem_lib.do_DryTime(enu, theta)
     print(enu)
     assert py_out == c_out
@@ -83,7 +83,7 @@ def test_tempf(tamb, q, r):
     c_fofem_lib.do_BRN_SetFireDat(0, 0, 0, 0, 0, tamb,  0, 0, 0, 0, 0)
     tamb =  tamb+273
     
-    py_out = fb.TempF(q, r, tamb)
+    py_out = fb.calc_fire_temp(q, r, tamb)
     c_out = c_fofem_lib.do_TempF(q, r)
     logging.debug(f"tf = {py_out}")
 
@@ -113,7 +113,7 @@ def test_tignite(tamb, tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar):
     c_fofem_lib.do_BRN_SetFireDat(0, 0, 0, 0, 0, tamb,  0, 0, 0, 0, 0)
     tamb = tamb + 273
     
-    py_out = fb.TIgnite(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar, tamb, sim_params)
+    py_out = fb.calc_ignition_time(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar, tamb)
     c_out = c_fofem_lib.do_TIgnite(tpdr, tpig, tpfi, cond, chtd, fmof, dend, hbar)
     assert py_out == pytest.approx(c_out)
         
@@ -131,9 +131,9 @@ def test_duffcpts(ad_Duf_ConTot, d_Duf_CPT, d_timeSec):
 
     ad_Duf_ConTot_cdouble = ffi.new('double *')
     ad_Duf_ConTot_cdouble[0] = ad_Duf_ConTot
-    flinput.f_Duff = ad_Duf_ConTot
+    flinput.duff = ad_Duf_ConTot
     
-    consumed, new_load = fb.Duff_CPTS(ad_Duf_ConTot, d_Duf_CPT, d_timeSec)
+    consumed, new_load = fb.consume_duff(ad_Duf_ConTot, d_Duf_CPT, d_timeSec)
     c_out = c_fofem_lib.do_Duff_CPTS(ad_Duf_ConTot_cdouble, d_Duf_CPT, d_timeSec) 
     assert consumed == c_out
     assert new_load == ad_Duf_ConTot_cdouble[0]
@@ -146,7 +146,7 @@ def test_duffcpts(ad_Duf_ConTot, d_Duf_CPT, d_timeSec):
                   (25, 15)
                   ])
 def test_burnintensity(f_Con, f_Seconds):
-    py_out = fb.BRN_Intensity(f_Con, f_Seconds)
+    py_out = fb.fi_bymass(f_Con, f_Seconds)
     c_out = c_fofem_lib.do_BRN_Intensity(f_Con, f_Seconds)
     assert py_out == pytest.approx(c_out)
     
@@ -167,7 +167,7 @@ def test_duffburn(wdf, dfm, f_DufConPerCent, dufftype):
     ad_Duf_CPTS_cdouble= ffi.new('double *')
     dufftype_cchar = str(dufftype)[11:].encode('ascii')
     
-    ad_Duf_CPTS_py, tdf_py, dfi_py = fb.DuffBurn(wdf, dfm, f_DufConPerCent, dufftype)
+    ad_Duf_CPTS_py, tdf_py, dfi_py = fb.duff_burn(wdf, dfm, f_DufConPerCent, dufftype)
     c_fofem_lib.DuffBurn (wdf, dfm, dfi_cdouble, tdf_cdouble, f_DufConPerCent, ad_Duf_CPTS_cdouble, dufftype_cchar)
     
     #assert ad_Duf_CPTS_py == ad_Duf_CPTS_cdouble
@@ -187,7 +187,7 @@ def test_fireint_dufftype(rm, dufftype):
     dufftype_cchar = str(dufftype)[11:].encode('ascii')
     print(dufftype_cchar)
      
-    py_out = fb.FireInt_DuffType(rm, dufftype)
+    py_out = fb.get_duff_fi(rm, dufftype)
     c_out = pytest.approx(c_fofem_lib._FireInt_DuffType(rm, dufftype_cchar), abs = 1e-5)
     
     assert py_out == c_out
@@ -202,12 +202,12 @@ def test_arrays():
 
     fuelbed_def = [
         #(wdry, dendry, fmois, sigma,)
-        (10.0, 513, 0.10, sigmavals.e_SURat_Lit),
-        (0, 513, 1.50, sigmavals.e_SURat_DW1),
-        (15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
-        (35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
-        (40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
-        (100, 513, 0.144, sigmavals.e_SURat_DWk_9_20)]
+        (10.0, 513, 0.10, sigmavals.sigma_lit),
+        (0, 513, 1.50, sigmavals.sigma_dw1),
+        (15.8, 513, 1.00, sigmavals.sigma_dw10), 
+        (35.1, 224, 0.20, sigmavals.sigma_dw3_6), 
+        (40.5, 513, 0.20, sigmavals.sigma_dw3_6),
+        (100, 513, 0.144, sigmavals.sigma_dw9_20)]
     
     all_fuels = []
     
@@ -242,7 +242,7 @@ def test_arrays():
         
    
     c_fofem_lib.do_Arrays()
-    fb.Arrays(all_fuels, interactions)
+    fb.init_burnup_arrays(all_fuels, interactions)
     
     index = 0
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
@@ -257,12 +257,12 @@ def test_arrays():
 
 def test_sorter():
     fuelbed_def = [
-        (513, 10, sigmavals.e_SURat_Lit),
-        (513, 20, sigmavals.e_SURat_DWk_3_6),
-        (224, 20, sigmavals.e_SURat_DWk_3_6), 
-        (513, 100, sigmavals.e_SURat_DW1), 
-        (513, 150, sigmavals.e_SURat_DW1),
-        (513, 14.4, sigmavals.e_SURat_DWk_9_20)]
+        (513, 10, sigmavals.sigma_lit),
+        (513, 20, sigmavals.sigma_dw3_6),
+        (224, 20, sigmavals.sigma_dw3_6), 
+        (513, 100, sigmavals.sigma_dw1), 
+        (513, 150, sigmavals.sigma_dw1),
+        (513, 14.4, sigmavals.sigma_dw9_20)]
     
     fuelcomponents = []
     
@@ -345,7 +345,7 @@ def test_fireintensity(wodot):
                 
     for fuel_component in all_fuels:
         area_cdouble[index] = fuel_component.area
-        htval_cdouble[index] = sim_params.htval
+        htval_cdouble[index] = sim_params.combustion_heat
         ash_cdouble[index] = sim_params.ash
         index = index + 1
 
@@ -359,7 +359,7 @@ def test_fireintensity(wodot):
 
         
     c_output = c_fofem_lib.do_FireIntensity(pcSmoCon_cdouble)
-    py_output = fb.FireIntensity(all_fuels, interactions, con, sim_params)
+    py_output = fb.calc_fire_intensity(all_fuels, interactions, con, sim_params)
    
     assert py_output == c_output
     
@@ -383,12 +383,12 @@ def test_start(dt, tamb, u, d, fi):
     
     fuelbed_def = [
         #(tpig, wdry, dendry, fmois, sigma,)
-        (302, 10.0, 513, 0.2, sigmavals.e_SURat_Lit),
-        (302, 0, 513, 1.50, sigmavals.e_SURat_DW1),
-        (302, 15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
-        (327, 35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6), 
-        (302, 40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
-        (302, 100, 513, 0.144, sigmavals.e_SURat_DWk_9_20)
+        (302, 10.0, 513, 0.2, sigmavals.sigma_lit),
+        (302, 0, 513, 1.50, sigmavals.sigma_dw1),
+        (302, 15.8, 513, 1.00, sigmavals.sigma_dw10), 
+        (327, 35.1, 224, 0.20, sigmavals.sigma_dw3_6), 
+        (302, 40.5, 513, 0.20, sigmavals.sigma_dw3_6),
+        (302, 100, 513, 0.144, sigmavals.sigma_dw9_20)
         ]
     
     all_fuels = []
@@ -422,10 +422,10 @@ def test_start(dt, tamb, u, d, fi):
         moisture_cdouble[index] = fuel_component.fmois
         dendry_cdouble[index] = fuel_component.dendry
         tpig_cdouble[index] = fuel_component.tpig
-        tchar_cdouble[index] = sim_params.tchar
-        condry_cdouble[index] = sim_params.condry
+        tchar_cdouble[index] = sim_params.char_temp
+        condry_cdouble[index] = sim_params.dry_cond
         ash_cdouble[index] = sim_params.ash
-        cheat_cdouble[index] = sim_params.cheat
+        cheat_cdouble[index] = sim_params.dry_htcapacity
         index = index + 1
 
     
@@ -448,7 +448,7 @@ def test_start(dt, tamb, u, d, fi):
         
 
     c_fofem_lib.do_Arrays()
-    fb.Arrays(all_fuels, interactions)
+    fb.init_burnup_arrays(all_fuels, interactions)
     c_out = c_fofem_lib.do_Start(env_var.ti, 1, ncalls_clong, ad_Con_cdouble)
     py_out = fb.start(all_fuels, env_var.ti, interactions, env_var, sim_params, con)
     
@@ -497,12 +497,12 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
     
     fuelbed_def = [
         #(tpig, wdry, dendry, fmois, sigma,)
-        (302, 10.0, 513, 0.2, sigmavals.e_SURat_Lit),
-        (302, 0, 513, 1.50, sigmavals.e_SURat_DW1),
-        (302, 15.8, 513, 1.00, sigmavals.e_SURat_DW10), 
-        (327, 35.1, 224, 0.20, sigmavals.e_SURat_DWk_3_6),
-        (302, 40.5, 513, 0.20, sigmavals.e_SURat_DWk_3_6),
-        (302, 100, 513, 0.144, sigmavals.e_SURat_DWk_9_20)
+        (302, 10.0, 513, 0.2, sigmavals.sigma_lit),
+        (302, 0, 513, 1.50, sigmavals.sigma_dw1),
+        (302, 15.8, 513, 1.00, sigmavals.sigma_dw10), 
+        (327, 35.1, 224, 0.20, sigmavals.sigma_dw3_6),
+        (302, 40.5, 513, 0.20, sigmavals.sigma_dw3_6),
+        (302, 100, 513, 0.144, sigmavals.sigma_dw9_20)
         ]
 
     
@@ -538,10 +538,10 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
         moisture_cdouble[index] = fuel_component.fmois
         dendry_cdouble[index] = fuel_component.dendry
         tpig_cdouble[index] = fuel_component.tpig
-        tchar_cdouble[index] = sim_params.tchar
-        condry_cdouble[index] = sim_params.condry
+        tchar_cdouble[index] = sim_params.char_temp
+        condry_cdouble[index] = sim_params.dry_cond
         ash_cdouble[index] = sim_params.ash
-        cheat_cdouble[index] = sim_params.cheat
+        cheat_cdouble[index] = sim_params.dry_htcapacity
         index = index + 1
 
     
@@ -565,7 +565,7 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
 
 
     c_fofem_lib.do_Arrays()
-    fb.Arrays(all_fuels, interactions)
+    fb.init_burnup_arrays(all_fuels, interactions)
     c_fofem_lib.do_Start(env_var.ti, 1, ncalls_clong, ad_Con_cdouble)
     ad_Con = fb.start(all_fuels, env_var.ti, interactions, env_var, sim_params, con)
     ad_Con_cdouble = [ad_Con]
