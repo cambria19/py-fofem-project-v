@@ -124,7 +124,8 @@ def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic, con_out: ConOutput
     dw1_tpa = kgsq_to_tpa(flinput.dw1)
     
     non_shrub_load = max(lit_load_tpa + duff_load_tpa + dw1_tpa + dw10_tpa, 0)
-    ajd_non_shrub_load = max(3.4958 + (.3833 * non_shrub_load) - (.0237 * env_var.fmois_duff*100) - (5.6075 / non_shrub_load), 0)
+    if non_shrub_load != 0:
+        ajd_non_shrub_load = max(3.4958 + (.3833 * non_shrub_load) - (.0237 * env_var.fmois_duff*100) - (5.6075 / non_shrub_load), 0)
     shrub_load = flinput.shrub
 
     if non_shrub_load > 0 and shrub_load > 0: 

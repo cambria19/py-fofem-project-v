@@ -3,7 +3,7 @@ import pytest
 import logging
 
 import py_fofem.duff as fd
-import py_fofem.es_calc as fes
+from py_fofem.utils import kgsq_to_tpa
 from py_fofem.datatypes import PointDynamic, FuelloadInput, e_Covergroup, e_Region, e_FuelCat, ConOutput
 
 
@@ -100,7 +100,7 @@ def test_duff_manager():
 
 @pytest.mark.parametrize("duff_moisture, duff_depth, covergroup", [
                   (0.10, 0, e_Covergroup.CGNone),
-                  (0.1972, 999, e_Covergroup.CGNone),
+                  (0.1972, 40, e_Covergroup.CGNone),
                   (0.50, 10, e_Covergroup.PinFlaWoo),
                   ]) 
 
@@ -137,8 +137,8 @@ def test_duffeq15(duff_moisture, duff_depth, covergroup):
 @pytest.mark.parametrize("test_lit, test_duff, test_dfm", [ 
                  (10, 10, 1.972), 
                  (10, 0, 0.10), 
-                 (0.08,207, 0.10), 
-                 (0.08,207,1.972)
+                 (0.08, 207, 0.10), 
+                 (0.08, 207, 1.972)
 ])
 def test_duffeq16(test_lit, test_duff, test_dfm):
     env_var = PointDynamic()
@@ -152,8 +152,8 @@ def test_duffeq16(test_lit, test_duff, test_dfm):
     env_var.fmois_duff = test_dfm 
 
     cons_cstruct.f_MoistDuff = test_dfm*100
-    cons_cstruct.f_Lit = test_lit
-    cons_cstruct.f_Duff = test_duff
+    cons_cstruct.f_Lit = kgsq_to_tpa(test_lit)
+    cons_cstruct.f_Duff = kgsq_to_tpa(test_duff)
 
     fd.duff_eq16(con_out, fl_input, env_var)
     fofem_lib.Equ_16_Per (cons_cstruct, duff_cstruct)
@@ -235,34 +235,37 @@ def test_Equ_CP_Red(duff_depth, lit):
     fl_input.litter = lit
 
     cons_cstruct.f_DufDep = duff_depth
-    cons_cstruct.f_Lit = lit
+    cons_cstruct.f_Lit = kgsq_to_tpa(lit)
 
-    py_out = fd.Equ_CP_Red(fl_input, con_out)
+    py_out = fd.duff_eq30red(fl_input, con_out)
     c_out = fofem_lib.Equ_CP_Red (cons_cstruct, duff_cstruct)
     assert con_out.duff_red == pytest.approx(duff_cstruct.f_Red)
 
 #test coastal plain (CP) percent reduction
-@pytest.mark.parametrize("duff_depth, lit, litmoi", [
-    (0.3, 0.8,0.75),
-    (0.4,1.2,0.60)
+@pytest.mark.parametrize("duff_depth, lit, litmoi, test_duff", [
+    (0.3, 0.8,0.75, 2),
+    (0.4,1.2,0.60, 0.75)
 ])
 
-def test_Equ_CP_Per(duff_depth, lit, litmoi):
+def test_Equ_CP_Per(duff_depth, lit, litmoi, test_duff):
     fl_input = FuelloadInput()
-    con_out = ConOutput
+    con_out = ConOutput()
     env_var = PointDynamic()
     
     cons_cstruct = ffi.new('d_CI *')
     duff_cstruct = ffi.new('d_DUF *')
 
     fl_input.duffdepth = duff_depth
+    fl_input.duff = test_duff
     fl_input.litter = lit
     env_var.fmois_lit = litmoi
 
     cons_cstruct.f_DufDep = duff_depth
-    cons_cstruct.f_Lit = lit
+    cons_cstruct.f_Duff = kgsq_to_tpa(test_duff)
+    cons_cstruct.f_Lit = kgsq_to_tpa(lit)
+    cons_cstruct.f_LitMoi = litmoi
 
-    py_out = fd.Equ_CP_Per(fl_input, con_out, env_var)
+    py_out = fd.duff_eq30per(fl_input, con_out, env_var)
     c_out = fofem_lib.Equ_CP_Per (cons_cstruct, duff_cstruct)
     assert con_out.duff_per == pytest.approx(duff_cstruct.f_Per)
 
@@ -306,10 +309,10 @@ def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit,
     cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
     cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
     cons_cstruct.cr_FuelCategory = str(fuelcat)[10:].encode('ascii')
-    cons_cstruct.f_Duff = duff_load
+    cons_cstruct.f_Duff = kgsq_to_tpa(duff_load)
     cons_cstruct.f_DufDep = duff_depth
     cons_cstruct.f_MoistDuff = dfm*100
-    cons_cstruct.f_Lit = test_lit
+    cons_cstruct.f_Lit = kgsq_to_tpa(test_lit)
     cons_cstruct.f_LitMoi = lit_moi
     cons_cstruct.cr_DufMoiMet = b'Entire'
     

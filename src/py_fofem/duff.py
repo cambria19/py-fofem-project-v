@@ -20,7 +20,7 @@ def duff_eq15(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic)
         pine = 0
         
     residual_duff_depth = max(0, -0.791 + (0.004 * env_var.fmois_duff*100) + (0.8 * flinput.duffdepth) + (0.56 * pine))
-    f_DufRed = max(flinput.duffdepth - residual_duff_depth, flinput.duffdepth)
+    f_DufRed = min(flinput.duffdepth - residual_duff_depth, flinput.duffdepth)
     
     if flinput.duffdepth > 0:
         con_out.duff_per = f_DufRed / flinput.duffdepth * 100
@@ -30,7 +30,7 @@ def duff_eq15(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic)
 def duff_eq16(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
     # Used for predicting duff consumption (%DR) in the Southeast except in pocosin cover groups.
     # Source: Hough, W.A. 1978. Estimating available fuel weight consumed by prescribed fires in the south. USDA Forest Service Res. Pap. SE-187.
-    lit_load_tpa = kgsq_to_tpa(flinput.litter)/0.8 #undo modifications made for burnup
+    lit_load_tpa = kgsq_to_tpa(flinput.litter) #undo modifications made for burnup
     duff_load_tpa = kgsq_to_tpa(flinput.duff)
     f_WPRE = lit_load_tpa + duff_load_tpa
 
@@ -101,7 +101,7 @@ def duff_eq20(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic)
     con_out.duff_per = (total_duff_consumed / flinput.duff) * 100
 
 
-def Equ_CP_Red(flinput: FuelloadInput, con_out: ConOutput):
+def duff_eq30red(flinput: FuelloadInput, con_out: ConOutput):
     # Calc amount of Duff+Lit layer reduction in Coastal Plains
     # Calc amount of Duff layer reduction
     # This equations was developed by Geoff Wang, Clemson Univ. South
@@ -117,27 +117,28 @@ def Equ_CP_Red(flinput: FuelloadInput, con_out: ConOutput):
         Td += min_litdepth
     
     Y = min(max(-9.939+(0.896 * Td)-(29.582 / Td), Td), 0)
-    Dr = min(Y - min_litdepth, 0)  #take away the lit thickness
+    Dr = max(Y - min_litdepth, 0)  #take away the lit thickness
     con_out.duff_red = MilMeterToInch(Dr)  #Amount of reductin in inches
   
-def Equ_CP_Per(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic):
+def duff_eq30per(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic):
     # Duff AND Litter percent of reduction for Coastal Pains
     # This equations was developed by Geoff Wang, Clemson Univ. South Carolina, Unlike all other duff reduction equations this one also does litter and uses litter moisture (not duff moisture)
     # The eq gives the total amount consumed, from that we determine how much litter was consumed and how much duff gets consumed.
     # We assume that any & all litter gets consumed before any duff.
     
-    lit_load_tpa = kgsq_to_tpa(flinput.litter)
+    lit_load_tpa = kgsq_to_tpa(flinput.litter) #undo modifications made for burnup
+    duff_load_tpa = kgsq_to_tpa(flinput.duff)
     con_out.duff_eq = 30  #the equations number 
 
     if lit_load_tpa + flinput.duff <= 0:
         return
-    lit_load = tpa_to_mtph(lit_load_tpa)   # Get to Metric Tons
-    duff_load = tpa_to_mtph(flinput.duff)  # Lit Load and Duff Load
+    lit_load = tpa_to_mtph(lit_load_tpa)    # Get to Metric Tons
+    duff_load = tpa_to_mtph(duff_load_tpa)  # Lit Load and Duff Load
 
     X1_Load = lit_load + duff_load
     X2_LitMoi = env_var.fmois_lit
                           
-    tot_con = min(max(-3.893 + ( (0.944*X1_Load) - (0.078*X2_LitMoi)), 0), X1_Load) #Total amount consumed, includes litter and duff 
+    tot_con = min(max(-3.893 + ( (0.944*X1_Load) - (0.078*X2_LitMoi)), 0), X1_Load) # Total amount consumed, includes litter and duff 
     duff_con = max(tot_con - lit_load, 0)    # Tot consmd minus pre-fire Lit load 
     litter_con = tot_con - duff_con    # Litter consumed
     
@@ -193,8 +194,8 @@ def call_duff_eq(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynam
     elif con_out.duff_eq == 20:
         duff_eq20(con_out, flinput, env_var)
     elif con_out.duff_eq == 30:
-        Equ_CP_Per(flinput, con_out, env_var)
-        Equ_CP_Red(flinput, con_out)
+        duff_eq30per(flinput, con_out, env_var)
+        duff_eq30red(flinput, con_out)
         #Equ_CP_MSE(con_out)
     elif con_out.duff_eq == 0:
         con_out.duff_per = 100

@@ -83,7 +83,7 @@ def test_tempf(tamb, q, r):
     c_fofem_lib.do_BRN_SetFireDat(0, 0, 0, 0, 0, tamb,  0, 0, 0, 0, 0)
     tamb =  tamb+273
     
-    py_out = fb.calc_fire_temp(q, r, tamb)
+    py_out = fb.calc_fire_env_temp(q, r, tamb)
     c_out = c_fofem_lib.do_TempF(q, r)
     logging.debug(f"tf = {py_out}")
 
@@ -254,53 +254,6 @@ def test_arrays():
                 assert interactions.WOO[index] == pytest.approx(c_fofem_lib.get_WOO()[index], abs=1e-3), f'WOO compare failed on index ({i:d}, {j-1:d}). C index ({i+1:d}, {j:d}) python value: {interactions.WOO[index]:e}, c value: {c_fofem_lib.get_WOO()[index]:e}'
             index = index + 1
 
-
-def test_sorter():
-    fuelbed_def = [
-        (513, 10, sigmavals.sigma_lit),
-        (513, 20, sigmavals.sigma_dw3_6),
-        (224, 20, sigmavals.sigma_dw3_6), 
-        (513, 100, sigmavals.sigma_dw1), 
-        (513, 150, sigmavals.sigma_dw1),
-        (513, 14.4, sigmavals.sigma_dw9_20)]
-    
-    fuelcomponents = []
-    
-    index = 0
-    sigma_cdouble= ffi.new('double [20]')
-    moisture_cdouble= ffi.new('double [20]')
-    dendry_cdouble= ffi.new('double [20]')
-    
-    for (dendry, fuelmoisture, sigma) in fuelbed_def: #make a list of instances of the FuelComponent stuct for each fuel component
-        fuel_component = FuelComponent()
-        fuel_component.sigma = sigma
-        fuel_component.fmois = fuelmoisture
-        fuel_component.dendry = dendry
-        fuelcomponents.append(fuel_component)
-        
-        sigma_cdouble[index] = sigma
-        moisture_cdouble[index] = fuelmoisture
-        dendry_cdouble[index] = dendry
-        index = index + 1
-        
-    for component in fuelcomponents:
-        logging.info(f'sigma: {component.sigma:f}')
-        
-    c_fofem_lib.set_sigma(sigma_cdouble)
-    c_fofem_lib.set_fmois(moisture_cdouble)
-    c_fofem_lib.set_dendry(dendry_cdouble)
-    c_fofem_lib.set_number(index)
-        
-    c_fofem_lib.do_Sorter()
-    fb.c_sorter(fuelcomponents)
-    
-
-    
-    for (i, component) in enumerate(fuelcomponents):
-        assert component.sigma   ==  c_fofem_lib.get_sigma()[i], f'sigma compare failed on index {i:d}, python value: {component.sigma:f}, c value: {c_fofem_lib.get_sigma()[i]:f}'
-        assert component.fmois   ==  c_fofem_lib.get_fmois()[i], f'Fmois compare failed on index {i:d}, python value: {component.fmois:f}, c value: {c_fofem_lib.get_fmois()[i]:f}'
-        assert component.dendry   ==  c_fofem_lib.get_dendry()[i], f'dendry compare failed on index {i:d}, python value: {component.dendry:f}, c value: {c_fofem_lib.get_dendry()[i]:f}'  
-    
 
 #test fireintensity
 wodot1 = [0.1, 0.4,

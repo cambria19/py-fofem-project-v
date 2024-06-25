@@ -164,7 +164,7 @@ def test_calcshrub_herb(cg, region, season, f_Shrub):
     cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
 
     hf.calc_shrub_con(flinput, env_var, con_out)
-    hf.consume_herb(flinput, con_out)
+    hf.calc_herb_con(flinput, con_out)
     c_out_shrub = c_fofem_lib.Calc_Shrub(cons_cstruct, af_Con_cfloat, af_Post_cfloat, af_Percent_cfloat)
     c_out_herb = c_fofem_lib.Calc_Herb(cons_cstruct, af_Con_cfloat, af_Post_cfloat, af_Percent_cfloat)
     assert con_out.shrub_eq == c_out_shrub
