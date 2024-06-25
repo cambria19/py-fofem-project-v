@@ -351,11 +351,6 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
   
         fe.save_consumed_amounts(all_fuels, interactions, con, flinput, fuel_component, s_FIC, d_Time)
         fb.Arrays(all_fuels, interactions)
-        # if d_SURat >= sigma_vals.e_SURat_DW10:
-        #     ficsmotest = fe.FIC_SmoPercent(d_SURat, s_FIC)
-        #     print("ficsmotest:", ficsmotest)
-        # ficsmotest = fe.FIC_SmoPercent(sigma_vals.e_SURat_DW1, s_FIC)
-        # print("ficsmotest:", ficsmotest)
 
         c_fofem_lib.do_Arrays()
         c_fofem_lib.do_FIC_Init()
@@ -365,30 +360,30 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
             fic.d_dendry = component.dendry
 
         sigma_cdouble= ffi.new('double [20]')
-        sigma_cdouble[0] = 8200.0
+        # sigma_cdouble[0] = 8200.0
         c_fofem_lib.set_sigma(sigma_cdouble)
         c_fofem_lib.do_ES_SetComponents(iS_Init, af_TPA_cfloat, d_Time, es_cstruct)
         # c_fofem_lib.do_FIC_Put(component.sigma, component.dendry, term, test, wnoduff, FS_cchar)
 
-        # if component.sigma <= sigma_vals.e_SURat_DWk_3_6:
-        #     print(f"con.d_cn_1kSmoPerCent: {con.d_cn_1kSmoPerCent}")
-        #     print(f"es_cstruct.d_cn_1kSmoPerCent: {es_cstruct.d_cn_1kSmoPerCent}")
-        #     assert con.d_cn_1kSmoPerCent == es_cstruct.d_cn_1kSmoPerCent
+        if component.sigma <= sigma_vals.e_SURat_DWk_3_6:
+            print(f"con.d_cn_1kSmoPerCent: {con.d_cn_1kSmoPerCent}")
+            print(f"es_cstruct.d_cn_1kSmoPerCent: {es_cstruct.d_cn_1kSmoPerCent}")
+            assert con.d_cn_1kSmoPerCent == es_cstruct.d_cn_1kSmoPerCent
             
-        # elif component.sigma <= sigma_vals.e_SURat_DW100:
-        #     assert con.d_cn_100HrSmoPerCent == es_cstruct.d_cn_100HrSmoPerCent
-        #     print(f"con.d_cn_100HrSmoPerCent: {con.d_cn_100HrSmoPerCent}")
-        #     print(f"es_cstruct.d_cn_100HrSmoPerCent: {es_cstruct.d_cn_100HrSmoPerCent}")
+        elif component.sigma <= sigma_vals.e_SURat_DW100:
+            assert con.d_cn_100HrSmoPerCent == es_cstruct.d_cn_100HrSmoPerCent
+            print(f"con.d_cn_100HrSmoPerCent: {con.d_cn_100HrSmoPerCent}")
+            print(f"es_cstruct.d_cn_100HrSmoPerCent: {es_cstruct.d_cn_100HrSmoPerCent}")
             
-        # elif component.sigma <= sigma_vals.e_SURat_DW10:
-        #     assert con.d_cn_10HrSmoPerCent== es_cstruct.d_cn_10HrSmoPerCent
-        #     print(f"con.d_cn_10HrSmoPerCent: {con.d_cn_10HrSmoPerCent}")
-        #     print(f"es_cstruct.d_cn_10HrSmoPerCent: {es_cstruct.d_cn_10HrSmoPerCent}")
+        elif component.sigma <= sigma_vals.e_SURat_DW10:
+            assert con.d_cn_10HrSmoPerCent== es_cstruct.d_cn_10HrSmoPerCent
+            print(f"con.d_cn_10HrSmoPerCent: {con.d_cn_10HrSmoPerCent}")
+            print(f"es_cstruct.d_cn_10HrSmoPerCent: {es_cstruct.d_cn_10HrSmoPerCent}")
             
-        # elif component.sigma <= sigma_vals.e_SURat_DW1:
-        #     assert con.d_cn_1HrSmoPerCent == es_cstruct.d_cn_1HrSmoPerCent
-        # else:
-        assert con.d_cn_LitSmoPerCent == es_cstruct.d_cn_LitSmoPerCent
+        elif component.sigma <= sigma_vals.e_SURat_DW1:
+            assert con.d_cn_1HrSmoPerCent == es_cstruct.d_cn_1HrSmoPerCent
+        else:
+            assert con.d_cn_LitSmoPerCent == es_cstruct.d_cn_LitSmoPerCent
         # print(con.af_TPA)
         # print(flinput.f_DW100)
         # assert con.af_TPA == af_TPA_cfloat[0]
