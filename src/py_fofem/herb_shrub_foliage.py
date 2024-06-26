@@ -90,7 +90,7 @@ def apply_shrub_equ(flinput: FuelloadInput, con_out: ConOutput, env_var: PointDy
             return flinput.shrub * shrub_equation_dict[shrub_equ]
             
     if con_out.shrub_eq == 234: # coastal plains special case
-        percent_con = Equ_234_Per(flinput, env_var, con_out)
+        percent_con = Equ_234_Per(flinput, env_var)
         return flinput.shrub * percent_con
     
     if con_out.shrub_eq == 236:  # Pine Flatwoods special case
@@ -112,7 +112,7 @@ def calc_shrub_con(flinput: FuelloadInput, env_var: PointDynamic, con_out: ConOu
     con_out.shrub_con = shrub_consumed
 
 
-def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic, con_out: ConOutput):
+def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic):
     # Used to predict percent shrub consumption for non-pocosin group in the southeast region.
     # Sources: Hough, W.A. 1968. Fuel consumption and fire behavior of hazard reduction burns. USDA
     # Forest Service Res. Pap. SE-36. Hough, W.A. 1978. Estimating available fuel weight consumed by

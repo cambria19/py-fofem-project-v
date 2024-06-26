@@ -708,28 +708,6 @@ def get_duff_fi(mois, dufftype:e_DuffType):
     
     
 
-
-# NAME: OvLaps
-#
-# wdry , sigma , dendry , ak , number , maxno , max , beta , elam , alone , area )
-#  Computes the interaction matrix elam( j , k ) which apportions the
-#  influence of smaller and equal size pieces on each size class for the
-#  purpose of establishing the rates at which the elements burn out.
-#  Input quantities are:  wdry , the ovendry mass per unit area of each
-#  element available for burning after the passage of the igniting surface
-#  fire;  sigma , the particle's surface / volume ratio , and dendry , the
-# ovendry mass density of the particle; ak a dimensionless parameter that
-#  scales the planform area of a particle to its area of influence. There
-#  are "number" separate particle classes, of a maximum number = maxno.
-#  It is assumed that the lists are ordered on size class (nonincreasing
-#  surface / volume ratio). List "alone" gives the fraction of each loading
-#  that is not influenced by any other category.
-#  double wdry[MAXNO] , sigma[MAXNO] , dendry[MAXNO];
-#  double beta[MAXKL] , elam[MAXNO][MAXNO] , alone[MAXNO];
-#  double area[MAXNO];
-
-
-
 def get_area_of_influence(fuel_component:FuelComponent, interacting_component:FuelComponent):
     # Calculate the area around a fuel component that will experience heatflux from said component burning.  
     ak = 3.25 * math.exp(-20.0 * (interacting_component.fmois ** 2)) # ak is a dimensionless parameter that scales the platform area of a particle to its area of influence.
@@ -793,31 +771,6 @@ def init_burnup_arrays(all_fuels, interactions:ComponentInteraction):
             interactions.WOO[interaction_index]  = fuel_component.wdry * interactions.xmat[interaction_index]
             interaction_index = interaction_index + 1
             
-
-# Name: BRN_Run
-# Desc: Run burnup.
-# Note-1: a negative value in gf_CriInt set by the caller indicates that
-#         the user wants to do the emissions the old(original) way, otherwise
-#         a positve value will cause the emissions to be done the new way with
-#         the new factors.
-#         When doing the old way the emission factors are already set here,
-#         but when doing the new way the caller needs to supply them, see
-#         the BRN_SetEmis() function
-#
-#   In: cr_LoadFN.........name of output Post Load (remaining load)
-#                         if empty string then no file will be created
-#       cr_EmisFN........name of output Emissions File, if the is an empty
-#                         string then no file will be created.
-#       f_DufConPerCent..Percent of Duff Consumed
-#                         Send in as a whole number 0 -> 100
-#                         NOTE: send in a -1 and this will calc duff the
-#                         old way with a defualt
-#
-#  Ret: 1 - OK
-#       2 - burnup can't ignite
-#       0 - Error, the message is in the object
-
-#all fuel is a list of all fuel components
 
 def save_con_per_dt(is_init, now, all_fuel, interactions:ComponentInteraction, con:Consumption):
     interaction_index = 0
