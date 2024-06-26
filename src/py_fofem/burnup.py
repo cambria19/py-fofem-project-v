@@ -677,7 +677,7 @@ def duff_burn(duff_load, duff_moisture, percent_duff_con, dufftype:e_DuffType):
     if duff_load <= 0 or duff_moisture >= 1.96:  # no consumption will occur
         percent_duff_con = 0
 
-    duff_fireintensity = get_duff_fi(duff_moisture, dufftype)
+    duff_fireintensity = get_duff_fireintensity(duff_moisture, dufftype)
     
     if percent_duff_con >= 0 and percent_duff_con <= 100:
         frac_duff_con = percent_duff_con/100
@@ -692,7 +692,7 @@ def duff_burn(duff_load, duff_moisture, percent_duff_con, dufftype:e_DuffType):
 
     return dcon_dt, burn_duration, duff_fireintensity # duff consumed per timestep
 
-def get_duff_fi(mois, dufftype:e_DuffType):
+def get_duff_fireintensity(mois, dufftype:e_DuffType):
     # Calculate duff fire intensity based on the duff type 
     if dufftype == e_DuffType.PeatLow:
         fire_intensity = 11.25 - (4.05 * mois)   
