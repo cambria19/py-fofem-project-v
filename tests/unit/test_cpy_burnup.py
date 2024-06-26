@@ -187,7 +187,7 @@ def test_fireint_dufftype(rm, dufftype):
     dufftype_cchar = str(dufftype)[11:].encode('ascii')
     print(dufftype_cchar)
      
-    py_out = fb.get_duff_fi(rm, dufftype)
+    py_out = fb.get_duff_fireintensity(rm, dufftype)
     c_out = pytest.approx(c_fofem_lib._FireInt_DuffType(rm, dufftype_cchar), abs = 1e-5)
     
     assert py_out == c_out
