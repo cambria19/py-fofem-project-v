@@ -322,7 +322,7 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     set_env_var(env_var, fuel_moistures, tamb, u, 0)
     
     cons_cstruct.l_MAX_TIMES =        3000 
-    cons_cstruct.f_INTENSITY =        env_var.fi
+    cons_cstruct.f_INTENSITY =        env_var.fire_intensity
     cons_cstruct.f_IG_TIME =          60.00
     cons_cstruct.f_WINDSPEED =        u
     cons_cstruct.f_DEPTH =            env_var.d

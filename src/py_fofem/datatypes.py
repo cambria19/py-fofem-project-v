@@ -207,7 +207,7 @@ class PointDynamic:
         self.fmois_dw1 = 0                                             # moisture of 1h down woody fuel
         self.fmois_lit = 0                                               # Lit Moist, only use for Cov Typ Grp CoastPln
         self.fmois_duff = 0.0                                                  # Duff Moisture - decial percent, 0.1 -> 1.96 
-        self.fi = 50                                                    # fire intensity
+        self.fire_intensity = 50                                                    # fire intensity
         self.ti = 60                                                    # time of ignition
         self.u = 0.0                                                    # mean horizontal windspeed
         self.d = 0.3                                                    # fuelbed height

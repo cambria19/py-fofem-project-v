@@ -13,7 +13,7 @@ import csv
 
 # Run Burnup
 
-def fi_bymass(amount_consumed, timestep_s):
+def fire_intensity_bymass(amount_consumed, timestep_s):
     #Calculate Burn Intensity of a given volume of fuel (Tons acre-1) in kW m-2
     # A = heat content BTU/lb
     # B = convert tons to lb
@@ -76,10 +76,10 @@ def calc_fire_intensity(all_fuels, interactions:ComponentInteraction, con:Consum
         row_length = i + 2  #each 'row' contains i+2 elements (i+1 elements plus 'alone' element)
         wnoduff = sum(interactions.wodot[interaction_index + 1 : interaction_index + row_length]) #sum dry loading loss rate of larger component for all interactions
         wdotk = wnoduff + interactions.wodot[interaction_index]
-        component_fi = (1.0 - sim_params.ash) * sim_params.combustion_heat * wdotk * 1e-03 #non ash fuel * heat of combustion * comsumption rate * 1e-3
+        component_fireintensity = (1.0 - sim_params.ash) * sim_params.combustion_heat * wdotk * 1e-03 #non ash fuel * heat of combustion * comsumption rate * 1e-3
                 
         if fuel_component.area > 1e-8: 
-            fuel_component.fint = component_fi / fuel_component.area - component_fi  # fint = correction to fi to compute local intensity that may be different due to k burning
+            fuel_component.fint = component_fireintensity / fuel_component.area - component_fireintensity  # fint = correction to fi to compute local intensity that may be different due to k burning
         else: 
             fuel_component.fint = 0
             
@@ -95,9 +95,9 @@ def calc_fire_intensity(all_fuels, interactions:ComponentInteraction, con:Consum
             total_smoldering = total_smoldering + wnoduff
             phase = "S"
   
-        FIC_Put(fuel_component.sigma, fuel_component.dendry, component_fi, test, wnoduff, phase, all_fuels)
+        FIC_Put(fuel_component.sigma, fuel_component.dendry, component_fireintensity, test, wnoduff, phase, all_fuels)
         
-        fi_sum = fi_sum + component_fi #total fire intensity for all components
+        fi_sum = fi_sum + component_fireintensity #total fire intensity for all components
         interaction_index = interaction_index + row_length
 
 
@@ -107,15 +107,15 @@ def calc_fire_intensity(all_fuels, interactions:ComponentInteraction, con:Consum
     return fi_sum
 
 
-def calc_fire_env_temp(fi, r, tamb):
+def calc_fire_env_temp(fire_intensity, r, tamb):
     # Returns a fire environment temperature, given the fire intensity
     # fi in kW / square meter , the ambient temperature tamb in Kelvins, and the
     # dimensionless mixing parameter r.
     err = 1.0e-04
     aa = 20.0
 
-    if fi != 0: # check because this would do a divide by 0
-        term = r / (aa * fi)
+    if fire_intensity != 0: # check because this would do a divide by 0
+        term = r / (aa * fire_intensity)
     else:
         term = 0
     rlast = r
@@ -347,7 +347,7 @@ def start(all_fuels, dt, interactions:ComponentInteraction, env_var:PointDynamic
     
     #make first estimate of drying times for all componants, these times are usually brief and make litte or no difference
     r = env_var.r0 + 0.25 * env_var.dr                              # calc mixing parameter r where r = min r + (max r - min r) = max r
-    fire_env_temp = calc_fire_env_temp(env_var.fi, r, env_var.tamb) # calc temp of fire environment 
+    fire_env_temp = calc_fire_env_temp(env_var.fire_intensity, r, env_var.tamb) # calc temp of fire environment 
     surf_temp = env_var.tamb                                        # surface temperature is ambient temperature
 
     if fire_env_temp <= (sim_params.dry_temp + 10.0): #check if the fire environment temp is hotter (by 10 K) than the temp where all fuel componants start drying
@@ -414,14 +414,14 @@ def get_preignite_params(i, j, duff_fi, env_var:PointDynamic, interacting_compon
     # Set mixing ratio and fi for a given component interaction scenario
     if j == 0: # Interacts with duff, not other components
        r = env_var.r0
-       fi = env_var.fi + duff_fi
+       fire_intensity = env_var.fire_intensity + duff_fi
     elif (i + 1) == j: # Interacts with self
        r = env_var.r0
-       fi = env_var.fi
+       fire_intensity = env_var.fire_intensity
     else: # Interacts with components smaller than itself
        r = env_var.r0 + 0.5 * interacting_component.flit * env_var.dr
-       fi = env_var.fi + interacting_component.flit * interacting_component.fint
-    return r, fi
+       fire_intensity = env_var.fire_intensity + interacting_component.flit * interacting_component.fint
+    return r, fire_intensity
 
 def calc_mean_heatflux(interaction_index, tnext, dt, fi, r, tamb, diameter, surf_temp, ignition_time, tifi, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
     # Calculate average heat transfer per second J m-2 s-1
@@ -467,8 +467,8 @@ def drying_not_burning(i, j, interaction_index, dt, tnext, tnow, drying_time, du
     # hf = film heat transfer coefficient
     # hb = "effective" film heat transfer coefficient including radiation heat transfer
     # en = themodified Nusselt number used to estimate onset of surface drying)
-    r, fi = get_preignite_params(i, j, duff_fi, env_var, interacting_component)
-    fire_env_temp = calc_fire_env_temp(fi, r, env_var.tamb)
+    r, fire_intensity = get_preignite_params(i, j, duff_fi, env_var, interacting_component)
+    fire_env_temp = calc_fire_env_temp(fire_intensity, r, env_var.tamb)
     surf_temp = env_var.tamb
     dia = interactions.diam[interaction_index]
     hf, hb, en = calc_heatflux(interactions.diam[interaction_index], fire_env_temp, surf_temp, sim_params.dry_cond, env_var.u, env_var.d)
@@ -561,15 +561,15 @@ def step(all_fuels, dt, curent_timestep, current_time, duff_fi, interactions:Com
                 surf_temp = sim_params.char_temp
                 if j == 0:
                     r = env_var.r0 + 0.5 * env_var.dr #mixing ratio for alone case
-                    fi = env_var.fi + duff_fi
+                    fire_intensity = env_var.fire_intensity + duff_fi
                 elif j == (i + 1):
                     r = env_var.r0 + 0.5 * (1.0 + fuel_component.flit) * env_var.dr
-                    fi = env_var.fi + fuel_component.flit * fuel_component.fint
+                    fire_intensity = env_var.fire_intensity + fuel_component.flit * fuel_component.fint
                 else:                                      
                     r = env_var.r0 + 0.5 * (1.0 + interacting_component.flit) * env_var.dr #mixing ratio
-                    fi = env_var.fi + fuel_component.fint + interacting_component.flit * interacting_component.fint
+                    fire_intensity = env_var.fire_intensity + fuel_component.fint + interacting_component.flit * interacting_component.fint
                     
-                qdavg = calc_mean_heatflux(interaction_index, tnext, dt, fi, r, env_var.tamb, interactions.diam[interaction_index], surf_temp, time_ignited, tifi, fuel_component, interactions, env_var, sim_params)
+                qdavg = calc_mean_heatflux(interaction_index, tnext, dt, fire_intensity, r, env_var.tamb, interactions.diam[interaction_index], surf_temp, time_ignited, tifi, fuel_component, interactions, env_var, sim_params)
                 interactions.ddot[interaction_index] = qdavg * fuel_component.work #diameter reduction rate
                 dia_next = max(0.0, interactions.diam[interaction_index] - dt * interactions.ddot[interaction_index]) #next diameter size
                 w_next = interactions.WOO[interaction_index] * (dia_next / interactions.diam[interaction_index])**2 #next fuel load
@@ -602,8 +602,8 @@ def step(all_fuels, dt, curent_timestep, current_time, duff_fi, interactions:Com
             if tnow < start_dry_time:
                 factor = fuel_component.fmois * fuel_component.dendry
                 wet_cond = sim_params.dry_cond + 4.27e-04 * factor
-                r, fi = get_preignite_params(i, j, duff_fi, env_var, interacting_component)
-                fire_env_temp = calc_fire_env_temp(fi, r, env_var.tamb)
+                r, fire_intensity = get_preignite_params(i, j, duff_fi, env_var, interacting_component)
+                fire_env_temp = calc_fire_env_temp(fire_intensity, r, env_var.tamb)
                 if fire_env_temp <= (sim_params.dry_temp + 10.0):
                     continue
                 
@@ -670,14 +670,14 @@ def step(all_fuels, dt, curent_timestep, current_time, duff_fi, interactions:Com
 def duff_burn(duff_load, duff_moisture, percent_duff_con, dufftype:e_DuffType):
     # calculate duff burning rate (intensity), duff duration of burning, and amount duff consumed per timestep. 
     # Duff load in kg m-2
-    duff_fi = 0
+    duff_fireintensity = 0
     burn_duration = 0
     dcon_dt = 0
 
     if duff_load <= 0 or duff_moisture >= 1.96:  # no consumption will occur
         percent_duff_con = 0
 
-    duff_fi = get_duff_fi(duff_moisture, dufftype)
+    duff_fireintensity = get_duff_fi(duff_moisture, dufftype)
     
     if percent_duff_con >= 0 and percent_duff_con <= 100:
         frac_duff_con = percent_duff_con/100
@@ -690,21 +690,21 @@ def duff_burn(duff_load, duff_moisture, percent_duff_con, dufftype:e_DuffType):
     else:
         dcon_dt = (frac_duff_con * duff_load) / burn_duration
 
-    return dcon_dt, burn_duration, duff_fi # duff consumed per timestep
+    return dcon_dt, burn_duration, duff_fireintensity # duff consumed per timestep
 
 def get_duff_fi(mois, dufftype:e_DuffType):
     # Calculate duff fire intensity based on the duff type 
     if dufftype == e_DuffType.PeatLow:
-        fi = 11.25 - (4.05 * mois)   
+        fire_intensity = 11.25 - (4.05 * mois)   
     elif dufftype == e_DuffType.PeatHigh:
-        fi = 15.00 - (5.40 * mois)
+        fire_intensity = 15.00 - (5.40 * mois)
     elif dufftype == e_DuffType.DuffLow:
-        fi = 18.75 - (6.75 * mois)
+        fire_intensity = 18.75 - (6.75 * mois)
     elif dufftype == e_DuffType.DuffHigh:
-        fi = 22.50 - ( 8.10 * mois )
+        fire_intensity = 22.50 - ( 8.10 * mois )
     else:    
-        fi = 11.25 - (4.05 * mois) #default
-    return fi
+        fire_intensity = 11.25 - (4.05 * mois) #default
+    return fire_intensity
     
     
 
@@ -893,7 +893,7 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
     init_burnup_arrays(all_fuel, interactions)
     now = 1
     time = env_var.ti
-    duff_con_dt, duff_burn_duration, duff_fi = duff_burn(flinput.duff, env_var.fmois_duff, con_out.duff_per, dufftype) #fire intensity due to duff burning is used to up the fire intensity for fuel pieces that are burning without interacting with others (alone)
+    duff_con_dt, duff_burn_duration, duff_fireintensity = duff_burn(flinput.duff, env_var.fmois_duff, con_out.duff_per, dufftype) #fire intensity due to duff burning is used to up the fire intensity for fuel pieces that are burning without interacting with others (alone)
     available_duff = con_out.duff_pre * con_out.duff_per / 100
     available_hershr = con_out.herb_con + con_out.shrub_con #total herbaceous and shrub load available for consumption
 
@@ -901,14 +901,14 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
     
     # do the first time step (60 seconds default)
     start(all_fuel, time, interactions, env_var, sim_params, con)
-    env_var.fi = calc_fire_intensity(all_fuel, interactions, con, sim_params)
+    env_var.fire_intensity = calc_fire_intensity(all_fuel, interactions, con, sim_params)
     duff_consumed, available_duff = consume_duff(available_duff, duff_con_dt, 60)
-    d_FBfi = fi_bymass(con_out.canopy_con, 60) # calc fi from crown fire
-    hershr_fi, available_hershr = consume_hershr_firstmin(available_hershr, sim_params) # calc fi from herbaceous and shrubs
-    env_var.fi = env_var.fi + hershr_fi 
+    crown_fireintensity = fire_intensity_bymass(con_out.canopy_con, 60) # calc fi from crown fire
+    hershr_fireintensity, available_hershr = consume_hershr_firstmin(available_hershr, sim_params) # calc fi from herbaceous and shrubs
+    env_var.fire_intensity = env_var.fire_intensity + hershr_fireintensity 
     #es_calc(con, emi, con_out, sim_params, env_var.fi) # save consumed amounts and apply emission factors
     if (time > duff_burn_duration): # past time when duff is burned out
-        duff_fi = 0
+        duff_fireintensity = 0
     
     # save things for testing and debugging
     save_con_per_dt(0, now, all_fuel, interactions, con)
@@ -919,13 +919,13 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
 
     # do timesteps (15s default)
     while now <= sim_params.ntimes:  # max time steps to do
-        step(all_fuel, dt, now, time, duff_fi, interactions, env_var, sim_params) # update parameters that vary with time
-        env_var.fi = calc_fire_intensity(all_fuel, interactions, con, sim_params) 
-        hershr_fi, available_hershr = consume_hershr(available_hershr, sim_params)
-        env_var.fi = env_var.fi + hershr_fi
+        step(all_fuel, dt, now, time, duff_fireintensity, interactions, env_var, sim_params) # update parameters that vary with time
+        env_var.fire_intensity = calc_fire_intensity(all_fuel, interactions, con, sim_params) 
+        hershr_fireintensity, available_hershr = consume_hershr(available_hershr, sim_params)
+        env_var.fire_intensity = env_var.fire_intensity + hershr_fireintensity
         duff_consumed, available_duff = consume_duff(available_duff, duff_con_dt, 15)  # duff that burns this time step
         if duff_consumed == 0:
-            duff_fi = 0
+            duff_fireintensity = 0
         #es_calc(con, emi, con_out, sim_params, env_var.fi)
         
         #save things for testing
@@ -940,7 +940,7 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
         burnup_arrays_tocsv(brn_out_py, time, interactions)
         component_arrays_tocsv(brn_comp_py, time, all_fuel)
 
-        if env_var.fi <= sim_params.fi_min:  # simulation ends when minumum fire intensity is reached and there is no more duff to consume
+        if env_var.fire_intensity <= sim_params.fi_min:  # simulation ends when minumum fire intensity is reached and there is no more duff to consume
             if available_duff != 0:
                 continue
             break

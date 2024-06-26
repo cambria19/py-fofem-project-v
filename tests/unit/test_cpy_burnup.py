@@ -146,7 +146,7 @@ def test_duffcpts(ad_Duf_ConTot, d_Duf_CPT, d_timeSec):
                   (25, 15)
                   ])
 def test_burnintensity(f_Con, f_Seconds):
-    py_out = fb.fi_bymass(f_Con, f_Seconds)
+    py_out = fb.fire_intensity_bymass(f_Con, f_Seconds)
     c_out = c_fofem_lib.do_BRN_Intensity(f_Con, f_Seconds)
     assert py_out == pytest.approx(c_out)
     
@@ -395,7 +395,7 @@ def test_start(dt, tamb, u, d, fi):
     
     c_fofem_lib.do_BRN_SetFireDat(3000, fi, 0, u, d, tamb, 1.83, 0.4, dt, 0, 0) #(NumIter, Fi, Ti, U,  D, Tamb, R0, Dr, Dt, Wdf, Dfm)
     env_var.tamb = tamb+273
-    env_var.fi = fi
+    env_var.fire_intensity = fi
     env_var.u = u
     env_var.d = d
         
@@ -511,7 +511,7 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
     
     c_fofem_lib.do_BRN_SetFireDat(3000, fi, 0, u, d, tamb, 1.83, 0.4, dt, 0, 0) #(NumIter, Fi, Ti, U,  D, Tamb, R0, Dr, Dt, Wdf, Dfm)
     env_var.tamb = tamb+273
-    env_var.fi = fi
+    env_var.fire_intensity = fi
     env_var.u = u
     env_var.d = d
 

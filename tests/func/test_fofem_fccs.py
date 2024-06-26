@@ -7,7 +7,7 @@ import math
 import csv
 import json
 
-from py_fofem.datatypes import *
+from py_fofem.datatypes import e_DuffType, e_FuelCat
 from py_fofem.run_fofem import main
 
 #TODO test crown fire
