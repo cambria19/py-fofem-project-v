@@ -375,11 +375,16 @@ class Consumption:
         self.percent_dw100smo = 0      # percent of 100h that was smoldering this timestep, 0 or 1)
         self.percent_dw1ksmo = 0       # percent of 1000h that was smoldering this timestep, 0 to 100)
         self.percent_dwsmo = 0         # percent of all woody and litter consumed by smoldering this timestep
-        self.percent_dw1kfla = 0       # percent of 1k h fuels consumed by flaming this timestep
         self.con_fla = 0               # flaming consumed this timestep
         self.fla_duration = 0          # flaming duration
-        self.con_smo = 0               # smoldering consumed this timestep
+        self.con_smo_small = 0         # dw fuels smaller than 1k consumed by smoldering this timestep
+        self.con_smo_1k = 0            # 1k dw fuels  consumed by smoldering this timestep
+        self.con_smo = 0               # all fuel consumed by smoldering this timestep
+        self.con_fla_small = 0         # dw fuels smaller than 1k consumed by flaming this timestep
+        self.con_fla_1k = 0            # 1k dw fuels  consumed by flaming this timestep
+        self.con_fla = 0               # all fuel consumed by flaming this timestep
         self.smo_duration = 0          # smoldering duration
+        self.smo_per = 0               # smoldering percent
 
         self.tot_con_tpa = 0           # all consumption this timestep in Tons ac-1
         
@@ -525,12 +530,18 @@ class ConOutput:
         self.canopy_pre = 0
         self.canopy_con = 0
         self.canopy_post = 0 
+        #all hsfb 
+        self.hsfb_pre = 0
+        self.hsfb_con = 0
+        self.hsfb_post = 0
         # Flame & Smoldering Duration, which is the time step in which the emissions stop (last one) (s).
         self.fla_duration = 0
         self.smo_duration = 0
-        # Total loads consumed in Flaming and Smoldering (Ton/acre)
+        # amount and percent consumed in Flaming and Smoldering (Ton/acre)
         self.fla_con = 0  # Total Flame Consumed
         self.smo_con = 0  # Total Smold Consumed
+    
+        
 
 
 # data struct for emmission outputs
