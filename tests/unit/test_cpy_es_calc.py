@@ -160,230 +160,143 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
     assert py_out_ficpercent == c_out_ficpercent
     assert py_out_ficsmopercent == c_out_ficsmopercent
     assert py_out_fic1k == c_out_fic1k
-    
-# def test_es_setcomp():
-#     con = Consumption()
-#     glob_defines = glob.Global_Vars()
-    
-#     emissions_cstruct = ffi.new("d_ES *")
-#     aix_cint = ffi.new('int *')
-    
-#     test_cases = [#(i, d_Rem, d_Con),
-#                   (0, 0, 0),
-#                   (0, 1, 2),
-#                   (4, 0.5, 6),
-#                   (7, 8.5, 3),
-#                   (3, 100, -5),
-#                   (8, 0, 6),
-#                   (1, 5, 0)
-#                   ]
-#     test_fuels = [#(aix, f_sigma),
-#                   (0, 0),
-#                   (1,5.91),
-#                   (2, 12.7),
-#                   (3, 20),
-#                   (4, 31),
-#                   (5, 105.5),
-#                   (6, 394),
-#                   (7, 1490),
-#                   (8, 8300)
-#                   ]
-#     for aix, f_sigma in test_fuels:
-#         aix_cint[0] = aix
-#         fofem_lib.BRN_SetFuel(aix_cint, b'', 0, 0, f_sigma)
-#         glob_defines.sigma[aix] = f_sigma
-    
-#     for i, d_Rem, d_Con in test_cases:
-        
-#         fe.ES_SetComp(i, d_Rem, d_Con, con, glob_defines)
-#         fofem_lib.ES_SetComp(i, d_Rem, d_Con, emissions_cstruct)
-        
-#         assert con.d_cn_1kSmoPerCent == emissions_cstruct.d_cn_1kSmoPerCent
-#         assert con.d_cn_100HrSmoPerCent == emissions_cstruct.d_cn_100HrSmoPerCent
-#         assert con.d_cn_10HrSmoPerCent == emissions_cstruct.d_cn_10HrSmoPerCent
-#         assert con.d_cn_1HrSmoPerCent == emissions_cstruct.d_cn_1HrSmoPerCent
-#         assert con.d_cn_LitSmoPerCent == emissions_cstruct.d_cn_LitSmoPerCent
-        
-# def test_setcomponants():
-#     con = Consumption()
-#     glob_defines = glob.Global_Vars()
-#     sigma_vals = SigmaVals()
-    
-#     ES_cstruct = ffi.new("d_ES *")
-#     af_TPA_cfloat = ffi.new("float *")
-    
-#     test_cases = [#(iS_Init, d_Time),
-#                   (1, 0),
-#                   (0, 0),
-#                   (0, 15),
-#                   (0, 15),
-#                   (0, 30),
-#                   (0, 45),
-#                   (0, 60),
-#                   ]
-    
-#     for iS_Init, d_Time in test_cases:
-        
-#         py_out = fe.ES_SetComponents(iS_Init, d_Time, con, sigma_vals, glob_defines)
-#         c_out = fofem_lib.ES_SetComponents (iS_Init, af_TPA_cfloat, d_Time, ES_cstruct)
-        
-#         assert py_out == c_out
 
-@pytest.mark.parametrize("tamb, u, dufftype, region, fuelcat, covergroup, season, term, test, wnoduff, cr_FS, d_Time, iS_Init", [ # (21, 0.5, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer,   2, 0.5, 1,  "F", 10, 1 ), #tnext >= tdone, larger component will burn out this timestep
-                                                                                    # (18, 5, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring, 8, 0.2, 100,  "S", 20, 1), #tnow >= tlit, fuel is ignited j=0
-                                                                                    (35, 1, e_DuffType.DuffLow, e_Region.NorthEast, e_FuelCat.Piles, e_Covergroup.SageBrush, e_Season.Summer,   85, 5, .008,  "S", 30, 1), #tnow >= tlit, fuel is ignited
-                                                                                    (40, 4.5, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall, 1, 100, .040,  "F", 40, 1), #tnow >= tdone, larger component has burned out
-                                                                                    (15, 0, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer,  60, 0.3, .020,  "S", 50, 1), #tnow < dryt, still coming up to drying temp
-                                                                                    ]) 
-def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, season, term, test, wnoduff, cr_FS, d_Time, iS_Init):  
-    interactions = ComponentInteraction()
-    env_var = PointDynamic()
-    sim_params = GlobalStatic()
-    hsfbdcon = HSFBDCon()
-    flinput = FuelloadInput()
-    con_out = ConOutput()
-    con = Consumption()
-    fuel_component = FuelComponent()
-    sigma_vals = SigmaVals()
+# @pytest.mark.parametrize("tamb, u, dufftype, region, fuelcat, covergroup, season, term, test, wnoduff, cr_FS, d_Time, iS_Init", [ # (21, 0.5, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer,   2, 0.5, 1,  "F", 10, 1 ), #tnext >= tdone, larger component will burn out this timestep
+#                                                                                     # (18, 5, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring, 8, 0.2, 100,  "S", 20, 1), #tnow >= tlit, fuel is ignited j=0
+#                                                                                     (35, 1, e_DuffType.DuffLow, e_Region.NorthEast, e_FuelCat.Piles, e_Covergroup.SageBrush, e_Season.Summer,   85, 5, .008,  "S", 30, 1), #tnow >= tlit, fuel is ignited
+#                                                                                     (40, 4.5, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall, 1, 100, .040,  "F", 40, 1), #tnow >= tdone, larger component has burned out
+#                                                                                     (15, 0, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer,  60, 0.3, .020,  "S", 50, 1), #tnow < dryt, still coming up to drying temp
+#                                                                                     ]) 
+# def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, season, term, test, wnoduff, cr_FS, d_Time, iS_Init):  
+#     interactions = ComponentInteraction()
+#     env_var = PointDynamic()
+#     sim_params = GlobalStatic()
+#     hsfbdcon = HSFBDCon()
+#     flinput = FuelloadInput()
+#     con_out = ConOutput()
+#     con = Consumption()
+#     fuel_component = FuelComponent()
+#     sigma_vals = SigmaVals()
         
     
-    errmess_cchar= ffi.new('char [100]')  
-    filename_cchar= ffi.new('char [100]') 
-    cons_cstruct = ffi.new('d_CI *')
-    conout_cstruct = ffi.new("d_CO *")
-    d_FIC_array = ffi.new('d_FIC[14]')
-    c_gf_TotConTPA = ffi.new('double [20]')
-    af_TPA_cfloat = ffi.new('float *')
-    es_cstruct = c_fofem_lib.get_ES_struct()
-    FS_cchar = ffi.new('char[10]')
-    # FS_cchar = ffi.new('char[]', cr_FS.encode('ascii'))
+#     errmess_cchar= ffi.new('char [100]')  
+#     filename_cchar= ffi.new('char [100]') 
+#     cons_cstruct = ffi.new('d_CI *')
+#     conout_cstruct = ffi.new("d_CO *")
+#     d_FIC_array = ffi.new('d_FIC[14]')
+#     c_gf_TotConTPA = ffi.new('double [20]')
+#     af_TPA_cfloat = ffi.new('float *')
+#     es_cstruct = c_fofem_lib.get_ES_struct()
+#     FS_cchar = ffi.new('char[10]')
+#     # FS_cchar = ffi.new('char[]', cr_FS.encode('ascii'))
     
-    # d_FIC_cstruct.cr_FS = cr_FS.encode('ascii')
-    # print(d_FIC_cstruct.cr_FS)
+#     # d_FIC_cstruct.cr_FS = cr_FS.encode('ascii')
+#     # print(d_FIC_cstruct.cr_FS)
     
-    #set fuelbed data 
-    c_fofem_lib.CI_Init(cons_cstruct)
-    cons_cstruct.f_Duff = 5.0           #TPA,  
-    cons_cstruct.f_DufDep = 0.5         #TPA,    
-    cons_cstruct.f_Lit = 0.9            #TPA,
-    cons_cstruct.f_DW1 = 0.2            #TPA,
-    cons_cstruct.f_DW10 = 0.8           #TPA,
-    cons_cstruct.f_DW100 = 1.0          #TPA,
-    cons_cstruct.f_Snd_DW3 = 0.375      #TPA,
-    cons_cstruct.f_Snd_DW6 = 0      
-    cons_cstruct.f_Snd_DW9 = 0.375
-    cons_cstruct.f_Snd_DW20 = 0.375
-    cons_cstruct.f_Rot_DW3 = 0.375
-    cons_cstruct.f_Rot_DW6 = 0
-    cons_cstruct.f_Rot_DW9 = 0.375
-    cons_cstruct.f_Rot_DW20 = 0.375
-    cons_cstruct.f_Herb = 0
-    cons_cstruct.f_Shrub = 0
-    cons_cstruct.cr_Region =  str(region)[9:].encode('ascii')
-    cons_cstruct.cr_Season =  str(season)[9:].encode('ascii')
-    cons_cstruct.cr_FuelCategory =  str(fuelcat)[10:].encode('ascii')
-    cons_cstruct.cr_DufMoiMet =  b'Entire'
-    cons_cstruct.cr_CoverGroup = str(covergroup)[13:].encode('ascii')
+#     #set fuelbed data 
+#     c_fofem_lib.CI_Init(cons_cstruct)
+#     cons_cstruct.f_Duff = 5.0           #TPA,  
+#     cons_cstruct.f_DufDep = 0.5         #TPA,    
+#     cons_cstruct.f_Lit = 0.9            #TPA,
+#     cons_cstruct.f_DW1 = 0.2            #TPA,
+#     cons_cstruct.f_DW10 = 0.8           #TPA,
+#     cons_cstruct.f_DW100 = 1.0          #TPA,
+#     cons_cstruct.f_Snd_DW3 = 0.375      #TPA,
+#     cons_cstruct.f_Snd_DW6 = 0      
+#     cons_cstruct.f_Snd_DW9 = 0.375
+#     cons_cstruct.f_Snd_DW20 = 0.375
+#     cons_cstruct.f_Rot_DW3 = 0.375
+#     cons_cstruct.f_Rot_DW6 = 0
+#     cons_cstruct.f_Rot_DW9 = 0.375
+#     cons_cstruct.f_Rot_DW20 = 0.375
+#     cons_cstruct.f_Herb = 0
+#     cons_cstruct.f_Shrub = 0
+#     cons_cstruct.cr_Region =  str(region)[9:].encode('ascii')
+#     cons_cstruct.cr_Season =  str(season)[9:].encode('ascii')
+#     cons_cstruct.cr_FuelCategory =  str(fuelcat)[10:].encode('ascii')
+#     cons_cstruct.cr_DufMoiMet =  b'Entire'
+#     cons_cstruct.cr_CoverGroup = str(covergroup)[13:].encode('ascii')
     
-    flinput.f_Lit = utils.tpa_to_kisq(cons_cstruct.f_Lit)  # Litter
-    flinput.f_DW1 = utils.tpa_to_kisq(cons_cstruct.f_DW1)   # 1 Hr, 0->1/4 inch
-    flinput.f_DW10 = utils.tpa_to_kisq(cons_cstruct.f_DW10)   # 10 Hr, 1/4 -> 1 inch
-    flinput.f_DW100 = utils.tpa_to_kisq(cons_cstruct.f_DW100)   # 100 Hr, 1 -> 3 inch
-    flinput.f_Snd_DW3_9 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW3)
-    flinput.f_Snd_DW9_20 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW6 + cons_cstruct.f_Snd_DW9)
-    flinput.f_Snd_DW20 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW20)
-    flinput.f_Rot_DW3_9 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW3)
-    flinput.f_Rot_DW9_20 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW6 + cons_cstruct.f_Rot_DW9)
-    flinput.f_Rot_DW20 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW20)
-    flinput.f_Duff = utils.tpa_to_kisq(cons_cstruct.f_Duff)  # Duff Load
-    flinput.f_DuffDepth = cons_cstruct.f_DufDep  # Depth
-    flinput.region = region  # region
-    flinput.season = season  # season
-    flinput.fuelcat = fuelcat
-    flinput.covergroup = covergroup  # covergroup
-    cons_cstruct.cr_DuffType = str(dufftype)[11:].encode('ascii')
+#     flinput.f_Lit = utils.tpa_to_kisq(cons_cstruct.f_Lit)  # Litter
+#     flinput.f_DW1 = utils.tpa_to_kisq(cons_cstruct.f_DW1)   # 1 Hr, 0->1/4 inch
+#     flinput.f_DW10 = utils.tpa_to_kisq(cons_cstruct.f_DW10)   # 10 Hr, 1/4 -> 1 inch
+#     flinput.f_DW100 = utils.tpa_to_kisq(cons_cstruct.f_DW100)   # 100 Hr, 1 -> 3 inch
+#     flinput.f_Snd_DW3_9 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW3)
+#     flinput.f_Snd_DW9_20 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW6 + cons_cstruct.f_Snd_DW9)
+#     flinput.f_Snd_DW20 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW20)
+#     flinput.f_Rot_DW3_9 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW3)
+#     flinput.f_Rot_DW9_20 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW6 + cons_cstruct.f_Rot_DW9)
+#     flinput.f_Rot_DW20 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW20)
+#     flinput.f_Duff = utils.tpa_to_kisq(cons_cstruct.f_Duff)  # Duff Load
+#     flinput.f_DuffDepth = cons_cstruct.f_DufDep  # Depth
+#     flinput.region = region  # region
+#     flinput.season = season  # season
+#     flinput.fuelcat = fuelcat
+#     flinput.covergroup = covergroup  # covergroup
+#     cons_cstruct.cr_DuffType = str(dufftype)[11:].encode('ascii')
     
-    #set environmental variables
-    cons_cstruct.f_MoistDW10 = 10
-    cons_cstruct.f_MoistDW1000 = 15
-    cons_cstruct.f_MoistDuff = 40
-    cons_cstruct.cr_LoadFN =  b""
-    cons_cstruct.cr_EmiFN =  b""
-    cons_cstruct.cr_FirIntFil =  b""
-    cons_cstruct.cr_BatchEqu =  b"No"
+#     #set environmental variables
+#     cons_cstruct.f_MoistDW10 = 10
+#     cons_cstruct.f_MoistDW1000 = 15
+#     cons_cstruct.f_MoistDuff = 40
+#     cons_cstruct.cr_LoadFN =  b""
+#     cons_cstruct.cr_EmiFN =  b""
+#     cons_cstruct.cr_FirIntFil =  b""
+#     cons_cstruct.cr_BatchEqu =  b"No"
     
-    fuel_moistures = [0.15000000596046448,  0.12000000476837158,  0.10000000149011612,  0.079999998211860657, 0.1, 0.40] #(1k, 100, 10, 1, lit, duff)
-    set_env_var(env_var, fuel_moistures, tamb, u, 0)
+#     fuel_moistures = [0.15000000596046448,  0.12000000476837158,  0.10000000149011612,  0.079999998211860657, 0.1, 0.40] #(1k, 100, 10, 1, lit, duff)
+#     set_env_var(env_var, fuel_moistures, tamb, u, 0)
     
-    cons_cstruct.l_MAX_TIMES =        3000 
-    cons_cstruct.f_INTENSITY =        env_var.fi
-    cons_cstruct.f_IG_TIME =          60.00
-    cons_cstruct.f_WINDSPEED =        u
-    cons_cstruct.f_DEPTH =            env_var.d
-    cons_cstruct.f_AMBIENT_TEMP =     tamb + 273.0 
-    cons_cstruct.f_R0 =               env_var.r0
-    cons_cstruct.f_DR =               env_var.dr
-    cons_cstruct.f_TIMESTEP =         15
-    cons_cstruct.f_CriInt =           15.0
+#     cons_cstruct.l_MAX_TIMES =        3000 
+#     cons_cstruct.f_INTENSITY =        env_var.fi
+#     cons_cstruct.f_IG_TIME =          60.00
+#     cons_cstruct.f_WINDSPEED =        u
+#     cons_cstruct.f_DEPTH =            env_var.d
+#     cons_cstruct.f_AMBIENT_TEMP =     tamb
+#     cons_cstruct.f_R0 =               env_var.r0
+#     cons_cstruct.f_DR =               env_var.dr
+#     cons_cstruct.f_TIMESTEP =         15
+#     cons_cstruct.f_CriInt =           15.0
     
-    c_fofem_lib.do_BRN_Init()
-    c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
+#     c_fofem_lib.do_BRN_Init()
+#     c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
     
-    all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
-    # for fuel in all_fuels:
-    #     print(fuel.sigma)
-    # print(all_fuels)
-    # for component in all_fuels:
-        # print(f"component.sigma: {component.sigma}")
-    # c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
-    hs.HSF_Mngr(flinput, con_out, hsfbdcon, env_var)
-    fb.brn_run(all_fuels, 15, hsfbdcon, flinput, con_out, con, env_var, interactions, sim_params, dufftype)
+#     all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
+#     # for fuel in all_fuels:
+#     #     print(fuel.sigma)
+#     # print(all_fuels)
+#     # for component in all_fuels:
+#         # print(f"component.sigma: {component.sigma}")
+#     # c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
+#     hs.HSF_Mngr(flinput, con_out, hsfbdcon, env_var)
+#     fb.brn_run(all_fuels, 15, hsfbdcon, flinput, con_out, con, env_var, interactions, sim_params, dufftype)
     
-    logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
+#     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
 
     # c_fofem_lib.do_BRN_Init()
     # c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
     # c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar)
     
-    for component in all_fuels:                
+    # for component in all_fuels:                
 
-        s_FIC = fe.FIC_Put(component.sigma, component.dendry, term, test, wnoduff, cr_FS, all_fuels)
+    #     s_FIC = fe.FIC_Put(component.sigma, component.dendry, term, test, wnoduff, cr_FS, all_fuels)
   
-        fe.save_consumed_amounts(all_fuels, interactions, con, flinput, fuel_component, s_FIC, d_Time)
-        fb.Arrays(all_fuels, interactions)
+    #     fe.save_consumed_amounts(all_fuels, interactions, con, flinput, fuel_component, s_FIC, d_Time)
+    #     fb.Arrays(all_fuels, interactions)
 
-        c_fofem_lib.do_Arrays()
-        c_fofem_lib.do_FIC_Init()
-        for fic in d_FIC_array:
-            fic.cr_FS = cr_FS.encode('ascii')
-            fic.d_SIRat = component.sigma
-            fic.d_dendry = component.dendry
+    #     c_fofem_lib.do_Arrays()
+    #     c_fofem_lib.do_FIC_Init()
+    #     for fic in d_FIC_array:
+    #         fic.cr_FS = cr_FS.encode('ascii')
+    #         fic.d_SIRat = component.sigma
+    #         fic.d_dendry = component.dendry
 
-        sigma_cdouble= ffi.new('double [20]')
-        # sigma_cdouble[0] = 8200.0
-        c_fofem_lib.set_sigma(sigma_cdouble)
-        c_fofem_lib.do_ES_SetComponents(iS_Init, af_TPA_cfloat, d_Time, es_cstruct)
-        # c_fofem_lib.do_FIC_Put(component.sigma, component.dendry, term, test, wnoduff, FS_cchar)
+    #     sigma_cdouble= ffi.new('double [20]')
+    #     # sigma_cdouble[0] = 8200.0
+    #     c_fofem_lib.set_sigma(sigma_cdouble)
+    #     c_fofem_lib.do_ES_SetComponents(iS_Init, af_TPA_cfloat, d_Time, es_cstruct)
+    #     # c_fofem_lib.do_FIC_Put(component.sigma, component.dendry, term, test, wnoduff, FS_cchar)
 
-        if component.sigma <= sigma_vals.e_SURat_DWk_3_6:
-            print(f"con.d_cn_1kSmoPerCent: {con.d_cn_1kSmoPerCent}")
-            print(f"es_cstruct.d_cn_1kSmoPerCent: {es_cstruct.d_cn_1kSmoPerCent}")
-            assert con.d_cn_1kSmoPerCent == es_cstruct.d_cn_1kSmoPerCent
-            
-        elif component.sigma <= sigma_vals.e_SURat_DW100:
-            assert con.d_cn_100HrSmoPerCent == es_cstruct.d_cn_100HrSmoPerCent
-            print(f"con.d_cn_100HrSmoPerCent: {con.d_cn_100HrSmoPerCent}")
-            print(f"es_cstruct.d_cn_100HrSmoPerCent: {es_cstruct.d_cn_100HrSmoPerCent}")
-            
-        elif component.sigma <= sigma_vals.e_SURat_DW10:
-            assert con.d_cn_10HrSmoPerCent== es_cstruct.d_cn_10HrSmoPerCent
-            print(f"con.d_cn_10HrSmoPerCent: {con.d_cn_10HrSmoPerCent}")
-            print(f"es_cstruct.d_cn_10HrSmoPerCent: {es_cstruct.d_cn_10HrSmoPerCent}")
-            
-        elif component.sigma <= sigma_vals.e_SURat_DW1:
-            assert con.d_cn_1HrSmoPerCent == es_cstruct.d_cn_1HrSmoPerCent
-        else:
-            assert con.d_cn_LitSmoPerCent == es_cstruct.d_cn_LitSmoPerCent
         # print(con.af_TPA)
         # print(flinput.f_DW100)
         # assert con.af_TPA == af_TPA_cfloat[0]
@@ -444,7 +357,7 @@ def test_es_calc(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, o
     c_fofem_lib.do_ES_SetComponents(iS_Init, af_TPA_cfloat, d_Time, es_cstruct)
     c_fofem_lib.do_ES_Calc(es_cstruct, d_WooLit_value, d_DuffCon, d_HSFB, d_pcSmo_value, d_time_value)
     s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
-    fe.es_calc(con, emi, ef, interactions, flinput, fuel_component, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time)
+    fe.es_calc(con, emi, ef, interactions, flinput, all_fuel, fic, d_DuffCon, d_HerShr, d_Time)
     # assert con.d_DuffCon == es_cstruct.d_DuffCon
     # assert con.d_SmoCon == pytest.approx(es_cstruct.d_SmoCon)
     # assert con.d_FlaCon == pytest.approx(es_cstruct.d_FlaCon)

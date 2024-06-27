@@ -196,7 +196,7 @@ Name: SetComponents
 """
 
     
-def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Consumption, flinput:FuelloadInput, fuel_component: FuelComponent, s_FIC, d_Time):
+def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Consumption, flinput:FuelloadInput, s_FIC, d_Time):
     sigma_vals = SigmaVals()
     interaction_index = 0
     d_Coarse = 0
@@ -212,7 +212,7 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
         # print(d_Con)
         
         if d_Con > 0:
-            d_Time = con.dr_Done[i]
+            con.dr_Done = d_Time
         con.dr_Dif[i] = con.dr_Lst[i] - con.dr_Cur[i] #take difference sine last timestep to get acount consumed this timestep
         
         d_SURat_DW1 = sigma_vals.e_SURat_DW1 + 1.0
@@ -339,9 +339,9 @@ def ES_FlaSmo(con: Consumption):
 #  Ret: 1 OK - 0 Error
 
 # Name: ES_Calc
-def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: ComponentInteraction, flinput: FuelloadInput, fuel_component : FuelComponent, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time):
+def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: ComponentInteraction, flinput: FuelloadInput, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time):
 
-    d_Coarse = save_consumed_amounts(all_fuels, interactions, con, flinput, fuel_component, s_FIC, d_Time)
+    d_Coarse = save_consumed_amounts(all_fuels, interactions, con, flinput, s_FIC, d_Time)
 #/* Get wood lit consumed in smolder and Flame */
 # f_SmoWL, f_FlaWL, f_Smo1k, f_Fla1k = ES_FlaSmo(con)
 #/* 8-20-18 - See Note-2 above */ 
