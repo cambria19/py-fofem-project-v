@@ -52,13 +52,10 @@ def consume_duff(available_duff_load, consumption_rate, time_sec):
 
 
 def calc_fire_intensity(all_fuels, interactions:ComponentInteraction, con:Consumption, sim_params:GlobalStatic):
-    # Computes site avg fire intensity given the burning rates of all
-    # interacting pairs of fuel components [ wodot ] , the mineral ash content
-    # of each component [ ash ] , the heat of combustion value [ htval ] for
-    # each , and the number of fuel components , where max = maxno.
-    # fi is in kW / sq m , while htval is in J / kg.
-    # fint( k ) is the correction to fi to adjust
-    # the intensity level to be the local value where size k is burning. 
+    # Computes site avg fire intensity given the burning rates of all interacting pairs of fuel components [ wodot ], the mineral ash content of 
+    # each component [ ash ] , and heat of combustion value [ htval ] of each component.
+    # fire intensity is in kW / sq m , while htval is in J / kg.
+    # fint( component ) is the correction to fire intensity to adjust the intensity level to be the local value where the component is burning. 
     
     total_flaming = 0
     total_smoldering = 0

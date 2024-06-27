@@ -35,26 +35,26 @@ c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib
 # fuel_moistures = [mois_1kh, mois_100h, mois_10h, mois_1h, mois_lit, mois_duff]
 # fuel moistures must follow adjustemnt pattern in the c for this to work. 100h mois = 10h mois + 0.02, 1h fmois = 10h fmois - 0.02, 1h fmois = lit fmois
 # when py_fofem is run on its own they can be whatever you want
-fuel_moistures1 = [0.15000000596046448,  0.12000000476837158,  0.10000000149011612,  0.079999998211860657, 0.10000000149011612, 0.40] 
+fuel_moistures1 = [0.15,  0.12,  0.1,  0.08, 0.1, 0.40] 
 fuel_moistures2 = [0.1,  0.12,  0.1,  0.08, 0.08, 0.10]
 fuel_moistures3 = [0.4,  0.22,  0.2,  0.18, 0.18, 0.80]
 
-@pytest.mark.parametrize("lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, dufftype", 
-                         [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),  #pacificwest
-                          (37.4422246, -120.8096457, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.DuffLow), #pacificwest
-                          (33.1781212, -86.8722401, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures2, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),  #southeast
-                          (33.1781212, -86.8722401, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.PeatHigh), #southeast
-                          (42.3082579, -84.9200788, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh),#northeast
-                          (42.3082579, -84.9200788, "2020-08-013_00:00:00", 30, 1, fuel_moistures3, 50, e_FuelCat.Natural, e_DuffType.DuffLow), #northeast
-                          (39.0284634, -115.0822209, "2021-10-23_00:00:00", 23, 0.5, fuel_moistures1, 0, e_FuelCat.Natural, e_DuffType.DuffHigh), #interiorwest
-                          (39.0284634, -115.0822209, "2020-08-01_00:00:00", 30, 1, fuel_moistures1, 50, e_FuelCat.Natural, e_DuffType.DuffLow), #interiorwest
-                          #(39.0284634, -115.0822209, "2023-04-15_00:00:00", 15, 2, fuel_moistures2, 25, e_FuelCat.Slash, e_DuffType.DuffLow),#interiorwest
-                          #(42.3082579, -84.9200788, "2023-04-15_00:00:00", 15, 2, fuel_moistures1, 25, e_FuelCat.Piles, e_DuffType.DuffLow), #northeast
-                          #(33.1781212, -86.8722401, "2023-04-15_00:00:00", 15, 2, fuel_moistures3, 25, e_FuelCat.Slash, e_DuffType.DuffLow), #southeast
-                          #(37.4422246, -120.8096457, "2023-04-15_00:00:00", 15, 2, fuel_moistures2, 25, e_FuelCat.Piles, e_DuffType.PeatLow), #pacificwest
+@pytest.mark.parametrize("lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff", 
+                         [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 23, 0.5, 0, e_FuelCat.Natural, e_DuffType.DuffHigh, 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),  #pacificwest
+                          (37.4422246, -120.8096457, "2020-08-01_00:00:00", 30, 1, 50, e_FuelCat.Natural, e_DuffType.DuffLow, 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #pacificwest
+                          (33.1781212, -86.8722401, "2021-10-23_00:00:00", 23, 0.5, 0, e_FuelCat.Natural, e_DuffType.DuffHigh, 0.1,  0.12,  0.1,  0.08, 0.08, 0.10),  #southeast
+                          (33.1781212, -86.8722401, "2020-08-01_00:00:00", 30, 1, 50, e_FuelCat.Natural, e_DuffType.PeatHigh, 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
+                          (42.3082579, -84.9200788, "2021-10-23_00:00:00", 23, 0.5, 0, e_FuelCat.Natural, e_DuffType.DuffHigh, 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),#northeast
+                          (42.3082579, -84.9200788, "2020-08-013_00:00:00", 30, 1, 50, e_FuelCat.Natural, e_DuffType.DuffLow, 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #northeast
+                          (39.0284634, -115.0822209, "2021-10-23_00:00:00", 23, 0.5, 0, e_FuelCat.Natural, e_DuffType.DuffHigh, 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #interiorwest
+                          (39.0284634, -115.0822209, "2020-08-01_00:00:00", 30, 1, 50, e_FuelCat.Natural, e_DuffType.DuffLow, 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #interiorwest
+                          (39.0284634, -115.0822209, "2023-04-15_00:00:00", 15, 2, 25, e_FuelCat.Slash, e_DuffType.DuffLow, 0.4,  0.22,  0.2,  0.18, 0.18, 0.80),#interiorwest
+                          (42.3082579, -84.9200788, "2023-04-15_00:00:00", 15, 2, 25, e_FuelCat.Piles, e_DuffType.DuffLow, 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #northeast
+                          (33.1781212, -86.8722401, "2023-04-15_00:00:00", 15, 2, 25, e_FuelCat.Slash, e_DuffType.DuffLow, 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
+                          (37.4422246, -120.8096457, "2023-04-15_00:00:00", 15, 2, 25, e_FuelCat.Piles, e_DuffType.PeatLow, 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #pacificwest
                                                                                              ])
    
-def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, dufftype):
+def test_brn_run(lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff):
     
     fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
     
@@ -63,8 +63,9 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
         next(fuelload_reader)  # skip header row
         
         all_fuelbednames = []
-        #for row in fuelload_reader: #create list of all fccs fuelbeds to test test them all
-        #    all_fuelbednames.append(row[4])
+        for row in fuelload_reader: #create list of all fccs fuelbeds to test test them all
+            all_fuelbednames.append(row[4])
+        print(all_fuelbednames)
         
         all_fuelbednames = ["432 Florida poisontree -- West Indian mahogany forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
 
@@ -74,7 +75,7 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
         logging.info(f"fuelbed = {fuelbed_name}")
         
         #run py_fofem
-        allcon_py, season, region, gf_TotConTPA = main(lat, lon, date, fuelbed_name, timestep, fuel_moistures, tamb, u, per_cro_brn, fuelcat, dufftype)
+        allcon_py, season, region, gf_TotConTPA = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, tamb, u, per_cro_brn, fuelcat, dufftype)
         
         #set up to run cpp SpatialFOFEM
         with open(fccs_data_path, newline="") as fccs_csv:
@@ -116,9 +117,9 @@ def test_brn_run(lat, lon, date, tamb, u, fuel_moistures, per_cro_brn, fuelcat, 
                     break
     
             #set environmental variables
-            cons_cstruct.f_MoistDW10 = fuel_moistures[2]*100
-            cons_cstruct.f_MoistDW1000 = fuel_moistures[0]*100
-            cons_cstruct.f_MoistDuff = fuel_moistures[5]*100
+            cons_cstruct.f_MoistDW10 = fmois10h*100
+            cons_cstruct.f_MoistDW1000 = fmois1kh*100
+            cons_cstruct.f_MoistDuff = fmoisduff*100
             cons_cstruct.cr_LoadFN =  b""
             cons_cstruct.cr_EmiFN =  b""
             cons_cstruct.cr_FirIntFil =  b""
