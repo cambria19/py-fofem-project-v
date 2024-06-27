@@ -200,7 +200,10 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
             
 def main(lat, lon, date, fuelbed_name, timestep, fuel_moistures:list, ambient_temp, windspeed, percent_crown_burn, fuelcat, dufftype):
     # Run FOFEM
-    
+    #TODO fix fuel moisture system, including adjusments from 10h
+    #TODO make it easier to pass in duff type
+    #TODO add dufftype default
+    #TODO make outputs better
     #create instances of required classes
     flinput = FuelloadInput()
     con_out = ConOutput()
