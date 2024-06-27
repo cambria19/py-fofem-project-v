@@ -5,7 +5,7 @@ import pytest
 
 
 import py_fofem.herb_shrub_foliage as hf
-from py_fofem.datatypes import e_Covergroup, e_Region, e_Season, e_FuelCat, FuelloadInput, PointDynamic, SigmaVals, ConOutput
+from py_fofem.datatypes import e_Covergroup, e_Region, e_Season, e_FuelCat, FuelloadInput, PointDynamic, ConOutput
 
 
 

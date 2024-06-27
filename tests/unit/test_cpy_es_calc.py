@@ -8,7 +8,7 @@ import pandas as pd
 import os
 import csv
 
-from py_fofem.datatypes import SigmaVals, FuelComponent, Emission, EmissionFactor, EmiOutput, Consumption, ConOutput, GlobalStatic, FuelloadInput, ComponentInteraction, Expanded_EmissionFactor, e_expEF, e_Region, e_DuffType, e_FuelCat, e_Covergroup, e_Season, PointDynamic, HSFBDCon
+from py_fofem.datatypes import SigmaVals, FuelComponent, Emission, EmissionFactor, EmiOutput, Consumption, ConOutput, GlobalStatic, FuelloadInput, ComponentInteraction, Expanded_EmissionFactor, e_Region, e_DuffType, e_FuelCat, e_Covergroup, e_Season, PointDynamic
 import py_fofem.utils as utils
 import py_fofem.es_calc as fe
 import py_fofem.burnup as fb
@@ -81,18 +81,19 @@ def test_ES_FlaSmo(lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hu
 sigma_vals = SigmaVals()
 sim_params = GlobalStatic()
 @pytest.mark.parametrize("d_SURat, d_dendry, term, test, wnoduff, cr_FS", [
-                (sigma_vals.e_SURat_Lit,     1,              2, 0.5, 1,  "F" ),
-                (sigma_vals.e_SURat_DW1,     2,              5, 0.4, 10,  "F" ),
-                (sigma_vals.e_SURat_DW10,     3,              6, 0.3, 20,  "S" ),
-                (sigma_vals.e_SURat_DW100,    4,              8, 0.2, 100,  "S" ),  
-                (sigma_vals.e_SURat_DWk_3_6 , sim_params.Snd_dendry,   2, 5, 8,  "S"),
-                (sigma_vals.e_SURat_DWk_6_9 , sim_params.Snd_dendry,   1, 2, 3,  "F"),
-                (sigma_vals.e_SURat_DWk_9_20, sim_params.Snd_dendry,   2, 5, 6,  "S"),
-                (sigma_vals.e_SURat_DWk_20  , sim_params.Snd_dendry,   1, 100, 40,  "F"),
-                (sigma_vals.e_SURat_DWk_3_6 , sim_params.Rot_dendry,   2, 0.5, 20,  "S"),
-                (sigma_vals.e_SURat_DWk_6_9 , sim_params.Rot_dendry,   3, 0.1, 0.5,  "S"),
-                (sigma_vals.e_SURat_DWk_9_20, sim_params.Rot_dendry,   4, -2, -1,  "S"),
-                (sigma_vals.e_SURat_DWk_20,   sim_params.Rot_dendry,   6, 8.4, 100,  "S"),
+                (sigma_vals.sigma_lit,     1,              2, 0.5, 1,  "F" ),
+                (sigma_vals.sigma_dw1,     2,              5, 0.4, 10,  "F" ),
+                (sigma_vals.sigma_dw10,     3,              6, 0.3, 20,  "S" ),
+                (sigma_vals.sigma_dw100,    4,              8, 0.2, 100,  "S" ),  
+                # (sigma_vals.sigma_dw3_6 , sim_params.sound_density, 1, 5, 2, "F"),
+                (sigma_vals.sigma_dw3_6 , sim_params.sound_density,   2, 5, 8,  "S"),
+                (sigma_vals.sigma_dw6_9 , sim_params.sound_density,   1, 2, 3,  "F"),
+                (sigma_vals.sigma_dw9_20, sim_params.sound_density,   2, 5, 6,  "S"),
+                (sigma_vals.sigma_dw20  , sim_params.sound_density,   1, 100, 40,  "F"),
+                (sigma_vals.sigma_dw3_6 , sim_params.rot_density,   2, 0.5, 20,  "S"),
+                (sigma_vals.sigma_dw6_9 , sim_params.rot_density,   3, 0.1, 0.5,  "S"),
+                (sigma_vals.sigma_dw9_20, sim_params.rot_density,   4, -2, -1,  "S"),
+                (sigma_vals.sigma_dw20,   sim_params.rot_density,   6, 8.4, 100,  "S"),
 ])
 def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 
@@ -105,19 +106,19 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 
     fuelbed_def =  [
                 #(sigma, dendry,)
-                (sigma_vals.e_SURat_Lit,     1),
-                (sigma_vals.e_SURat_DW1,     2),
-                (sigma_vals.e_SURat_DW10,     3),
-                (sigma_vals.e_SURat_DW100,    4),  
-                (sigma_vals.e_SURat_DWk_3_6     , sim_params.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_3_6 , sim_params.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_6_9 , sim_params.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_9_20, sim_params.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_20  , sim_params.Snd_dendry),
-                (sigma_vals.e_SURat_DWk_3_6 , sim_params.Rot_dendry),
-                (sigma_vals.e_SURat_DWk_6_9 , sim_params.Rot_dendry),
-                (sigma_vals.e_SURat_DWk_9_20, sim_params.Rot_dendry),
-                (sigma_vals.e_SURat_DWk_20  , sim_params.Rot_dendry),
+                (sigma_vals.sigma_lit,     1),
+                (sigma_vals.sigma_dw1,     2),
+                (sigma_vals.sigma_dw10,     3),
+                (sigma_vals.sigma_dw100,    4),  
+                (sigma_vals.sigma_dw3_6     , sim_params.sound_density),
+                (sigma_vals.sigma_dw3_6 , sim_params.sound_density),
+                (sigma_vals.sigma_dw6_9 , sim_params.sound_density),
+                (sigma_vals.sigma_dw9_20, sim_params.sound_density),
+                (sigma_vals.sigma_dw20  , sim_params.sound_density),
+                (sigma_vals.sigma_dw3_6 , sim_params.rot_density),
+                (sigma_vals.sigma_dw6_9 , sim_params.rot_density),
+                (sigma_vals.sigma_dw9_20, sim_params.rot_density),
+                (sigma_vals.sigma_dw20  , sim_params.rot_density),
     
     ]
     all_fuels = [FuelComponent() for _ in fuelbed_def]
@@ -280,32 +281,31 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
     # for component in all_fuels:                
 
 # @pytest.mark.parametrize("d_SURat, d_dendry, term, test, wnoduff, cr_FS, d_Time, iS_Init", [
-#                 (sigma_vals.e_SURat_DW1     , 300,                         1, 5, 2, "F", 60, 0),
+#                 (sigma_vals.sigma_dw1     , 300,                         1, 5, 2, "F", 60, 0),
 #                 (-100     , 300,                         1, 5, 2, "F", 55, 0),
-#                 (sigma_vals.e_SURat_DW10    , 301.5,                       -0.1, -2, 4.5, "F", 50, 1),
-#                 (sigma_vals.e_SURat_DW100   , 455,                         0.2, 0.1, 10, "S", 40, 0),
-#                 (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Snd_dendry,   0, 0, 0,  "F", 20, 1),
-#                 (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Snd_dendry,   1, 2, 3,  "F", 10, 0),
-#                 (sigma_vals.e_SURat_DWk_9_20, glob_defines.Snd_dendry,   2, 5, 6,  "S", 0, 1),
-#                 (sigma_vals.e_SURat_DWk_20  , glob_defines.Snd_dendry,   1, 100, 40,  "F", 60, 0),
-#                 # (sigma_vals.e_SURat_DWk_3_6 , glob_defines.Rot_dendry,   2, 0.5, 20,  "S", 50, 1),
-#                 # (sigma_vals.e_SURat_DWk_6_9 , glob_defines.Rot_dendry,   3, 0.1, 0.5,  "S", 40, 0),
-#                 # (sigma_vals.e_SURat_DWk_9_20, glob_defines.Rot_dendry,   4, -2, -1,  "S", 30, 1),
-#                 # (sigma_vals.e_SURat_DWk_20  , glob_defines.Rot_dendry,   6, 8.4, 100,  "S", 20, 0),
+#                 (sigma_vals.sigma_dw10    , 301.5,                       -0.1, -2, 4.5, "F", 50, 1),
+#                 (sigma_vals.sigma_dw100   , 455,                         0.2, 0.1, 10, "S", 40, 0),
+#                 (sigma_vals.sigma_dw3_6 , glob_defines.sound_density,   0, 0, 0,  "F", 20, 1),
+#                 (sigma_vals.sigma_dw6_9 , glob_defines.sound_density,   1, 2, 3,  "F", 10, 0),
+#                 (sigma_vals.sigma_dw9_20, glob_defines.sound_density,   2, 5, 6,  "S", 0, 1),
+#                 (sigma_vals.sigma_dw20  , glob_defines.sound_density,   1, 100, 40,  "F", 60, 0),
+#                 # (sigma_vals.sigma_dw3_6 , glob_defines.rot_density,   2, 0.5, 20,  "S", 50, 1),
+#                 # (sigma_vals.sigma_dw6_9 , glob_defines.rot_density,   3, 0.1, 0.5,  "S", 40, 0),
+#                 # (sigma_vals.sigma_dw9_20, glob_defines.rot_density,   4, -2, -1,  "S", 30, 1),
+#                 # (sigma_vals.sigma_dw20  , glob_defines.rot_density,   6, 8.4, 100,  "S", 20, 0),
 #                 (1600  , 300,                         1, 5, 2, "F", 60, 0)
 # ])
 @pytest.mark.parametrize("tamb, u, dufftype, region, fuelcat, covergroup, season, d_SURat, d_dendry, term, test, wnoduff, cr_FS, d_Time, iS_Init", [
-                                                                                    # (21, 0.5, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer, sigma_vals.e_SURat_Lit,     1,              2, 0.5, 1,  "F", 10, 1 ), #tnext >= tdone, larger component will burn out this timestep
-                                                                                    # (18, 5, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring, sigma_vals.e_SURat_DW100,    4,              8, 0.2, 100,  "S", 20, 1), #tnow >= tlit, fuel is ignited j=0
-                                                                                    # (35, 1, e_DuffType.DuffLow, e_Region.NorthEast, e_FuelCat.Piles, e_Covergroup.SageBrush, e_Season.Summer, sigma_vals.e_SURat_DWk_3_6 ,sim_params.Snd_dendry,   2, 5, 8,  "S", 30, 1), #tnow >= tlit, fuel is ignited
-                                                                                    # (40, 4.5, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall, sigma_vals.e_SURat_DWk_20  , sim_params.Snd_dendry,   1, 100, 40,  "F", 40, 1), #tnow >= tdone, larger component has burned out
-                                                                                    (15, 0, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer, sigma_vals.e_SURat_DW10,     3,              6, 0.3, 20,  "S", 50, 1), #tnow < dryt, still coming up to drying temp
+                                                                                    # (21, 0.5, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer, sigma_vals.sigma_lit,     1,              2, 0.5, 1,  "F", 10, 1 ), #tnext >= tdone, larger component will burn out this timestep
+                                                                                    # (18, 5, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring, sigma_vals.sigma_dw100,    4,              8, 0.2, 100,  "S", 20, 1), #tnow >= tlit, fuel is ignited j=0
+                                                                                    # (35, 1, e_DuffType.DuffLow, e_Region.NorthEast, e_FuelCat.Piles, e_Covergroup.SageBrush, e_Season.Summer, sigma_vals.sigma_dw3_6 ,sim_params.sound_density,   2, 5, 8,  "S", 30, 1), #tnow >= tlit, fuel is ignited
+                                                                                    # (40, 4.5, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall, sigma_vals.sigma_dw20  , sim_params.sound_density,   1, 100, 40,  "F", 40, 1), #tnow >= tdone, larger component has burned out
+                                                                                    (15, 0, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer, sigma_vals.sigma_dw10,     3,              6, 0.3, 20,  "S", 50, 1), #tnow < dryt, still coming up to drying temp
                                                                                     ]) 
 def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, season, d_SURat, d_dendry, term, test, wnoduff, cr_FS, d_Time, iS_Init):  
     interactions = ComponentInteraction()
     env_var = PointDynamic()
     sim_params = GlobalStatic()
-    hsfbdcon = HSFBDCon()
     flinput = FuelloadInput()
     con_out = ConOutput()
     con = Consumption()
@@ -393,8 +393,8 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     
     # c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
-    hs.HSF_Mngr(flinput, con_out, hsfbdcon, env_var)
-    fb.brn_run(all_fuels, 15, hsfbdcon, flinput, con_out, con, env_var, interactions, sim_params, dufftype)
+    hs.HSF_Mngr(flinput, con_out, env_var)
+    fb.brn_run(all_fuels, 15, flinput, con_out, con, env_var, interactions, sim_params, dufftype)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
     
@@ -416,7 +416,7 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     
     s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
     fe.save_consumed_amounts(all_fuels, interactions, con, flinput, fuel_component, s_FIC, d_Time)
-    fb.Arrays(all_fuels, interactions)
+    fb.init_burnup_arrays(all_fuels, interactions)
     
     c_fofem_lib.do_Arrays()
     c_fofem_lib.do_FIC_Init()
@@ -459,6 +459,7 @@ def test_es_calc(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, o
     flinput = FuelloadInput()
     interactions = ComponentInteraction()
     fuel_component = FuelComponent()
+    con_out = ConOutput()
     
     all_fuels = []
     d_WooLit_cdouble = ffi.new('double *')
@@ -501,13 +502,13 @@ def test_es_calc(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, o
     c_fofem_lib.do_ES_SetComponents(iS_Init, af_TPA_cfloat, d_Time, es_cstruct)
     c_fofem_lib.do_ES_Calc(es_cstruct, d_WooLit_value, d_DuffCon, d_HSFB, d_pcSmo_value, d_time_value)
     s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
-    fe.es_calc(con, emi, ef, interactions, flinput, all_fuel, fic, d_DuffCon, d_HerShr, d_Time)
+    fe.es_calc(con, emi, ef, interactions, flinput, fuel_component, con_out, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time)
     # assert con.d_DuffCon == es_cstruct.d_DuffCon
     # assert con.d_SmoCon == pytest.approx(es_cstruct.d_SmoCon)
     # assert con.d_FlaCon == pytest.approx(es_cstruct.d_FlaCon)
     # assert emi.d_PM25F == pytest.approx(es_cstruct.d_PM25F)
-    assert con.dN_SmoCon == pytest.approx(es_cstruct.dN_SmoCon)
-    assert con.dN_FlaCon == pytest.approx(es_cstruct.dN_FlaCon)
+    assert con.con_smo == pytest.approx(es_cstruct.dN_SmoCon)
+    assert con.con_fla == pytest.approx(es_cstruct.dN_FlaCon)
     assert emi.d_CO2S == pytest.approx(es_cstruct.d_CO2S)
     assert emi.dN_CO2S == pytest.approx(es_cstruct.dN_CO2S)
     assert emi.dN_PM10F == pytest.approx(es_cstruct.dN_PM10F)
@@ -526,6 +527,7 @@ def test_es_calcnew(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper
     interactions = ComponentInteraction()
     expef = Expanded_EmissionFactor()
     fuel_component = FuelComponent()
+    con_out = ConOutput()
     all_fuels = []
 
     d_WooLit_cdouble = ffi.new('double *')
@@ -566,10 +568,10 @@ def test_es_calcnew(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper
     s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
     c_fofem_lib.do_ES_Calc_NEW(es_cstruct, d_WooLit_value, d_DuffCon, d_HSFB, d_time_value, f_FirInt_value)
     fe.GetUrbanski_EFs(expEF, x, Covtyp)
-    fe.ES_Calc_New(con, sigma_vals, emi, expef, flinput, interactions, fuel_component, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time)
+    fe.ES_Calc_New(con, con_out, emi, expef, flinput, interactions, fuel_component, all_fuels, s_FIC, d_DuffCon, d_HSFB , d_Time)
     #Testing only consumption for now
-    assert con.dN_SmoCon == pytest.approx(es_cstruct.dN_SmoCon)
-    assert con.dN_FlaCon == pytest.approx(es_cstruct.dN_FlaCon)
+    assert con.con_smo == pytest.approx(es_cstruct.dN_SmoCon)
+    assert con.con_fla == pytest.approx(es_cstruct.dN_FlaCon)
 
 
 # Test case for 'Western Forest - Rx'

@@ -337,7 +337,7 @@ def ES_FlaSmo(con: Consumption):
 #  Ret: 1 OK - 0 Error
 
 # Name: ES_Calc
-def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: ComponentInteraction, flinput: FuelloadInput, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time):
+def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: ComponentInteraction, flinput: FuelloadInput, fuel_component : FuelComponent, con_out:ConOutput, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time):
 
     d_Coarse = save_consumed_amounts(all_fuels, interactions, con, flinput, s_FIC, d_Time)
 #/* Get wood lit consumed in smolder and Flame */
@@ -347,11 +347,11 @@ def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: Com
     Flacon = [ ]
     d_pcSmo = con.percent_dwsmo 
     d_pcFla = 1.0 - d_pcSmo                 #/* % Consmd Flam, see Note-1  */
-    con.d_pcSmo = d_pcSmo
+    con.smo_per = d_pcSmo
 
     ES_FlaSmo(con) 
-    d_FlaCon = con.f_FlaWL + con.f_Fla1k + d_HSFB 
-    d_SmoCon = con.f_SmoWL+ con.f_Smo1k + d_DuffCon
+    d_FlaCon = con.con_fla_small + con.con_fla_1k + d_HSFB 
+    d_SmoCon = con.con_smo_small + con.con_smo_1k + d_DuffCon
     
     # d_FlaCon = f_FlaWL + f_Fla1k + d_HSFB 
     # d_SmoCon = f_SmoWL + f_Smo1k + d_DuffCon
@@ -362,10 +362,10 @@ def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: Com
     con.hsfb_con = d_HSFB
 
     # Consumed Running totals for Flame and Smoldering
-    con.dN_FlaCon = sum(np.array([Flacon]))
-    con.dN_SmoCon = sum(np.array([Smocon]))
-    con.dN_DuffCon += d_DuffCon
-    con.dN_HSFBCon += d_HSFB
+    con_out.fla_con = sum(np.array([Flacon]))
+    con_out.smo_con = sum(np.array([Smocon]))
+    con_out.duff_con += d_DuffCon
+    con_out.hsfb_con += d_HSFB
 
     #Emissions each time step 
     emi.d_PM25F = ef.d_pm25f * con.con_fla
@@ -617,7 +617,7 @@ def GetUserinput_EFs(expEF: Expanded_EmissionFactor, filepath, filter_by, filter
 # *       Previously, all small wood/lit was flame/residual smolder, 1k had
 # *       to be over 15 kw/m2 for flaming    
 # * NOTE: Python: Urbanski EFs coming from GetUrbanski_EFs function      
-def ES_Calc_New(con:Consumption, sigma_vals:SigmaVals, emi:Emission, expef: Expanded_EmissionFactor, flinput: FuelloadInput, interactions: ComponentInteraction, fuel_component: FuelComponent, all_fuels, s_FIC, d_DuffCon, d_HSFB , d_Time):
+def ES_Calc_New(con:Consumption, con_out:ConOutput, emi:Emission, expef: Expanded_EmissionFactor, flinput: FuelloadInput, interactions: ComponentInteraction, fuel_component: FuelComponent, all_fuels, s_FIC, d_DuffCon, d_HSFB , d_Time):
     #set individual wood and lit fuel loads and percent smolder
     d_Coarse =  save_consumed_amounts(all_fuels, interactions, con, flinput, fuel_component, s_FIC, d_Time)
 
@@ -628,8 +628,8 @@ def ES_Calc_New(con:Consumption, sigma_vals:SigmaVals, emi:Emission, expef: Expa
 
     # d_DuffCon = con.d_DuffCon
     # d_HSFBCon = con.d_HSFBCon
-    d_Flame = con.f_FlaWL + con.f_Fla1k + d_HSFB  # flaming wood lit 1k herb shr fol bra
-    d_Smolder = con.f_SmoWL + con.f_Smo1k  # smolder wood lit 1k duff
+    d_Flame = con.con_fla_small + con.con_fla_1k + d_HSFB 
+    d_Smolder = con.con_smo_small + con.con_smo_1k + d_DuffCon
 
     # logging.debug("d_Flame is" + str(d_Flame) + "d_Smolder is" + str(d_Smolder))
     # logging.debug("count is " + str(con.dN_count))
@@ -726,10 +726,10 @@ def ES_Calc_New(con:Consumption, sigma_vals:SigmaVals, emi:Emission, expef: Expa
     con.hsfb_con = d_HSFB
 
     # Consumed Running totals for Flame and Smoldering
-    con.dN_FlaCon = sum(np.array([Flacon]))
-    con.dN_SmoCon = sum(np.array([Smocon]))
-    con.dN_DuffCon += d_DuffCon
-    con.dN_HSFBCon += d_HSFB
+    con_out.fla_con = sum(np.array([Flacon]))
+    con_out.smo_con = sum(np.array([Smocon]))
+    con_out.duff_con += d_DuffCon
+    con_out.hsfb_con += d_HSFB
 
 
     # # save last timestep with consumed amount
