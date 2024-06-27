@@ -72,7 +72,7 @@ def print_dump_interactions(time:int, field:int, depth:int=kl_print_depth):
     
     for index in range(depth):
         if(l_val == k_val):
-            indent = f'k = {k_val:02d}: '
+            indent = f'k = {k_val:2d}: '
             k_val += 1
             l_val = 0
         else:
@@ -80,7 +80,7 @@ def print_dump_interactions(time:int, field:int, depth:int=kl_print_depth):
             indent = "        "
             
         py_val, c_val, delta_per = dump_interactions[time_string][field][index]
-        print(f'{indent} | {py_val:08f}  |  {c_val:08f}  |  {delta_per:08f}')
+        print(f'{indent} | {py_val:.10f}  |  {c_val:.10f}  |  {delta_per:.10f}')
 
 done = 0
 
@@ -161,4 +161,4 @@ plt.xlabel('Time', fontsize=18)
 #plt.xticks(np.arange(0, int(last_time), 4))
 plt.ylabel('% Error in (WOO)', fontsize=18)
 plt.legend(fontsize=12)
-#plt.show()
+plt.show()

@@ -30,14 +30,14 @@ def Consumed():
     flinput.season = e_Season.Summer
 
         
-    flinput.f_Herb = 0.3
-    flinput.f_Shrub = 0.50
-    flinput.f_CroFol = 0
-    flinput.f_Duff = 5.0
+    flinput.herb = 0.3
+    flinput.shrub = 0.50
+    flinput.crown_foliage = 0
+    flinput.duff = 5.0
     flinput.f_Depth = 0.5
-    flinput.f_CroBra = 0
+    flinput.crown_branch = 0
     flinput.f_Pc_CroBrn = 75
-    flinput.f_Lit = 0.9
+    flinput.litter = 0.9
     env_var.duff_moisture = 40
     LS = 20
     Lh = 30

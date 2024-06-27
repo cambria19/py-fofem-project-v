@@ -44,16 +44,16 @@ def test_ES_FlaSmo(lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hu
     # d_ES = ffi.new("d_ES *")
     # ES_cstruct
 
-    con.d_cn_Lit = lit
-    con.d_cn_1Hr = onehr
-    con.d_cn_10Hr = tenhr
-    con.d_cn_100Hr = hunhr
-    con.d_cn_1kHr = thouhr
-    con.d_cn_LitSmoPerCent = litper
-    con.d_cn_1HrSmoPerCent = oneper
-    con.d_cn_10HrSmoPerCent = tenper
-    con.d_cn_100HrSmoPerCent = hunper
-    con.d_cn_1kSmoPerCent = thouper
+    con.lit_con = lit
+    con.dw1_con = onehr
+    con.dw10_con = tenhr
+    con.dw100_con = hunhr
+    con.dw1k_con = thouhr
+    con.percent_litsmo = litper
+    con.percent_dw1smo = oneper
+    con.percent_dw10smo = tenper
+    con.percent_dw100smo = hunper
+    con.percent_dw1ksmo = thouper
 
     es_cstruct.d_cn_Lit = lit
     es_cstruct.d_cn_1Hr = onehr
@@ -322,7 +322,7 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     set_env_var(env_var, fuel_moistures, tamb, u, 0)
     
     cons_cstruct.l_MAX_TIMES =        3000 
-    cons_cstruct.f_INTENSITY =        env_var.fi
+    cons_cstruct.f_INTENSITY =        env_var.fire_intensity
     cons_cstruct.f_IG_TIME =          60.00
     cons_cstruct.f_WINDSPEED =        u
     cons_cstruct.f_DEPTH =            env_var.d
@@ -377,9 +377,9 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
 
 
 @pytest.mark.parametrize("d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, iS_Init, d_SURat, d_dendry, term, test, wnoduff, cr_FS", [
-        (6800, 2300, 0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20, 15, 0, sigma_vals.e_SURat_Lit,     1,              2, 0.5, 1,  "F" ),
-        (3693, 2000, 0.75, .18, .55, 2.0, 6.0, 20, 45, 25, 20, 25, 45, 1, sigma_vals.e_SURat_DW1,     2,              5, 0.4, 10,  "F" ), 
-        (1800, 2000, 0.95, .28, .55, 2.0, 7.0, 20, 25, 85, 10, 19, 60, 1, sigma_vals.e_SURat_DW10,     3,              6, 0.3, 20,  "S" ), 
+        (6800, 2300, 0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20, 15, 0, sigma_vals.sigma_lit,     1,              2, 0.5, 1,  "F" ),
+        (3693, 2000, 0.75, .18, .55, 2.0, 6.0, 20, 45, 25, 20, 25, 45, 1, sigma_vals.sigma_dw1,     2,              5, 0.4, 10,  "F" ), 
+        (1800, 2000, 0.95, .28, .55, 2.0, 7.0, 20, 25, 85, 10, 19, 60, 1, sigma_vals.sigma_dw10,     3,              6, 0.3, 20,  "S" ), 
         ])
 def test_es_calc(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, iS_Init,d_SURat, d_dendry, term, test, wnoduff, cr_FS):
     con = Consumption()
@@ -404,16 +404,16 @@ def test_es_calc(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, o
     d_pcSmo_value = d_pcSmo_cdouble[0]
     d_time_value = d_time_cdouble[0]
 
-    con.d_cn_Lit = lit
-    con.d_cn_1Hr = onehr
-    con.d_cn_10Hr = tenhr
-    con.d_cn_100Hr = hunhr
-    con.d_cn_1kHr = thouhr
-    con.d_cn_LitSmoPerCent = litper
-    con.d_cn_1HrSmoPerCent = oneper
-    con.d_cn_10HrSmoPerCent = tenper
-    con.d_cn_100HrSmoPerCent = hunper
-    con.d_cn_1kSmoPerCent = thouper
+    con.lit_con = lit
+    con.dw1_con = onehr
+    con.dw10_con = tenhr
+    con.dw100_con = hunhr
+    con.dw1k_con = thouhr
+    con.percent_litsmo = litper
+    con.percent_dw1smo = oneper
+    con.percent_dw10smo = tenper
+    con.percent_dw100smo = hunper
+    con.percent_dw1ksmo = thouper
 
     es_cstruct.d_cn_Lit = lit
     es_cstruct.d_cn_1Hr = onehr
@@ -442,9 +442,9 @@ def test_es_calc(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, o
     assert emi.dN_PM10F == pytest.approx(es_cstruct.dN_PM10F)
 
 @pytest.mark.parametrize("d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, x, Covtyp,d_SURat, d_dendry, term, test, wnoduff, cr_FS ", [
-        (6800, 2300, 0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20, 15, 0, 0, sigma_vals.e_SURat_Lit, 1, 2, 0.5, 1,  "F" ),
-        (3693, 2000, 0.75, .18, .55, 2.0, 6.0, 20, 45, 25, 20, 25, 45, 0, 0,  2, sigma_vals.e_SURat_DW1, 5, 0.4, 10,  "F"), 
-        (1800, 2000, 0.95, .28, .55, 2.0, 7.0, 20, 25, 85, 10, 19, 60, 0, 0,  3, sigma_vals.e_SURat_DW10, 6, 0.3, 20,  "S" ), 
+        (6800, 2300, 0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20, 15, 0, 0, sigma_vals.sigma_lit, 1, 2, 0.5, 1,  "F" ),
+        (3693, 2000, 0.75, .18, .55, 2.0, 6.0, 20, 45, 25, 20, 25, 45, 0, 0,  2, sigma_vals.sigma_dw1, 5, 0.4, 10,  "F"), 
+        (1800, 2000, 0.95, .28, .55, 2.0, 7.0, 20, 25, 85, 10, 19, 60, 0, 0,  3, sigma_vals.sigma_dw10, 6, 0.3, 20,  "S" ), 
         ])
 def test_es_calcnew(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, x, Covtyp, d_SURat, d_dendry, term, test, wnoduff, cr_FS):
     con = Consumption()
@@ -470,16 +470,16 @@ def test_es_calcnew(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper
     d_time_value = d_time_cdouble[0]
     f_FirInt_value = f_FirInt_cfloat[0]
 
-    con.d_cn_Lit = lit
-    con.d_cn_1Hr = onehr
-    con.d_cn_10Hr = tenhr
-    con.d_cn_100Hr = hunhr
-    con.d_cn_1kHr = thouhr
-    con.d_cn_LitSmoPerCent = litper
-    con.d_cn_1HrSmoPerCent = oneper
-    con.d_cn_10HrSmoPerCent = tenper
-    con.d_cn_100HrSmoPerCent = hunper
-    con.d_cn_1kSmoPerCent = thouper
+    con.lit_con = lit
+    con.dw1_con = onehr
+    con.dw10_con = tenhr
+    con.dw100_con = hunhr
+    con.dw1k_con = thouhr
+    con.percent_litsmo = litper
+    con.percent_dw1smo = oneper
+    con.percent_dw10smo = tenper
+    con.percent_dw100smo = hunper
+    con.percent_dw1ksmo = thouper
 
     es_cstruct.d_cn_Lit = lit
     es_cstruct.d_cn_1Hr = onehr
