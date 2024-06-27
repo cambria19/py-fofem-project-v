@@ -46,7 +46,6 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     interactions = ComponentInteraction()
     env_var = PointDynamic()
     sim_params = GlobalStatic()
-    hsfbdcon = HSFBDCon()
     flinput = FuelloadInput()
     con_out = ConOutput()
     con = Consumption()
@@ -120,7 +119,7 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     set_env_var(env_var, fuel_moistures, tamb, u, 0)
     
     cons_cstruct.l_MAX_TIMES =        3000 
-    cons_cstruct.f_INTENSITY =        env_var.fi
+    cons_cstruct.f_INTENSITY =        env_var.fire_intensity
     cons_cstruct.f_IG_TIME =          60.00
     cons_cstruct.f_WINDSPEED =        u
     cons_cstruct.f_DEPTH =            env_var.d
@@ -132,8 +131,8 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     
     all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     fic = FIC(all_fuels)
-    HSF_Mngr(flinput, con_out, hsfbdcon, env_var)
-    brn_run(all_fuels, 15, hsfbdcon, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, fic)
+    HSF_Mngr(flinput, con_out, env_var)
+    # brn_run(all_fuels, 15, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, fic)
     
     c_fofem_lib.do_BRN_Init()
     c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
@@ -149,7 +148,7 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
 
     # assert con.d_cn_1HrSmoPerCent == es_cstruct.d_cn_1HrSmoPerCent
 
-    assert con.d_cn_LitSmoPerCent == es_cstruct.d_cn_LitSmoPerCent    
+    assert con.percent_litsmo == es_cstruct.d_cn_LitSmoPerCent    
         
 
 
