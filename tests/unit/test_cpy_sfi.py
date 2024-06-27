@@ -28,7 +28,7 @@ c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib
                   (200, 50,)
                    ])
 def test_x_BRN_Intensity(f_Con, f_Seconds):
-      py_out = sfi.xBRN_Intensity(f_Con, f_Seconds)
+      py_out = sfi.calc_hershr_fi(f_Con, f_Seconds)
       c_out = c_fofem_lib.do_xBRN_Intensity(f_Con, f_Seconds)
 
       assert py_out == pytest.approx(c_out)
@@ -49,7 +49,7 @@ def test_HSBI_FirstMinute(f_HS, f_LWFI):
       af_FI_cdouble = ffi.new('double *')
 
      
-      sfi.HSBI_FirstMinute(f_HS, f_LWFI, Con)
+      sfi.consume_hershr_firstmin(f_HS, f_LWFI, Con)
 
       c_fofem_lib.do_HSBI_FirstMinute(f_HS, f_LWFI, af_Con_cdouble, af_FI_cdouble)
 
@@ -73,7 +73,7 @@ def test_HSBI_Next(lwfireint, f_HS):
 
       f_LWFI = lwfireint
      
-      sfi.HSBI_Next(f_HS,f_LWFI, Con)
+      sfi.consume_hershr(f_HS,f_LWFI, Con)
       c_fofem_lib.do_HSBI_Next(f_LWFI, af_Con_cdouble, af_FI_cdouble)
 
       assert Con.SFI_conN == af_Con_cdouble[0]
@@ -90,11 +90,11 @@ def test_HSB_Get(f_ShrCon, f_HerCon, f_seconds):
      Con = ConOutput()
      Cons = Consumption()
 
-     Con.f_ShrCon = f_ShrCon
-     Con.f_HerCon = f_HerCon
+     Con.shrub_con = f_ShrCon
+     Con.herb_con = f_HerCon
      sfi.HSB_Get(Con, Cons, f_seconds)
 
-     assert Cons.d_HSt == pytest.approx(Con.f_ShrCon + Con.f_HerCon-((Con.f_ShrCon + Con.f_HerCon)*(1-(f_seconds/60.0))))
+     assert Cons.d_HSt == pytest.approx(Con.shrub_con + Con.herb_con-((Con.shrub_con + Con.herb_con)*(1-(f_seconds/60.0))))
 
 
 #Testing HSB_Get Function when f_Seconds >= 60
@@ -107,11 +107,11 @@ def test_HSB_Get_allconsumed(f_ShrCon, f_HerCon, f_seconds):
      Con = ConOutput()
      Cons = Consumption()
 
-     Con.f_ShrCon = f_ShrCon
-     Con.f_HerCon = f_HerCon
+     Con.shrub_con = f_ShrCon
+     Con.herb_con = f_HerCon
      sfi.HSB_Get(Con, Cons, f_seconds)
 
-     assert Cons.d_cn_HS == 0
+     assert Cons.hershr_con == 0
 
 
 

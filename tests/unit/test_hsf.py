@@ -110,36 +110,36 @@ def test_calcherb():
 
     #Test case to trigger Eq 223, covergroup is Pine Flatwoods
     flinput.covergroup = e_Covergroup.PinFlaWoo
-    flinput.f_Herb = 0.70
-    flinput.f_Lit = 0.80
-    hf.Calc_Herb(flinput, hsf_input)
-    assert hsf_input.f_HerPer == (((flinput.f_Herb * 0.9944)/flinput.f_Herb)*100)
+    flinput.herb = 0.70
+    flinput.litter = 0.80
+    hf.consume_herb(flinput, hsf_input)
+    assert hsf_input.f_HerPer == (((flinput.herb * 0.9944)/flinput.herb)*100)
     
     #Test case to trigger Eq 222, region is SE
     flinput.covergroup = e_Covergroup.ShrubGroup
     flinput.region = e_Region.SouthEast
-    flinput.f_Herb = 0.70
-    flinput.f_Lit = 0.80
-    hf.Calc_Herb(flinput, hsf_input)
-    assert hsf_input.f_HerPer == (((-0.059 + (0.004 * flinput.f_Lit) + (0.917 * flinput.f_Herb))/flinput.f_Herb)*100)
+    flinput.herb = 0.70
+    flinput.litter = 0.80
+    hf.consume_herb(flinput, hsf_input)
+    assert hsf_input.f_HerPer == (((-0.059 + (0.004 * flinput.litter) + (0.917 * flinput.herb))/flinput.herb)*100)
     
     #Test case to trigger Eq 221, covergroup is Grass Group and season is Spring
     flinput.covergroup = e_Covergroup.GrassGroup
     flinput.season = e_Season.Spring
     flinput.region = e_Region.NorthEast
-    flinput.f_Herb = 0.70
-    flinput.f_Lit = 0.80
-    hf.Calc_Herb(flinput, hsf_input)
-    assert hsf_input.f_HerPer == ((flinput.f_Herb * 0.90)/flinput.f_Herb)*100
+    flinput.herb = 0.70
+    flinput.litter = 0.80
+    hf.consume_herb(flinput, hsf_input)
+    assert hsf_input.f_HerPer == ((flinput.herb * 0.90)/flinput.herb)*100
 
     #Test case to trigger Eq 22, no other conditions met
     flinput.covergroup = e_Covergroup.Ponderosa
     flinput.season = e_Season.Fall
     flinput.region = e_Region.NorthEast
-    flinput.f_Herb = 0.70
-    flinput.f_Lit = 0.80
-    hf.Calc_Herb(flinput, hsf_input)
-    assert hsf_input.f_HerPer == (flinput.f_Herb/flinput.f_Herb)*100
+    flinput.herb = 0.70
+    flinput.litter = 0.80
+    hf.consume_herb(flinput, hsf_input)
+    assert hsf_input.f_HerPer == (flinput.herb/flinput.herb)*100
 
 print(test_calcherb())
 
@@ -150,8 +150,8 @@ def test_calccrownbranch():
     env_var = PointDynamic()
 
     flinput.f_Pc_CroBrn = 20
-    flinput.f_CroBra = 70
-    hf.Calc_CrownBranch(flinput, hsf_input, env_var)
+    flinput.crown_branch = 70
+    hf.calc_branch_con(flinput, hsf_input, env_var)
     #assert hsf_input.f_BraPer == (((flinput.f_Pc_CroBrn / 100) * flinput.f_CroBra * 0.50)/flinput.f_CroBra)*100
 
 print(test_calccrownbranch())
@@ -163,9 +163,9 @@ def test_calccrownfoliage():
     env_var = PointDynamic()
 
     flinput.f_Pc_CroBrn = 20
-    flinput.f_CroFol = 70
+    flinput.crown_foliage = 70
     flinput.f_Pc_CroBrn = 20
-    hf.Calc_CrownFoliage(flinput, hsf_input, env_var)
+    hf.calc_foliage_con(flinput, hsf_input, env_var)
 #    assert hsf_input.f_FolPer == 20
     
 print(test_calccrownfoliage())

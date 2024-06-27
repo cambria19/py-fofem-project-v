@@ -76,13 +76,13 @@ def FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels):
     for i, d_SIRat in enumerate(s_FIC.sigma):
         # print(np.shape(s_FIC.sigma))
         # print(f"s_FIC.sigma[{i}] = {s_FIC.sigma[i]}")
-        if d_SURat < (sigma_vals.e_SURat_DWk_3_6 + 1):  # 1000 h fuel case
+        if d_SURat < (sigma_vals.sigma_dw3_6 + 1):  # 1000 h fuel case
             if d_SIRat == d_SURat and s_FIC.dendry[i] == d_dendry:
                 s_FIC.term[i] = term
                 s_FIC.test[i] = test
                 s_FIC.wnoduff[i] = wnoduff
                 s_FIC.cr_FS[i] = cr_FS
-        elif d_SURat > (sigma_vals.e_SURat_DWk_3_6 + 1):
+        elif d_SURat > (sigma_vals.sigma_dw3_6 + 1):
             if d_SIRat == d_SURat:
                 s_FIC.term[i] = term
                 s_FIC.test[i] = test
@@ -117,7 +117,7 @@ def FIC_1kSmoPercent(s_FIC):
     for i, d_SIRat in enumerate(s_FIC.sigma):
         if d_SIRat < 0:
             break
-        if d_SIRat > (sigma_vals.e_SURat_DWk_3_6 + 1):
+        if d_SIRat > (sigma_vals.sigma_dw3_6 + 1):
             continue  # Skip to next iteration as in C++
         
         # Accumulate total 1000k load
@@ -215,41 +215,39 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
             con.dr_Done = d_Time
         con.dr_Dif[i] = con.dr_Lst[i] - con.dr_Cur[i] #take difference sine last timestep to get acount consumed this timestep
         
-        d_SURat_DW1 = sigma_vals.e_SURat_DW1 + 1.0
-        d_SURat_DW10 = sigma_vals.e_SURat_DW10 + 1.0
-        d_SURat_DW100 = sigma_vals.e_SURat_DW100 + 1.0
-        d_SURat_DWk_3_6 = sigma_vals.e_SURat_DWk_3_6 + 1.0
+        d_SURat_DW1 = sigma_vals.sigma_dw1 + 1.0
+        d_SURat_DW10 = sigma_vals.sigma_dw10 + 1.0
+        d_SURat_DW100 = sigma_vals.sigma_dw100 + 1.0
+        d_SURat_DWk_3_6 = sigma_vals.sigma_dw3_6 + 1.0
 
         # print(f"Sigma Component {i}: {fuel_component.sigma}")
         if fuel_component.sigma <= d_SURat_DWk_3_6:
-            flinput.f_Rot_DW20 += component_remaining
-            con.d_cn_1kHr += d_Con
-            con.d_cn_1kSmoPerCent = FIC_1kSmoPercent(s_FIC)
-            # print("1khrSmoPercent:", con.d_cn_1kSmoPerCent)
+            flinput.dw20_rot += component_remaining
+            con.dw1k_con += d_Con
+            con.percent_dw1ksmo = FIC_1kSmoPercent(sigma_vals, s_FIC)
+
         elif fuel_component.sigma <= d_SURat_DW100:
-            flinput.f_DW100 += component_remaining
-            con.d_cn_100Hr += d_Con
-            con.d_cn_100HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW100, s_FIC)
-            # print("100hrSmoPercent:", con.d_cn_100HrSmoPerCent)
+            flinput.dw100 += component_remaining
+            con.dw100_con += d_Con
+            con.percent_dw100smo = FIC_SmoPercent(sigma_vals.sigma_dw100, s_FIC)
+            print(con.percent_dw100smo)
 
         elif fuel_component.sigma <= d_SURat_DW10:
-            flinput.f_DW10 += component_remaining
-            con.d_cn_10Hr += d_Con
-            con.d_cn_10HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW10, s_FIC)
-            # print("10hrSmoPercent:", con.d_cn_10HrSmoPerCent)
+            flinput.dw10 += component_remaining
+            con.dw10_con += d_Con
+            con.percent_dw10smo = FIC_SmoPercent(sigma_vals.sigma_dw10, s_FIC)
 
         elif fuel_component.sigma <= d_SURat_DW1:
-            flinput.f_DW1 += component_remaining
-            con.d_cn_1Hr += d_Con
-            con.d_cn_1HrSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_DW1, s_FIC)
-            # print("1hrSmoPercent:", con.d_cn_1HrSmoPerCent)
+            flinput.dw1 += component_remaining
+            con.dw1_con += d_Con
+            con.percent_dw1smo = FIC_SmoPercent(sigma_vals.sigma_dw1, s_FIC)
 
         else:
-            flinput.f_Lit += con.dr_Cur[i]
-            con.d_cn_Lit += d_Con
-            con.d_cn_LitSmoPerCent = FIC_SmoPercent(sigma_vals.e_SURat_Lit, s_FIC)
-            # print("LitSmoPercent:", con.d_cn_LitSmoPerCent)
-        d_SAV = sigma_vals.e_SURat_DWk_3_6 + 1.0
+            flinput.litter += con.dr_Cur[i]
+            con.lit_con += d_Con
+            con.percent_litsmo = FIC_SmoPercent(sigma_vals.sigma_lit, s_FIC)
+      
+        d_SAV = sigma_vals.sigma_dw3_6 + 1.0
         s = fuel_component.sigma
         if s <= d_SAV:
             d_Coarse += con.dr_Dif[i]
@@ -258,7 +256,7 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
         # gf_TotConTPA += f
 
         # calc total wood lit consumed in smoldering
-        con.d_cn_SmoConPC = FIC_Percent(s_FIC)
+        con.percent_dwsmo = FIC_Percent(s_FIC)
 
         con.dr_Lst[i] = con.dr_Cur[i]
         interaction_index = interaction_index + row_length
@@ -282,20 +280,20 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
 def ES_FlaSmo(con: Consumption):
     f, s = 0, 0
 
-    s += con.d_cn_Lit * con.d_cn_LitSmoPerCent
-    f += con.d_cn_Lit * (1.0 - con.d_cn_LitSmoPerCent)
+    s += con.lit_con * con.percent_litsmo
+    f += con.lit_con * (1.0 - con.percent_litsmo)
 
-    s += con.d_cn_1Hr * con.d_cn_1HrSmoPerCent
-    f += con.d_cn_1Hr * (1.0 - con.d_cn_1HrSmoPerCent)
+    s += con.dw1_con * con.percent_dw1smo
+    f += con.dw1_con * (1.0 - con.percent_dw1smo)
 
-    s += con.d_cn_10Hr * con.d_cn_10HrSmoPerCent
-    f += con.d_cn_10Hr * (1.0 - con.d_cn_10HrSmoPerCent)
+    s += con.dw10_con * con.percent_dw10smo
+    f += con.dw10_con * (1.0 - con.percent_dw10smo)
 
-    s += con.d_cn_100Hr * con.d_cn_100HrSmoPerCent
-    f += con.d_cn_100Hr * (1.0 - con.d_cn_100HrSmoPerCent)
+    s += con.dw100_con * con.percent_dw100smo
+    f += con.dw100_con * (1.0 - con.percent_dw100smo)
 
-    con.f_Smo1k = con.d_cn_1kHr * con.d_cn_1kSmoPerCent
-    con.f_Fla1k = con.d_cn_1kHr * (1.0 - con.d_cn_1kSmoPerCent)
+    con.f_Smo1k = con.dw1k_con * con.percent_dw1ksmo
+    con.f_Fla1k = con.dw1k_con * (1.0 - con.percent_dw1ksmo)
 
     con.f_SmoWL = s
     con.f_FlaWL = f 
@@ -347,7 +345,7 @@ def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: Com
 #/* 8-20-18 - See Note-2 above */ 
     Smocon = [ ]
     Flacon = [ ]
-    d_pcSmo = con.d_cn_SmoConPC 
+    d_pcSmo = con.percent_dwsmo 
     d_pcFla = 1.0 - d_pcSmo                 #/* % Consmd Flam, see Note-1  */
     con.d_pcSmo = d_pcSmo
 
@@ -358,10 +356,10 @@ def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: Com
     # d_FlaCon = f_FlaWL + f_Fla1k + d_HSFB 
     # d_SmoCon = f_SmoWL + f_Smo1k + d_DuffCon
 
-    con.d_FlaCon = d_FlaCon = np.array([Flacon])
-    con.d_SmoCon = d_SmoCon = np.array([Smocon])
-    con.d_DuffCon = d_DuffCon
-    con.d_HSFBCon = d_HSFB
+    con.con_fla = d_FlaCon = np.array([Flacon])
+    con.con_smo = d_SmoCon = np.array([Smocon])
+    con.duff_con = d_DuffCon
+    con.hsfb_con = d_HSFB
 
     # Consumed Running totals for Flame and Smoldering
     con.dN_FlaCon = sum(np.array([Flacon]))
@@ -370,30 +368,30 @@ def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: Com
     con.dN_HSFBCon += d_HSFB
 
     #Emissions each time step 
-    emi.d_PM25F = ef.d_pm25f * con.d_FlaCon
-    emi.d_PM10F = ef.d_pm10f * con.d_FlaCon
-    emi.d_CH4F  = ef.d_ch4f  * con.d_FlaCon
-    emi.d_CO2F  = ef.d_co2f  * con.d_FlaCon
-    emi.d_COF   = ef.d_cof   * con.d_FlaCon
-    emi.d_NOXF  = ef.d_noxf  * con.d_FlaCon
-    emi.d_SO2F  = ef.d_so2f  * con.d_FlaCon
+    emi.d_PM25F = ef.d_pm25f * con.con_fla
+    emi.d_PM10F = ef.d_pm10f * con.con_fla
+    emi.d_CH4F  = ef.d_ch4f  * con.con_fla
+    emi.d_CO2F  = ef.d_co2f  * con.con_fla
+    emi.d_COF   = ef.d_cof   * con.con_fla
+    emi.d_NOXF  = ef.d_noxf  * con.con_fla
+    emi.d_SO2F  = ef.d_so2f  * con.con_fla
                                     
-    emi.d_PM25S = ef.d_pm25s * con.d_SmoCon
-    emi.d_PM10S = ef.d_pm10s * con.d_SmoCon
-    emi.d_CH4S  = ef.d_ch4s  * con.d_SmoCon
-    emi.d_CO2S  = ef.d_co2s  * con.d_SmoCon
-    emi.d_COS   = ef.d_cos   * con.d_SmoCon
-    emi.d_NOXS  = ef.d_noxs  * con.d_SmoCon
-    emi.d_SO2S  = ef.d_so2s  * con.d_SmoCon  
+    emi.d_PM25S = ef.d_pm25s * con.con_smo
+    emi.d_PM10S = ef.d_pm10s * con.con_smo
+    emi.d_CH4S  = ef.d_ch4s  * con.con_smo
+    emi.d_CO2S  = ef.d_co2s  * con.con_smo
+    emi.d_COS   = ef.d_cos   * con.con_smo
+    emi.d_NOXS  = ef.d_noxs  * con.con_smo
+    emi.d_SO2S  = ef.d_so2s  * con.con_smo  
 
     #Just Duff - NOTE the above smoldering emission INCLUDE duff */
-    emi.d_PM25S_Duff = ef.d_pm25s * con.d_DuffCon
-    emi.d_PM10S_Duff = ef.d_pm10s * con.d_DuffCon 
-    emi.d_CH4S_Duff  = ef.d_ch4s  * con.d_DuffCon
-    emi.d_CO2S_Duff  = ef.d_co2s  * con.d_DuffCon
-    emi.d_COS_Duff   = ef.d_cos   * con.d_DuffCon
-    emi.d_NOXS_Duff  = ef.d_noxs  * con.d_DuffCon
-    emi.d_SO2S_Duff  = ef.d_so2s  * con.d_DuffCon
+    emi.d_PM25S_Duff = ef.d_pm25s * con.duff_con
+    emi.d_PM10S_Duff = ef.d_pm10s * con.duff_con 
+    emi.d_CH4S_Duff  = ef.d_ch4s  * con.duff_con
+    emi.d_CO2S_Duff  = ef.d_co2s  * con.duff_con
+    emi.d_COS_Duff   = ef.d_cos   * con.duff_con
+    emi.d_NOXS_Duff  = ef.d_noxs  * con.duff_con
+    emi.d_SO2S_Duff  = ef.d_so2s  * con.duff_con
 
     #Emissions each time step - combined flame + smolder */
     emi.d_PM25 = emi.d_PM25F + emi.d_PM25S
@@ -722,10 +720,10 @@ def ES_Calc_New(con:Consumption, sigma_vals:SigmaVals, emi:Emission, expef: Expa
     emi.dN_Cnt = emi.dN_Cnt + 1
 
     # consumed running totals
-    con.d_FlaCon = d_Flame = np.array([Flacon])
-    con.d_SmoCon = d_Smolder = np.array([Smocon])
-    con.d_DuffCon = d_DuffCon
-    con.d_HSFBCon = d_HSFB
+    con.con_fla = d_Flame = np.array([Flacon])
+    con.con_smo = d_Smolder = np.array([Smocon])
+    con.duff_con = d_DuffCon
+    con.hsfb_con = d_HSFB
 
     # Consumed Running totals for Flame and Smoldering
     con.dN_FlaCon = sum(np.array([Flacon]))
