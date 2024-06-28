@@ -691,13 +691,13 @@ def duff_burn(duff_load, duff_moisture, percent_duff_con, dufftype:e_DuffType):
 
 def get_duff_fireintensity(mois, dufftype:e_DuffType):
     # Calculate duff fire intensity based on the duff type 
-    if dufftype == e_DuffType.PeatLow:
+    if dufftype == e_DuffType.PeatLow.name:
         fire_intensity = 11.25 - (4.05 * mois)   
-    elif dufftype == e_DuffType.PeatHigh:
+    elif dufftype == e_DuffType.PeatHigh.name:
         fire_intensity = 15.00 - (5.40 * mois)
-    elif dufftype == e_DuffType.DuffLow:
+    elif dufftype == e_DuffType.DuffLow.name:
         fire_intensity = 18.75 - (6.75 * mois)
-    elif dufftype == e_DuffType.DuffHigh:
+    elif dufftype == e_DuffType.DuffHigh.name:
         fire_intensity = 22.50 - ( 8.10 * mois )
     else:    
         fire_intensity = 11.25 - (4.05 * mois) #default

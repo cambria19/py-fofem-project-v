@@ -2,20 +2,24 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter import messagebox
 from tkinter import filedialog
-import py_fofem  
+import py_fofem 
+import numpy as np 
+
+fccs_fuelbeds_list = ['000 Bare Ground', '001 Black cottonwood -- Douglas-fir -- quaking aspen riparia', '002 Western hemlock -- western redcedar -- Douglas-fir fores', '003 Douglas-fir forest', '004 Douglas-fir / ceanothus forest', '005 Douglas-fir -- white fir forest', '006 Oregon white oak -- Douglas-fir forest', '007 Douglas-fir -- sugar pine -- tanoak forest', '008 Western hemlock -- Douglas-fir -- western redcedar / vin', '009 Douglas-fir -- western hemlock -- western redcedar / vin', '010 Western hemlock -- Douglas-fir -- Sitka spruce forest', '011 Douglas-fir / western hemlock -- Sitka spruce forest', '012 Red fir -- mountain hemlock -- lodgepole pine -- western', '013 Mountain hemlock -- Pacific silver fir forest', '014 California black oak woodland', '015 Jeffrey pine -- red fir -- white fir / greenleaf -- snow', '016 Jeffrey pine -- ponderosa pine -- Douglas-fir -- Califor', '017 Red fir forest', '018 Douglas-fir / oceanspray forest', '019 White fir -- giant sequoia -- sugar pine forest', '020 Western juniper / curl-leaf mountain mahogany woodland', '021 Lodgepole pine forest', '022 Lodgepole pine forest', '023 Lodgepole pine forest', '024 Pacific ponderosa pine -- Douglas-fir forest', '025 Pinyon -- Utah juniper forest', '026 Interior ponderosa pine -- limber pine forest', '027 Ponderosa pine -- two needle pinyon -- Utah juniper fore', '028 Ponderosa pine savanna', '029 Interior ponderosa pine -- Engelmann spruce -- Douglas-f', '030 Turbinella oak -- alderleaf mountain mahogany shrubland', '032 Ponderosa pine / pinyon pine -- Utah juniper forest', '033 Gambel oak / big sagebrush shrubland', '034 Interior Douglas-fir -- interior ponderosa pine / gambel', '036 California live oak -- blue oak woodland', '037 Ponderosa pine -- Jeffrey pine forest', '038 Douglas-fir -- madrone -- tanoak forest', '039 Sugar pine -- Douglas-fir -- oak forest', '040 Tobosa -- grama grassland', '041 Idaho fescue -- bluebunch wheatgrass grassland', '042 Quaking aspen / Engelmann spruce forest', '043 Arizona white oak -- gray oak -- Emory oak woodland', '044 Scrub oak chaparral shrubland', '045 Pine -- oak forest', '046 Chamise chaparral shrubland', '047 Redwood -- tanoak forest', '048 Douglas-fir -- tanoak -- madrone -- California bay fores', '049 Creosote bush shrubland', '051 Coastal sage shrubland', '052 Douglas-fir -- Pacific ponderosa pine / oceanspray fores', '053 Pacific ponderosa pine forest', '054 Douglas-fir -- white fir -- interior ponderosa pine fore', '055 Western juniper / sagebrush savanna', '056 Sagebrush shrubland', '057 Wheatgrass -- cheatgrass grassland', '058 Western juniper / sagebrush savanna', '059 Subalpine fir -- Engelmann spruce -- Douglas-fir -- lodg', '060 Sagebrush shrubland', '061 Whitebark pine / subalpine fir forest', '062 Huckleberry - heather shrublands', '063 Showy sedge -- alpine black sedge grassland', '065 Purple tussockgrass -- California oatgrass grassland', '066 Bluebunch wheatgrass -- bluegrass grassland', '067 Interior ponderosa pine -- Douglas-fir forest', '069 Western juniper / sagebrush -- bitterbrush shrubland', '070 Subalpine fir -- lodgepole pine -- whitebark pine -- Eng', '071 Ohia / Florida hopbush -- kupaoa forest', '072 Ohia / uluhe forest', '073 Koa / pukiawe forest', '074 Mamani -- naio savanna', '075 Slash pine / New Caledonia pine forest', '076 Slash pine / molasses grass forest', '077 Eucalyptus plantation forest', '078 Florida hopbush - Mauna Loa beggarticks shrubland', '079 Pili grass -- broomsedge bluestem grassland', '080 Fountain grass grassland', '081 Pukiawe / Columbia bluestem grassland', '082 White leadtree / Guinea grass shrubland', '083 Molasses grass grassland', '084 Ohia / Broomsedge bluestem savanna', '085 Black spruce / lichen forest', '086 Black spruce / feathermoss woodland', '087 Black spruce / feathermoss forest', '088 Black spruce / sphagnum moss forest', '089 Black spruce / cottonsedge woodland', '090 White oak -- northern red oak forest', '091 White spruce / prickly rose forest', '092 Quaking aspen -- paper birch -- white spruce -- black sp', '093 Paper birch -- quaking aspen forest', '094 Balsam poplar -- quaking aspen forest', '095 Willow -- mountain alder shrubland', '097 Cottongrass grassland', '098 Marsh Labrador tea -- lingonberry tundra shrubland', '099 Bluejoint reedgrass grassland', '100 Altai fescue grassland', '101 White spruce forest', '102 White spruce forest', '103 White spruce -- paper birch forest', '104 White spruce -- paper birch forest', '105 Paper birch -- quaking aspen -- white spruce forest', '106 Red spruce -- balsam fir forest', '107 Pitch pine / scrub oaks forest', '109 Eastern white pine -- northern red oak -- red maple fore', '110 American beech -- yellow birch -- sugar maple forest', '114 Virginia pine -- pitch pine -- shortleaf pine forest', '115 Rhododendron -- blueberry -- mountain laurel shrubland', '120 Oak -- pine / mountain laurel forest', '121 Oak -- pine / mountain laurel forest', '123 White oak -- northern red oak -- black oak -- hickory fo', '124 Pitch pine -- oak forest', '125 Oak -- hickory -- pine -- eastern hemlock forest', '129 Green ash -- American elm forest', '131 Bluestem -- Indian grass -- switchgrass grassland', '133 Tall fescue -- foxtail -- purple bluestem grassland', '134 White oak -- northern red oak -- hickory forest', '135 Eastern redcedar -- oak / bluestem savanna', '138 Red pine -- eastern white pine forest', '140 Jack pine / black spruce forest', '142 Quaking aspen -- paper birch forest', '143 Quaking aspen -- paper birch -- white spruce -- balsam f', '146 Jack pine forest', '147 Jack pine savanna', '148 Jack pine forest', '152 Red pine -- White pine forest', '154 Bur oak savanna', '155 Red spruce --  balsam fir forest', '156 Slash pine plantation forest', '157 Loblolly pine -- shortleaf pine -- mixed hardwoods fores', '158 Loblolly pine -- shortleaf pine -- mixed hardwoods fores', '161 Loblolly pine -- slash pine forest', '162 Loblolly pine -- slash pine forest', '164 Sand pine forest', '165 Longleaf pine / three-awned grass -- pitcher plant savan', '166 Longleaf pine / three-awned grass -- pitcher plant savan', '168 Gallberry -- fetterbush shrubland', '170 Pond pine / gallberry -- fetterbush shrubland', '173 Live oak / sea oats savanna', '174 Live oak -- sabal palm forest', '175 Smooth cordgrass -- black needlerush grassland', '176 Smooth cordgrass -- black needlerush grassland', '178 Loblolly pine -- shortleaf pine forest', '180 Red maple -- oak -- hickory -- sweetgum forest', '181 Pond pine forest', '182 Longleaf pine -- slash pine / saw palmetto -- gallberry', '183 Loblolly pine -- shortleaf pine forest', '184 Longleaf pine / turkey oak forest', '185 Longleaf pine / turkey oak forest', '186 Turkey oak -- bluejack oak forest', '187 Longleaf pine / yaupon forest', '188 Sand pine -- oak forest', '189 Sand pine -- oak forest', '190 Slash pine -- longleaf pine / gallberry forest', '191 Longleaf pine -- slash pine / gallberry forest', '196 Loblolly pine / bluestem forest', '203 Sawgrass -- Muhlenbergia grassland', '208 Grand fir -- Douglas-fir forest', '210 Pinyon -- Utah juniper woodland', '211 Interior ponderosa pine forest', '212 Pacific ponderosa pine forest', '213 Wheatgrass -- cheatgrass grassland', '214 Giant sequoia -- white fir -- sugar pine forest', '215 Douglas-fir -- madrone / tanoak forest', '216 Gambel oak -- bigtooth maple forest', '217 Gambel oak -- bigtooth maple forest', '218 Gambel oak / big sagebrush shrubland', '219 Ponderosa pine -- white fir / quaking aspen forest', '220 Ponderosa pine -- white fir / quaking aspen forest', '221 Wheatgrass -- ryegrass grassland', '222 Interior ponderosa pine forest', '223 Douglas-fir -- white fir -- interior ponderosa pine fore', '224 Quaking aspen forest', '225 Quaking aspen forest', '226 White fir -- gambel oak forest', '227 White fir forest', '228 Interior ponderosa pine -- limber pine forest', '229 Ponderosa pine / Utah juniper forest', '230 Pinyon -- Utah juniper forest', '231 Gambel oak -- Rocky Mountain juniper -- ponderosa pine f', '232 Mesquite savanna', '233 Sagebrush shrubland', '234 Sagebrush shrubland', '235 Idaho fescue -- bluebunch wheatgrass grassland - post fire', '236 Tobosa -- grama grassland', '237 Huckleberry -- heather shrubland', '238 Pacific silver fir -- mountain hemlock forest', '239 Douglas-fir -- sugar pine -- tanoak forest', '240 Saw palmetto / three-awned grass shrubland', '241 Longleaf pine -- loblolly pine forest', '242 Longleaf pine -- loblolly pine forest', '243 Pitch pine / scrub oaks shrubland', '260 Ohia / uluhe forest', '261 Pili grass -- broomsedge bluestem grassland', '262 Molasses grass grassland', '263 Ohia / broomsedge bluestem savanna', '264 Post oak -- blackjack oak forest', '265 Balsam fir -- white spruce -- mixed hardwoods forest', '266 Sugar maple -- basswood forest', '267 American beech -- yellow birch -- sugar maple -- red spr', '268 American beech -- yellow birch -- sugar maple -- eastern', '269 Sugar maple -- yellow poplar -- American beech -- oak fo', '270 Red spruce -- Fraser fir / rhododendron forest', '272 Mangrove forest', '273 Engelmann spruce -- Douglas-fir -- white fir -- interior', '274 American beech -- sugar maple forest', '275 Chestnut oak -- white oak -- northern red oak forest', '276 Oak -- pine -- magnolia forest', '279 Black spruce -- northern white cedar -- larch forest', '280 Bluestem -- Gulf cordgrass grassland', '281 Shortleaf pine -- post oak -- black oak forest', '282 Loblolly pine forest', '283 Willow oak -- laurel oak -- water oak forest', '284 Green ash -- American elm -- silver maple -- cottonwood', '286 Limber pine -- interior ponderosa pine forest', '287 Eastern white pine -- eastern hemlock forest', '288 Bald cypress -- water tupelo forest', '289 Pond cypress / Muhlenbergia -- sawgrass savanna', '291 Longleaf pine -- slash pine / saw palmetto forest', '301 Fremont cottonwood -- California sycamore forest', '302 Willow / sedge grassland', '303 Cottonwood / willow savanna', '304 Engelmann spruce -- subalpine fir / horsetail forest', '305 Red alder forest', '306 Knobcone pine forest', '307 Paloverde shrubland', '308 Low sagebrush shrubland', '309 Blackbrush shrubland', '310 Greasewood shrubland', '311 Saltbush shrubland', '312 Gambel oak / sagebrush shrubland', '313 Mountain mahogany shrubland', '314 Limber pine -- bristlecone pine forest', '315 Showy sedge -- Black alpine sedge grassland', '316 Coyotebush -- ceanothus shrubland', '317 Bigtooth maple forest', '318 Bluejoint reedgrass -- water sedge grassland', '319 Pacific silver fir -- Sitka alder forest', '320 Western larch forest', '321 Western hemlock -- Alaska cedar forest', '322 Sitka spruce -- western hemlock forest', '323 Trembling aspen / sagebrush boreal woodland', '324 White spruce woodland', '325 White spruce -- mountain hemlock forest', '326 Willow --  birch shrubland', '327 Marsh Labrador tea / cottongrass grassland', '328 Hemlock / sedge -- cottongrass savanna', '329 Mountain heath tundra shrubland', '330 American dunegrass grassland', '331 Sitka alder -- salmonberry shrubland', '332 Balsam poplar -- paper birch forest', '333 Dryas tundra shrubland', '334 Mountain heather tundra shrubland', '335 Sweetgale shrubland', "336 Lyngbye's sedge -- alkaligrass grassland", '337 Softstem bulrush -- needle spikerush grassland', '338 Water sedge -- tall cottongrass grassland', '339 Nootka lupine -- sedge grassland', '340 Pacific maritime dwarf shrub wetland', '341 Arctic tussock tundra shrubland', "342 Hawai'i bog shrubland", "343 Hawai'i wet cliff shrubland", '344 Montane-subalpine dry grassland', "345 Hawai'i montane-subalpine mesic grassland", "346 Hawai'i alpine dwarf shrubland", "347 Hawai'i dry cliff shrubland", "348 Hawai'i dry coastal strand shrubland", "349 Hawai'i subalpine mesic shrubland", '350 Balsam poplar-white spruce forest', '351 Ericaceous bog shrubland', '352 Desert sparse shrubland', '353 Semi-desert grassland and steppe', '354 Havard oak shrubland', '355 Hemlock-Alaska cedar / blueberry forest', '356 Black spruce-tamarack/sphagnum moss forest', '357 Balsam poplar-black cottonwood forest', '358 Alder and willow tall swamp shrubland', '359 Arctic sedge tussock lichen tundra shrubland', '360 Oregon white oak forest', '361 Oregon white oak  -- ponderosa pine forest', '401 Holly -- privet shrubland', '402 Pine / holly -- privet forest', '403 Post oak -- blackjack oak -- white oak forest', '404 Yellow poplar -- sugar maple -- basswood forest', '405 Northern red oak montane forest', '406 American beech -- southern magnolia -- oak forest', '407 Darlington oak  forest', '408 Quaking aspen -- bur oak forest', '409 Virginia pine -- chestnut oak / little bluestem forest', '410 Table Mountain pine -- chestnut oak forest', '411 Ashe juniper -- oak savanna', '412 Dwarf bilberry -- bog blueberry shrubland', '413 Pin oak / bluestem forest', '414 Eastern redcedar / big bluestem savanna', '415 Bluestem -- forb grassland', '416 Chinkapin oak -- eastern redcedar / bluestem savanna', '417 Little bluestem -- blackseed speargrass grassland', '418 White spruce / juniper / little bluestem savanna', '419 Blackjack oak -- post oak / bluestem savanna', '420 Big bluestem -- bluejoint grassland', '421 Chinkapin oak -- bur oak / giant cane forest', '422 Post oak -- shortleaf pine / bluestem -- Indiangrass sav', '423 Oak / bluestem -- Indiangrass savanna', '424 Pondcypress / dahoon holly / sedge forest', '425 Swamp tupelo -- sweetbay magnolia forest', '426 Sugarberry / acacia forest', '427 Red spruce -- northern white cedar -- tamarack forest', '428 Melaleuca forest', '429 Black locust forest', '430 White oak -- southern red oak forest', '431 Chinkapin oak -- Shumard oak forest', '432 Florida poisontree -- West Indian mahogany forest', '433 Pine -- oak / American beachgrass savanna', '434 Post oak -- southern red oak / little bluestem -- Indian', '435 Little bluestem -- buffalograss grassland', '436 Shore little bluestem -- paspalum grassland', '437 Saltmeadow cordgrass -- switchgrass grassland', '438 Pondcypress / pond apple forest', '439 Pondcypress / swamp titi / maidencane savanna', '440 Pondcypress -- cabbage palm -- strangler fig forest', '441 Red maple -- black ash / common winterberry forest', '442 Bulrush grassland', '443 Prairie cordgrass -- bluejoint grassland', '445 Woollyfruit sedge -- yellow sedge grassland', '448 Bald cypress -- tupelo / swamp titi forest', '449 Pin oak -- white oak / buttonbush forest', '450 Oak -- Ashe juniper forest', '451 Texas live oak / roughleaf dogwood forest', '453 Bluestem -- tall fescue -- switchgrass grassland', '454 American beech -- maple / American red raspberry forest', '455 Red pine forest', '456 Chinese tallow tree forest', '457 Florida strangler fig -- gumbo limbo -- cabbage palm for', "458 Berlandier's fiddlewood -- Texas ebony shrubland", '459 Northern oak forest', '460 Northern pine-oak forest', '461 Post oak-black oak forest', '462 Spruce-hardwood barrens', '463 Willow oak-water oak forest', '464 Loblolly pine-willow oak forest', '465 Post oak-southern red oak-loblolly pine forest', '466 Loblolly pine-post oak-southern red oak forest', '601 Modified or Managed Xeric Grass 1', '602 Modified or Managed Xeric Grass 2', '603 Modified or Managed Mesic Grass 1', '604 Modified or Managed Xeric Grass 3', '605 Modified or Managed Mesic Grass 2', '606 Modified or Managed Mesic Grass 3', '607 Modified or Managed Xeric Grass 4', '608 Modified or Managed Mesic Grass 4', '610 Modified or Managed Xeric Grass Shrub 1', '611 Modified or Managed Xeric Grass Shrub 2', '612 Modified or Managed Mesic Grass Shrub 1', '613 Modified or Managed Mesic Grass Shrub 2', '614 Modified or Managed Xeric Shrub 1', '615 Modified or Managed Xeric Shrub 2', '616 Modified or Managed Mesic Shrub 1', '617 Modified or Managed Mesic Shrub 2', '618 Modified or Managed Xeric Shrub 3', '619 Modified or Managed Mesic Shrub 3', '620 Modified or Managed Xeric Shrub 4', '621 Modified or Managed Mesic Shrub 4', '622 Modified or Managed Mesic Shrub 5', '623 Modified or Managed Xeric Understory 1', '624 Modified or Managed Mesic Understory 1', '625 Modified or Managed Mesic Understory 2', '627 Modified or Managed Xeric Understory 2', '628 Modified or Managed Xeric Timber Litter 1', '629 Modified or Managed Xeric Timber Litter 2', '630 Modified or Managed Xeric Timber Litter 3', '631 Modified or Managed Mesic Timber Litter 1', '632 Modified or Managed Mesic Timber Litter 2', '633 Modified or Managed Mesic Timber Litter 3', '634 Modified or Managed Mesic Timber Litter 4', '635 Modified or Managed Xeric Timber Litter 4', '636 Modified or Managed Xeric Timber Litter 5', '637 Modified or Managed Low Loadings 1', '638 Modified or Managed Mod. Loadings 2', '639 Modifed of Managed  High Loadings 3', '900 Water', '911 Open Water', '912 Snow/Ice', '920 Developed-General', '921 Developed-Open Space', '922 Developed-Low Intensity', '923 Developed-Medium Intensity', '924 Developed-High Intensity', '925 Developed-Roads', '931 Barren', '932 Quarries/Strip Mines/Gravel Pits', '933 Sparsely Vegetated', '952 Introduced Upland Vegetation-Shrub', '954 Introduced Upland Vegetation-Annual and Perennial Grassland and Forbland', '958 Introduced Riparian Vegetation', '960 NASS-Orchard', '961 NASS-Vineyard', '962 NASS-Bush fruit and berries', '963 NASS-Row Crop-Close Grown Crop', '964 NASS-Row Crop', '965 NASS-Close Grown Crop', '967 NASS-Pasture and Hayland', '980 Agriculture-General', '981 Agriculture-Pasture/Hay', '982 Agriculture-Cultivated Crops and Irrigated Agriculture', '983 Agriculture-Small Grains', '984 Agriculture-Fallow', '985 Agriculture-Recreational Grasses', '1201 Corn field', '1202 Cotton field', '1203 Rice field - post harvest', '1205 Soybean field', '1206 Corn field', '1207 Cotton field', '1208 Rice field - growing season', '1209 Soybean field', '1223 Wheat field - post harvest', '1224 Wheat field - growing season', '1225 Small grains (other) field', '1226 Small grains (other) field', '1227 Sugarbeet field', '1228 Bean field', '1229 Potato field', '1230 Other crop field - growing season', '1231 Sugarcane field', '1232 Miscellaneous vegetable or fruit field - growing season', '1241 Sugarbeet field', '1242 Bean field', '1243 Potato field', '1244 Other crop field - post harvest', '1245 Sugarcane field', '1247 Miscellaneous vegetable or fruit field - post harvest', '1252 Lentil field', '1253 Lentil field', '1260 Biofuel field', '1261 Fallow field - growing season', '1262 Pasture or grass field', '1263 Biofuel field', '1264 Pasture or grass field', '1271 Tree nut field', '1272 Tree nut field', '1273 Tree fruit field - with no inter-row groundcover', '1274 Tree fruit field - with inter-row groundcover', '1280 Bluegrass or grass seed field', '1281 Pasture hay or alfalfa grazed or harvested', '1282 Bluegrass or grass seed field', '1283 Pasture hay or alfalfa ungrazed or unharvested', '1290 Winter wheat and corn (double crop) field', '1291 Wheat and soybean (double crop) field', '1292 Other grain and corn (double crop) field', '1293 Lettuce and durum wheat (double crop) field', '1294 Lettuce and upland cotton (double crop) field', '1295 Wheat and sorghum (double crop) field', '1296 Wheat and cotton (double crop) field', '1297 Soybean and cotton (double crop) field', '1298 Soybean and other grain (double crop) field', '1299 Corn and soybean (double crop) field', '-999 No Data']
 
 def run_fofem():
     try:
-        coordinates = lCoordinates_entry.get()
-        date = date_entry.get()
+        lat = float(lat_entry.get()) if lat_entry.get() else 37.4422246
+        lon = float(lon_entry.get()) if lon_entry.get() else -120.8096457
+        date = str(date_entry.get()) if date_entry.get() else "2020-08-01_00:00:00"
         fccs_fuelbed_name = fccs_fuelbed_name_var.get()
         timestep = int(timestep_entry.get()) if timestep_entry.get() else 15
-        fmois1kh = fuel_moisture_1000h_entry.get(),
-        fmois100h = fuel_moisture_100h_entry.get(),
-        fmois10h = fuel_moisture_10h_entry.get(),
-        fmois1h = fuel_moisture_1h_entry.get(),
-        fmoislit = fuel_moisture_litter_entry.get(),
-        fmoisduff = fuel_moisture_duff_entry.get()
+        fmois1kh = float(fuel_moisture_1000h_entry.get()) if fuel_moisture_1000h_entry.get() else 0.15
+        fmois100h = float(fuel_moisture_100h_entry.get()) if fuel_moisture_100h_entry.get() else 0.12
+        fmois10h = float(fuel_moisture_10h_entry.get()) if fuel_moisture_10h_entry.get() else 0.1
+        fmois1h = float(fuel_moisture_1h_entry.get()) if fuel_moisture_1h_entry.get() else 0.1
+        fmoislit = float(fuel_moisture_litter_entry.get()) if fuel_moisture_litter_entry.get() else 0.1
+        fmoisduff = float(fuel_moisture_duff_entry.get()) if fuel_moisture_duff_entry.get() else 0.4
         
         temperature = float(temperature_entry.get()) if temperature_entry.get() else 21
         wind_speed = float(wind_speed_entry.get()) if wind_speed_entry.get() else 0
@@ -24,15 +28,15 @@ def run_fofem():
         duff_type = duff_type_var.get()
 
         # Run the py_fofem main function
-        all_consumption, season, region, tot_con_tpa = py_fofem.main(coordinates, date, fccs_fuelbed_name, timestep, fmois1kh,  fmois100h,  fmois10h,  fmois1h, fmoislit,  fmoisduff, temperature, wind_speed, percent_crown_burned, fuel_category, duff_type
-        )
+        all_consumption, season, region, tot_con_tpa = py_fofem.main(lat, lon, date, fccs_fuelbed_name, timestep, fmois1kh,  fmois100h,  fmois10h,  fmois1h, fmoislit, fmoisduff, temperature, wind_speed, percent_crown_burned, fuel_category, duff_type)
 
         # Save results to a CSV file
         output_file = filedialog.asksaveasfilename(defaultextension=".csv",
                                                    filetypes=[("CSV files", "*.csv")])
         if output_file:
             with open(output_file, 'w') as f:
-                f.write(all_consumption)
+                f.write(np.array2string(all_consumption, max_line_width=100000, formatter={'float_kind':lambda x: f'{x:E}'})[1:-1])
+                
             messagebox.showinfo("Success", "Results saved to {}".format(output_file))
     except Exception as e:
         messagebox.showerror("Error", str(e))
@@ -42,72 +46,76 @@ root = tk.Tk()
 root.title("FOFEM Python GUI")
 
 # Create and place labels and entry widgets for each parameter
-tk.Label(root, text="Coordinates:").grid(row=0, column=0, sticky='e')
-lCoordinates_entry = tk.Entry(root)
-lCoordinates_entry.grid(row=0, column=1)
+tk.Label(root, text="lat (decimal degrees)").grid(row=0, column=0, sticky='e')
+lat_entry = tk.Entry(root)
+lat_entry.grid(row=0, column=1)
 
-tk.Label(root, text="Date (YYYY-MM-DD_HH:MM:SS):").grid(row=1, column=0, sticky='e')
+tk.Label(root, text="lon (deceimal degrees)").grid(row=1, column=0, sticky='e')
+lon_entry = tk.Entry(root)
+lon_entry.grid(row=1, column=1)
+
+tk.Label(root, text="Date (YYYY-MM-DD_HH:MM:SS):").grid(row=2, column=0, sticky='e')
 date_entry = tk.Entry(root)
-date_entry.grid(row=1, column=1)
+date_entry.grid(row=2, column=1)
 
-tk.Label(root, text="FCCS Fuelbed Name:").grid(row=2, column=0, sticky='e')
+tk.Label(root, text="FCCS Fuelbed Name:").grid(row=3, column=0, sticky='e')
 fccs_fuelbed_name_var = tk.StringVar(value="000 Bare Ground")
-fccs_fuelbed_name = ttk.Combobox(root, textvariable=fccs_fuelbed_name_var, values=["Natural", "Piles", "Slash"])
-fccs_fuelbed_name.grid(row=2, column=1)
+fccs_fuelbed_name = ttk.Combobox(root, textvariable=fccs_fuelbed_name_var, values=fccs_fuelbeds_list)
+fccs_fuelbed_name.grid(row=3, column=1)
 
-tk.Label(root, text="Timestep (seconds):").grid(row=3, column=0, sticky='e')
+tk.Label(root, text="Timestep (seconds):").grid(row=4, column=0, sticky='e')
 timestep_entry = tk.Entry(root)
-timestep_entry.grid(row=3, column=1)
+timestep_entry.grid(row=4, column=1)
 
-tk.Label(root, text="Fuel Moisture 1000h:").grid(row=4, column=0, sticky='e')
+tk.Label(root, text="Fuel Moisture 1000h:").grid(row=5, column=0, sticky='e')
 fuel_moisture_1000h_entry = tk.Entry(root)
-fuel_moisture_1000h_entry.grid(row=4, column=1)
+fuel_moisture_1000h_entry.grid(row=5, column=1)
 
-tk.Label(root, text="Fuel Moisture 100h:").grid(row=5, column=0, sticky='e')
+tk.Label(root, text="Fuel Moisture 100h:").grid(row=6, column=0, sticky='e')
 fuel_moisture_100h_entry = tk.Entry(root)
-fuel_moisture_100h_entry.grid(row=5, column=1)
+fuel_moisture_100h_entry.grid(row=6, column=1)
 
-tk.Label(root, text="Fuel Moisture 10h:").grid(row=6, column=0, sticky='e')
+tk.Label(root, text="Fuel Moisture 10h:").grid(row=7, column=0, sticky='e')
 fuel_moisture_10h_entry = tk.Entry(root)
-fuel_moisture_10h_entry.grid(row=6, column=1)
+fuel_moisture_10h_entry.grid(row=7, column=1)
 
-tk.Label(root, text="Fuel Moisture 1h:").grid(row=7, column=0, sticky='e')
+tk.Label(root, text="Fuel Moisture 1h:").grid(row=8, column=0, sticky='e')
 fuel_moisture_1h_entry = tk.Entry(root)
-fuel_moisture_1h_entry.grid(row=7, column=1)
+fuel_moisture_1h_entry.grid(row=8, column=1)
 
-tk.Label(root, text="Fuel Moisture Litter:").grid(row=8, column=0, sticky='e')
+tk.Label(root, text="Fuel Moisture Litter:").grid(row=9, column=0, sticky='e')
 fuel_moisture_litter_entry = tk.Entry(root)
-fuel_moisture_litter_entry.grid(row=8, column=1)
+fuel_moisture_litter_entry.grid(row=9, column=1)
 
-tk.Label(root, text="Fuel Moisture Duff:").grid(row=9, column=0, sticky='e')
+tk.Label(root, text="Fuel Moisture Duff:").grid(row=10, column=0, sticky='e')
 fuel_moisture_duff_entry = tk.Entry(root)
-fuel_moisture_duff_entry.grid(row=9, column=1)
+fuel_moisture_duff_entry.grid(row=10, column=1)
 
-tk.Label(root, text="Temperature (Celsius):").grid(row=10, column=0, sticky='e')
+tk.Label(root, text="Temperature (Celsius):").grid(row=11, column=0, sticky='e')
 temperature_entry = tk.Entry(root)
-temperature_entry.grid(row=10, column=1)
+temperature_entry.grid(row=11, column=1)
 
-tk.Label(root, text="Wind Speed (m/s):").grid(row=11, column=0, sticky='e')
+tk.Label(root, text="Wind Speed (m/s):").grid(row=12, column=0, sticky='e')
 wind_speed_entry = tk.Entry(root)
-wind_speed_entry.grid(row=11, column=1)
+wind_speed_entry.grid(row=12, column=1)
 
-tk.Label(root, text="Percent Crown Burned:").grid(row=12, column=0, sticky='e')
+tk.Label(root, text="Percent Crown Burned:").grid(row=13, column=0, sticky='e')
 percent_crown_burned_entry = tk.Entry(root)
-percent_crown_burned_entry.grid(row=12, column=1)
+percent_crown_burned_entry.grid(row=13, column=1)
 
-tk.Label(root, text="Fuel Category:").grid(row=13, column=0, sticky='e')
+tk.Label(root, text="Fuel Category:").grid(row=14, column=0, sticky='e')
 fuel_category_var = tk.StringVar(value="Natural")
 fuel_category_menu = ttk.Combobox(root, textvariable=fuel_category_var, values=["Natural", "Piles", "Slash"])
-fuel_category_menu.grid(row=13, column=1)
+fuel_category_menu.grid(row=14, column=1)
 
-tk.Label(root, text="Duff Type:").grid(row=14, column=0, sticky='e')
+tk.Label(root, text="Duff Type:").grid(row=15, column=0, sticky='e')
 duff_type_var = tk.StringVar(value="DuffLow")
 duff_type_menu = ttk.Combobox(root, textvariable=duff_type_var, values=["DuffHigh", "DuffLow", "PeatHigh", "PeatLow"])
-duff_type_menu.grid(row=14, column=1)
+duff_type_menu.grid(row=15, column=1)
 
 # Create and place the run button
 run_button = tk.Button(root, text="Run", command=run_fofem)
-run_button.grid(row=15, column=0, columnspan=2)
+run_button.grid(row=16, column=0, columnspan=2)
 
 # Start the Tkinter event loop
 root.mainloop()

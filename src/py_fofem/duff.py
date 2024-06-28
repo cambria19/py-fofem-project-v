@@ -206,7 +206,7 @@ def duff_manager(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynam
     # Equation numbers come from FOFEM user manual /https://www.firelab.org/sites/default/files/2021-02/FOFEM_6-7_User_Guide.pdf
     # default equation: duff_eq2
     
-    if flinput.fuelcat == e_FuelCat.Piles:  # calculate percent consumed for outliers
+    if flinput.fuelcat == e_FuelCat.Piles.name:  # calculate percent consumed for outliers
         # piles always consume 10%
         con_out.duff_eq = 17
     elif flinput.covergroup == e_Covergroup.ShrubGroupChaparral:

@@ -8,7 +8,7 @@ import py_fofem.duff as fd
 import py_fofem.burnup as brn
 import py_fofem.es_calc as es
 import py_fofem.utils as utils
-from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType
+from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType, e_FuelCat
 
 
 def row_to_emifactor(row: list) -> EmissionFactor:
@@ -109,7 +109,7 @@ def adjust_fmois_rot(fmois):
     return fmois_adj
 
     
-def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVals, sim_params:GlobalStatic):
+def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVals, sim_params:GlobalStatic):
     # Create a list of all fuel components for burnup, type FuelComponent, where each one contains the component's load (kg m-2), moisture, surface area to volume ratio (sigma), temperature of ignition, and oveen dry density. By making the list this way the components are pre sorted by increasing size (decreasing sigma), moisture and density. 
     all_fuels = []
     if(flinput.litter):
@@ -198,7 +198,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
     
       
             
-def main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, ambient_temp, windspeed, percent_crown_burn, fuelcat, dufftype):
+def main(lat:float, lon:float, date:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, ambient_temp:float, windspeed:float, percent_crown_burn:float, fuelcat:str, dufftype:str):
     # Run FOFEM
     #TODO make outputs better
     #create instances of required classes
@@ -212,16 +212,20 @@ def main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, 
     
     fuel_moistures = [fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff]
     dufftype_enum = e_DuffType(dufftype).name
-    
-    logging.debug(dufftype_enum)
-    load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, fuel_moistures, flinput) 
+    fuelcat_enum = e_FuelCat(fuelcat).name
+
+    load_fuel_data(lat, lon, date, fuelcat_enum, dufftype, fuelbed_name, fuel_moistures, flinput) 
+    print("loaded fuel data")
     component_list = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
+    print("built fuelbed")
     save_inital_load(con_out, flinput)
+    print("saved inital load")
     set_env_var(env_var,fuel_moistures, ambient_temp, windspeed, percent_crown_burn)
+    print("set env vars")
     hf.HSF_Mngr(flinput, con_out, env_var) # Calculate percent consumption of all non down woody fuels (herbaceous, shrub, canopy, duff), one time calculation
+    print("hsf manager done")
     brn.brn_run(component_list, timestep, flinput, con_out, con, env_var, interactions, sim_params, dufftype_enum) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
     
-    logging.debug(f"season = {flinput.season}, region = {flinput.region}, fuelcat = {fuelcat}")
     return con.all_consumption, flinput.season, flinput.region, con.tot_con_tpa
     
 

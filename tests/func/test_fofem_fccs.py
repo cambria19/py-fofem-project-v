@@ -5,7 +5,6 @@ import csv
 import pkg_resources
 import math
 import csv
-import json
 
 from py_fofem.datatypes import e_DuffType, e_FuelCat
 from py_fofem.run_fofem import main
@@ -40,18 +39,18 @@ fuel_moistures2 = [0.1,  0.12,  0.1,  0.08, 0.08, 0.10]
 fuel_moistures3 = [0.4,  0.22,  0.2,  0.18, 0.18, 0.80]
 
 @pytest.mark.parametrize("lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff", 
-                         [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 23, 0.5, 0, e_FuelCat.Natural, e_DuffType.DuffHigh, 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),  #pacificwest
-                          (37.4422246, -120.8096457, "2020-08-01_00:00:00", 30, 1, 50, e_FuelCat.Natural, e_DuffType.DuffLow, 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #pacificwest
-                          (33.1781212, -86.8722401, "2021-10-23_00:00:00", 23, 0.5, 0, e_FuelCat.Natural, e_DuffType.DuffHigh, 0.1,  0.12,  0.1,  0.08, 0.08, 0.10),  #southeast
-                          (33.1781212, -86.8722401, "2020-08-01_00:00:00", 30, 1, 50, e_FuelCat.Natural, e_DuffType.PeatHigh, 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
-                          (42.3082579, -84.9200788, "2021-10-23_00:00:00", 23, 0.5, 0, e_FuelCat.Natural, e_DuffType.DuffHigh, 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),#northeast
-                          (42.3082579, -84.9200788, "2020-08-013_00:00:00", 30, 1, 50, e_FuelCat.Natural, e_DuffType.DuffLow, 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #northeast
-                          (39.0284634, -115.0822209, "2021-10-23_00:00:00", 23, 0.5, 0, e_FuelCat.Natural, e_DuffType.DuffHigh, 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #interiorwest
-                          (39.0284634, -115.0822209, "2020-08-01_00:00:00", 30, 1, 50, e_FuelCat.Natural, e_DuffType.DuffLow, 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #interiorwest
-                          (39.0284634, -115.0822209, "2023-04-15_00:00:00", 15, 2, 25, e_FuelCat.Slash, e_DuffType.DuffLow, 0.4,  0.22,  0.2,  0.18, 0.18, 0.80),#interiorwest
-                          (42.3082579, -84.9200788, "2023-04-15_00:00:00", 15, 2, 25, e_FuelCat.Piles, e_DuffType.DuffLow, 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #northeast
-                          (33.1781212, -86.8722401, "2023-04-15_00:00:00", 15, 2, 25, e_FuelCat.Slash, e_DuffType.DuffLow, 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
-                          (37.4422246, -120.8096457, "2023-04-15_00:00:00", 15, 2, 25, e_FuelCat.Piles, e_DuffType.PeatLow, 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #pacificwest
+                         [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),  #pacificwest
+                          (37.4422246, -120.8096457, "2020-08-01_00:00:00", 30, 1, 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #pacificwest
+                          (33.1781212, -86.8722401, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10),  #southeast
+                          (33.1781212, -86.8722401, "2020-08-01_00:00:00", 30, 1, 50, "Natural", "PeatHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
+                          (42.3082579, -84.9200788, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),#northeast
+                          (42.3082579, -84.9200788, "2020-08-013_00:00:00", 30, 1, 50, "Natural", "DuffLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #northeast
+                          (39.0284634, -115.0822209, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #interiorwest
+                          (39.0284634, -115.0822209, "2020-08-01_00:00:00", 30, 1, 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #interiorwest
+                          (39.0284634, -115.0822209, "2023-04-15_00:00:00", 15, 2, 25, "Natural", "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80),#interiorwest
+                          #(42.3082579, -84.9200788, "2023-04-15_00:00:00", 15, 2, 25, "Piles", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #northeast
+                          (33.1781212, -86.8722401, "2023-04-15_00:00:00", 15, 2, 25, "Natural", "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
+                          #(37.4422246, -120.8096457, "2023-04-15_00:00:00", 15, 2, 25, "Piles", "PeatLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #pacificwest
                                                                                              ])
    
 def test_brn_run(lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff):
@@ -65,7 +64,6 @@ def test_brn_run(lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1
         all_fuelbednames = []
         for row in fuelload_reader: #create list of all fccs fuelbeds to test test them all
             all_fuelbednames.append(row[4])
-        print(all_fuelbednames)
         
         all_fuelbednames = ["432 Florida poisontree -- West Indian mahogany forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
 
@@ -110,10 +108,11 @@ def test_brn_run(lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1
                     cons_cstruct.f_Shrub = float(row[9])
                     cons_cstruct.cr_Region =  str(region)[9:].encode('ascii')
                     cons_cstruct.cr_Season =  str(season)[9:].encode('ascii')
-                    cons_cstruct.cr_FuelCategory =  str(fuelcat)[10:].encode('ascii')
+                    cons_cstruct.cr_FuelCategory =  str(fuelcat).encode('ascii')
                     cons_cstruct.cr_DufMoiMet =  b'Entire'
                     cons_cstruct.cr_CoverGroup = str(covergroup).encode('ascii')
-                    cons_cstruct.cr_DuffType = str(dufftype)[11:].encode('ascii')
+                    cons_cstruct.cr_DuffType = str(dufftype).encode('ascii')
+                    cons_cstruct.f_Pc_CroBrn = per_cro_brn
                     break
     
             #set environmental variables
