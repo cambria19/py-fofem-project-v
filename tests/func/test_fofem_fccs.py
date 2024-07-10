@@ -38,6 +38,7 @@ fuel_moistures1 = [0.15,  0.12,  0.1,  0.08, 0.1, 0.40]
 fuel_moistures2 = [0.1,  0.12,  0.1,  0.08, 0.08, 0.10]
 fuel_moistures3 = [0.4,  0.22,  0.2,  0.18, 0.18, 0.80]
 
+#TODO fix consequtive run issue
 @pytest.mark.parametrize("lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff", 
                          [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),  #pacificwest
                           (37.4422246, -120.8096457, "2020-08-01_00:00:00", 30, 1, 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #pacificwest
@@ -62,7 +63,7 @@ def test_brn_run(lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1
         next(fuelload_reader)  # skip header row
         
         all_fuelbednames = []
-        for row in fuelload_reader: #create list of all fccs fuelbeds to test test them all
+        for row in fuelload_reader: #create list of all fccs fuelbeds to test them all
             all_fuelbednames.append(row[4])
         
         all_fuelbednames = ["432 Florida poisontree -- West Indian mahogany forest"] #or run test for a single fuelbed specified here, comment out this line otherwise

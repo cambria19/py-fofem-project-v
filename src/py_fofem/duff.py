@@ -6,13 +6,39 @@ from .datatypes import ConOutput, FuelloadInput, e_Covergroup, e_FuelCat, e_Regi
 from .utils import kgsq_to_tpa
 
 def duff_eq2(con_out: ConOutput, env_var: PointDynamic):
-    # Used for predicting percent duff consumption (%DC) from entire or average duff moisture (EDM) content in the Interior West and Pacific West.  This equation is also the default equation that FOFEM uses when it cannot find another duff consumption algorithm.
-    # Source: Brown, J.K., Marsden, M.M., Ryan, K.C., Reinhardt, E.D. 1985. Predicting duff and woody fuel consumed by prescribed fire in the northern Rocky Mountains. USDA Forest Service Res. Pap. INT-337.
+    """
+    Predict percent duff consumption (%DC) from entire or average duff moisture (EDM) content in the Interior West and Pacific West. This equation is also the default equation that FOFEM uses when it cannot find another duff consumption algorithm.
+
+    Parameters
+    ----------
+    con_out : ConOutput
+        Class with pre and post burn fuel loads.
+    env_var : PointDynamic
+        Class with environmental variables.
+
+    Notes
+    -----
+    Source: Brown, J.K., Marsden, M.M., Ryan, K.C., Reinhardt, E.D. 1985. Predicting duff and woody fuel consumed by prescribed fire in the northern Rocky Mountains. USDA Forest Service Res. Pap. INT-337.
+    """
     con_out.duff_per = max(83.7 - (0.426 * env_var.fmois_duff*100), 0)
 
 def duff_eq15(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
-    # This equation was based on data assimilated from many studies and is used where a more site specific equation is lacking.
-    # Source: Reinhardt, E.D., Keane, R.E., Brown, J.K., Turner, D.L. 1991. Duff consumption from prescribed fire in the U.S. and Canada: a broadly based empirical approach. Proceedings, 11th Conference on Fire and Forest Meteorology.
+    """
+    This equation was based on data assimilated from many studies and is used where a more site specific equation is lacking.
+
+    Parameters
+    ----------
+    con_out : ConOutput
+        Class with pre and post burn fuel loads.
+    flinput : FuelloadInput
+        Class with initial fuel load inputs.
+    env_var : PointDynamic
+        Class with environmental variables.
+
+    Notes
+    -----
+    Source: Reinhardt, E.D., Keane, R.E., Brown, J.K., Turner, D.L. 1991. Duff consumption from prescribed fire in the U.S. and Canada: a broadly based empirical approach. Proceedings, 11th Conference on Fire and Forest Meteorology.
+    """
 
     if flinput.covergroup == e_Covergroup.RedJacPin:
         pine = 1
@@ -28,8 +54,22 @@ def duff_eq15(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic)
         con_out.duff_per = 0
 
 def duff_eq16(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
-    # Used for predicting duff consumption (%DR) in the Southeast except in pocosin cover groups.
-    # Source: Hough, W.A. 1978. Estimating available fuel weight consumed by prescribed fires in the south. USDA Forest Service Res. Pap. SE-187.
+    """
+    Predict duff consumption (%DR) in the Southeast except in pocosin cover groups.
+
+    Parameters
+    ----------
+    con_out : ConOutput
+        Class with pre and post burn fuel loads.
+    flinput : FuelloadInput
+        Class with initial fuel load inputs.
+    env_var : PointDynamic
+        Class with environmental variables at a specific point in time.
+
+    Notes
+    -----
+    Source: Hough, W.A. 1978. Estimating available fuel weight consumed by prescribed fires in the south. USDA Forest Service Res. Pap. SE-187.
+    """
     lit_load_tpa = kgsq_to_tpa(flinput.litter) #undo modifications made for burnup
     duff_load_tpa = kgsq_to_tpa(flinput.duff)
     f_WPRE = lit_load_tpa + duff_load_tpa
@@ -45,10 +85,24 @@ def duff_eq16(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic)
         con_out.duff_per = min(max(100 * ((f_W - lit_load_tpa) / (f_WPRE - lit_load_tpa)), 0), 100)
 
 def duff_eq20(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
-    # Pocosin: Calculates root mat percent biomass consumption (%DR) for deep organic soils in the pocosin cover groups in the southeast US.
-    # This equations does not predict consumption of muck soils underlying the root mat.  The root mat and is divided into layers of no more than 4” thickness.
-    # Consumption of each layer is calculated separately then summed as the total estimated consumption. 
-    # Source: Reardon 2016, per. comm.; Reardon, James; Hungerford, Roger; Ryan, Kevin 2007. Factors affecting sustained smoldering in organic soils from pocosin and pond pine woodland wetlands. International Journal of Wildland Fire. 16: 107-118.
+    """
+    Calculate root mat percent biomass consumption (%DR) for deep organic soils in the pocosin cover groups in the southeast US.
+
+    Parameters
+    ----------
+    con_out : ConOutput
+        Class with pre and post burn fuel loads.
+    flinput : FuelloadInput
+        Class with initial fuel load inputs.
+    env_var : PointDynamic
+        Class with environmental variables at a specific point in time.
+
+    Notes
+    -----
+    This equations does not predict consumption of muck soils underlying the root mat. The root mat and is divided into layers of no more than 4” thickness.
+    Consumption of each layer is calculated separately then summed as the total estimated consumption.
+    Source: Reardon 2016, per. comm.; Reardon, James; Hungerford, Roger; Ryan, Kevin 2007. Factors affecting sustained smoldering in organic soils from pocosin and pond pine woodland wetlands. International Journal of Wildland Fire. 16: 107-118.
+    """
     
     mineral_content = 5.0
     if flinput.duffdepth > 0:
@@ -101,12 +155,22 @@ def duff_eq20(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic)
     con_out.duff_per = (total_duff_consumed / flinput.duff) * 100
 
 
-def duff_eq30red(flinput: FuelloadInput, con_out: ConOutput):
-    # Calc amount of Duff+Lit layer reduction in Coastal Plains
-    # Calc amount of Duff layer reduction
-    # This equations was developed by Geoff Wang, Clemson Univ. South
-    # Carolina,
-    # This equation works different that all other duff reduction eqs in that it works on duff + litter depth
+def duff_eq30red(flinput: FuelloadInput, con_out: ConOutput):    
+    """
+    Calculate the amount of duff and litter layer reduction in Coastal Plains. 
+    This equation works different that all other duff reduction eqs in that it works on duff + litter depth
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        Class with initial fuel load inputs.
+    con_out : ConOutput
+        Class with pre and post burn fuel loads.
+        
+    Notes
+    -----
+    Source: Geoff Wang, Clemson Univ. South Carolina.
+    """
     
     if flinput.duffdepth <= 0:
         return
@@ -121,10 +185,25 @@ def duff_eq30red(flinput: FuelloadInput, con_out: ConOutput):
     con_out.duff_red = MilMeterToInch(Dr)  #Amount of reductin in inches
   
 def duff_eq30per(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic):
-    # Duff AND Litter percent of reduction for Coastal Pains
-    # This equations was developed by Geoff Wang, Clemson Univ. South Carolina, Unlike all other duff reduction equations this one also does litter and uses litter moisture (not duff moisture)
-    # The eq gives the total amount consumed, from that we determine how much litter was consumed and how much duff gets consumed.
-    # We assume that any & all litter gets consumed before any duff.
+    """
+    Calculate the percentage of duff and litter reduction for Coastal Plains.
+    Unlike all other duff reduction equations this one also does litter and uses litter moisture (not duff moisture)
+    The eq gives the total amount consumed, from that we determine how much litter was consumed and how much duff gets consumed.
+    We assume that any & all litter gets consumed before any duff.
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        Class with initial fuel load inputs.
+    con_out : ConOutput
+        Class with pre and post burn fuel loads.
+    env_var : PointDynamic
+        Class with environmental variables at a specific point in time.
+        
+    Notes
+    -----
+    Source: Geoff Wang, Clemson Univ. South Carolina.
+    """
     
     lit_load_tpa = kgsq_to_tpa(flinput.litter) #undo modifications made for burnup
     duff_load_tpa = kgsq_to_tpa(flinput.duff)
@@ -156,7 +235,22 @@ def duff_eq30per(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynami
 
 
 def calc_duff_consumed(con_out: ConOutput, flinput: FuelloadInput):
-    # calculate amount of duff consumed
+    """
+    Calculate the amount of duff consumed.
+
+    Parameters
+    ----------
+    con_out : ConOutput
+        Class with pre and post burn fuel loads.
+    flinput : FuelloadInput
+        Class with initial fuel load inputs.
+
+    Returns
+    -------
+    float
+        The amount of duff consumed.
+    """
+    
     duff_consumed = 0
     if flinput.duff != 0:
         duff_consumed = flinput.duff * (con_out.duff_per / 100)
@@ -166,6 +260,16 @@ def calc_duff_consumed(con_out: ConOutput, flinput: FuelloadInput):
 
 
 def duff_south_east(con_out: ConOutput, flinput: FuelloadInput):
+    """
+    Determine the duff equation for the south east region based on the covergroup.
+
+    Parameters
+    ----------
+    con_out : ConOutput
+        Class with pre and post burn fuel loads.
+    flinput : FuelloadInput
+        Class with initial fuel load inputs.
+    """
     if flinput.covergroup == e_Covergroup.Pocosin:
         con_out.duff_eq = 20
     elif flinput.covergroup == e_Covergroup.CoastPlain:
@@ -175,12 +279,34 @@ def duff_south_east(con_out: ConOutput, flinput: FuelloadInput):
 
 
 def duff_north_east(con_out: ConOutput, flinput: FuelloadInput):
+    """
+    Determine the duff equation for the north east region based on the covergroup.
+
+    Parameters
+    ----------
+    con_out : ConOutput
+        Class with pre and post burn fuel loads.
+    flinput : FuelloadInput
+        Class with initial fuel load inputs.
+    """
     con_out.duff_eq = 2
     if (flinput.covergroup == e_Covergroup.RedJacPin) or (flinput.covergroup == e_Covergroup.BalBRWSpr):
         con_out.duff_eq = 15
 
 
 def call_duff_eq(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
+    """
+    Call the appropriate duff equation based on the duff_eq attribute of the ConOutput object.
+
+    Parameters
+    ----------
+    con_out : ConOutput
+        Class with pre and post burn fuel loads.
+    flinput : FuelloadInput
+        Class with initial fuel load inputs.
+    env_var : PointDynamic
+        Class with environmental variables.
+    """
     if con_out.duff_eq == 2:
         duff_eq2(con_out, env_var)
     elif con_out.duff_eq == 15:
@@ -205,6 +331,21 @@ def duff_manager(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynam
     #top level duff equation, duff equations will be selected based on region, fuel catagory and covertype and then percent consumed will be calculated accordingly. 
     # Equation numbers come from FOFEM user manual /https://www.firelab.org/sites/default/files/2021-02/FOFEM_6-7_User_Guide.pdf
     # default equation: duff_eq2
+    """
+    Manage the calculation of duff consumption.
+    Duff equations will be selected based on region, fuel catagory and covertype and then percent consumed will be calculated accordingly. 
+    Equation numbers come from FOFEM user manual /https://www.firelab.org/sites/default/files/2021-02/FOFEM_6-7_User_Guide.pdf
+    default equation: duff_eq2
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        Class with initial fuel load inputs.
+    con_out : ConOutput
+        Class with pre and post burn fuel loads.
+    env_var : PointDynamic
+        Class with environmental variables.
+    """
     
     if flinput.fuelcat == e_FuelCat.Piles.name:  # calculate percent consumed for outliers
         # piles always consume 10%

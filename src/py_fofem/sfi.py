@@ -5,7 +5,16 @@ import numpy as np
 
 
 def consume_hershr(load_rm, sim_params:GlobalStatic):
-    # Calculate fire intensity from herbs and shrubs, and update amount left for consumption
+    """
+    Calculate fire intensity from herbs and shrubs, and update amount left for consumption.
+
+    Parameters
+    ----------
+    load_rm : float
+        The remaining load of herbs and shrubs.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+    """
     if load_rm < sim_params.hs_maxload15:
         amount_consumed = load_rm
         load_rm = 0
@@ -17,8 +26,17 @@ def consume_hershr(load_rm, sim_params:GlobalStatic):
     return hsfi, load_rm
 
 def consume_hershr_firstmin(hershr_load, sim_params:GlobalStatic):
-    # Special consumption for first minute, need to ramp up the intensity
-    # Cannot consume more than one half of the specifed maximum consumed amount that is used consuming in minutes, 2,3...
+    """
+    Special consumption for the first minute, need to ramp up the intensity.
+    Cannot consume more than one half of the specified maximum consumed amount.
+
+    Parameters
+    ----------
+    hershr_load : float
+        The load of herbs and shrubs.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+    """
   
     half_maxload60 = sim_params.hs_maxload60 / 2.0
     smallload_factors = {
@@ -52,15 +70,29 @@ def consume_hershr_firstmin(hershr_load, sim_params:GlobalStatic):
     return hsfi, load_rm
 
 def calc_hershr_fi(f_Con, f_Seconds):
-    # calculate the fire intensity of herb and shrubs burning
+    """
+    Calculate the fire intensity of herb and shrubs burning.
+
+    Parameters
+    ----------
+    f_Con : float
+        The amount of fuel consumed.
+    f_Seconds : float
+        The time in seconds.
+        
+    Returns:
+    ---------
+    float
+        fire intensity from herb and shrub burning. 
+    """
     a = 8000
     b = 2000
     c = 43560
     d = f_Seconds
     e = 11.35
-    f = a * b / c / d * e
-    f = f * f_Con
-    return f
+    fire_intensity = a * b / c / d * e
+    tot_fire_intensity = fire_intensity * f_Con
+    return tot_fire_intensity
 
 
 #def HSB_Get(Con: ConOutput, Cons: Consumption, f_Seconds):

@@ -1,62 +1,261 @@
 import math
+import logging
 
 def Ton_To_Mega(T):
-  # convert tons per acre to megagrams per hectare
+  """
+    Calculate the fire intensity of herb and shrubs burning.
+
+    Parameters
+    ----------
+    f_Con : float
+        The amount of fuel consumed.
+    f_Seconds : float
+        The time in seconds.
+    """
   mega =  T /  0.446; 
   return mega 
 
 def Mega_To_Ton(M):
-  # convert megagrams per hectare to tons per acre
+  """
+    Convert megagrams per hectare to tons per acre.
+
+    Parameters
+    ----------
+    M : float
+        The amount in megagrams per hectare.
+
+    Returns
+    -------
+    float
+        The amount in tons per acre.
+    """
   ton = M * 0.446; 
   return ton; 
 
 def calc_scorch(f_flame):
-  # calc scorch height
-    f = f_flame / 0.45
-    g = math.pow(f, 2.174)
-    h = math.pow(g, 0.667)
-    return h
+  """
+    Calculate scorch height.
+
+    Parameters
+    ----------
+    f_flame : float
+        The flame length.
+
+    Returns
+    -------
+    float
+        The scorch height.
+    """
+  f = f_flame / 0.45
+  g = math.pow(f, 2.174)
+  h = math.pow(g, 0.667)
+  return h
 
 def calc_flame(f_XFI):
-  # calc flame length
-    g = math.pow(f_XFI, 1.5)
-    f = 0.45 * math.pow(g, 0.46)
-    return f
+  """
+    Calculate flame length.
+
+    Parameters
+    ----------
+    f_XFI : float
+        The fire intensity.
+
+    Returns
+    -------
+    float
+        The flame length.
+    """
+  g = math.pow(f_XFI, 1.5)
+  f = 0.45 * math.pow(g, 0.46)
+  return f
 
 def tpa_to_kisq(tpa:float):
-  # convert tons per acre to kg m-2
-    g = 4.46
-    return tpa/g
+  """
+    Convert tons per acre to kg m-2.
+
+    Parameters
+    ----------
+    tpa : float
+        The amount in tons per acre.
+
+    Returns
+    -------
+    float
+        The amount in kg m-2.
+    """
+  g = 4.46
+  return tpa/g
 
 def kgsq_to_tpa(kgsq:float):
-  # convert kg m-2 to ton acre-1
-    g = 4.46
-    return kgsq * g
+  """
+    Convert kg m-2 to ton acre-1.
 
+    Parameters
+    ----------
+    kgsq : float
+        The amount in kg m-2.
+
+    Returns
+    -------
+    float
+        The amount in ton acre-1.
+    """
+  g = 4.46
+  return kgsq * g
 
 def kgsq_to_pnd(kgsq):
-  # convert kg m-2 to lbs acre-1
-    g = kgsq_to_tpa(kgsq)
-    return g * 2000.0
+  """
+    Convert kg m-2 to pounds per acre.
+
+    Parameters
+    ----------
+    kgsq : float
+        The amount in kg m-2.
+
+    Returns
+    -------
+    float
+        The amount in pounds per acre.
+    """
+  g = kgsq_to_tpa(kgsq)
+  return g * 2000.0
 
 def GramSqMt_To_Pounds(f_Gram):
-  # Convert Grams per Square Meter to Pounds Per Acre
-    f = f_Gram * 4046.86
-    f_Pounds = f / 453.592
-    return f_Pounds
+  """
+    Convert Grams per Square Meter to Pounds Per Acre.
+
+    Parameters
+    ----------
+    f_Gram : float
+        The amount in grams per square meter.
+
+    Returns
+    -------
+    float
+        The amount in pounds per acre.
+    """
+  f = f_Gram * 4046.86
+  f_Pounds = f / 453.592
+  return f_Pounds
 
 def tpa_to_mtph(tpa):
-  # Convert Tons Per Acre to Metric Tons Per Hectare
-    return 0.907184 * tpa
+  """
+    Convert Tons Per Acre to Metric Tons Per Hectare.
+
+    Parameters
+    ----------
+    tpa : float
+        The amount in tons per acre.
+
+    Returns
+    -------
+    float
+        The amount in metric tons per hectare.
+  """
+  return 0.907184 * tpa
 
 def mtph_to_tpa(mtph):
-  # Convert Metric Tons Per Hectare to Tons Per Acre, A metric ton = a megagram (Mg)
-     return mtph / 2.242
+  """
+    Convert Metric Tons Per Hectare to Tons Per Acre.
+
+    Parameters
+    ----------
+    mtph : float
+        The amount in metric tons per hectare.
+
+    Returns
+    -------
+    float
+        The amount in tons per acre.
+    """
+  return mtph / 2.242
 
 def InchToMilMeter(f_Inch):  
-  # Convert Inches to Millimeters
-    return f_Inch * 2.54
+  """
+    Convert Inches to Millimeters.
+
+    Parameters
+    ----------
+    f_Inch : float
+        The amount in inches.
+
+    Returns
+    -------
+    float
+        The amount in millimeters.
+    """
+  return f_Inch * 2.54
 
 def MilMeterToInch(f):  
-  # Convert Millimeters to Inches
-    return f * 0.0393700787
+  """
+    Convert Millimeters to Inches.
+
+    Parameters
+    ----------
+    f : float
+        The amount in millimeters.
+
+    Returns
+    -------
+    float
+        The amount in inches.
+    """
+  return f * 0.0393700787
+
+
+class CustomHandler(logging.Handler):
+    def __init__(self):
+        logging.Handler.__init__(self)
+        self.debug_triggered = False
+        self.info_triggered = False
+        self.warning_triggered = False
+        self.error_triggered = False
+        self.critical_triggered = False
+
+    def emit(self, record):
+        if record.levelno == logging.DEBUG:
+            self.debug_triggered = True
+        elif record.levelno == logging.INFO:
+            self.info_triggered = True
+        elif record.levelno == logging.WARNING:
+            self.warning_triggered = True
+        elif record.levelno == logging.ERROR:
+            self.error_triggered = True
+        elif record.levelno == logging.CRITICAL:
+            self.critical_triggered = True
+            
+def validate_coords(lat, lon):
+    """
+    Validate latitude and longitude values.
+
+    Parameters
+    ----------
+    lat : float
+        The latitude value to validate. Must be between -90 and 90.
+
+    lon : float
+        The longitude value to validate. Must be between -180 and 180.
+
+    Returns
+    -------
+    bool
+        True if both latitude and longitude values are valid, False otherwise.
+    """
+    try:
+        if not (-90 <= lat <= 90):
+            print("Error: lat must be between -90 and 90.")
+            return False
+    except ValueError:
+        print("Error: lat must be a number.")
+        return False
+
+    try:
+        if not (-180 <= lon <= 180):
+            print("Error: lon must be between -180 and 180.")
+            return False
+    except ValueError:
+        print("Error: lon must be a number.")
+        return False
+    return True
+
+
