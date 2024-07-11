@@ -337,7 +337,7 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     
     # c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
-    hs.HSF_Mngr(flinput, con_out, env_var)
+    hs.hsf_manager(flinput, con_out, env_var)
     fb.brn_run(all_fuels, 15, flinput, con_out, con, env_var, interactions, sim_params, dufftype)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")

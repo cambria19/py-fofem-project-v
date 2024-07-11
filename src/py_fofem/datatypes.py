@@ -3,7 +3,7 @@ import geopandas as gpd
 from enum import Enum
 import numpy as np
 from shapely.geometry import Point
-
+from py_fofem import utils
 class e_Covergroup(Enum):
     # cover groups
     SageBrush = "SB"
@@ -96,7 +96,6 @@ class FuelloadInput:
 
     # class methods
     # check if value is valid and if so set as self.inputname, otherwise log error code
-    #TODO add more limits?
     def set_fuelbed_id(self, value):
         self.fuelbed_id = value
 
@@ -152,7 +151,7 @@ class FuelloadInput:
         if 0 <= float(value) <= 999:
             self.f_duffdepth = float(value)
         else:
-            logging.warning("Depth must be between 0 and 999")
+            logging.error("Depth must be between 0 and 999")
         
     def set_season(self, date:str): #date format YYYY-MM-DD_HH:MM:SS
         if int(str(date)[5:7]) < 6 and int(str(date)[5:7]) >= 3:
@@ -178,9 +177,10 @@ class FuelloadInput:
             for index, row in regions.iterrows():
                 if point.within(row['geometry']):
                     return row['Name']
-    
-        value = identify_region(lat, lon, regions)
-        self.region = e_Region(value)
+                
+        if utils.validate_coords(lat, lon):
+            value = identify_region(lat, lon, regions)
+            self.region = e_Region(value)
 
         
     def set_covergroup(self, value):
@@ -199,21 +199,19 @@ class FuelloadInput:
     
 class PointDynamic:
     def __init__(self):
-         #TODO what fuel moisture do we want
-
-        self.fmois_dw1k = 0                                          # moisture of 1000h down woody fuel
-        self.fmois_dw100 = 0                                           # moisture of 100h down woody fuel
-        self.fmois_dw10 = 0                                            # mositure of 10h down woody fuel
-        self.fmois_dw1 = 0                                             # moisture of 1h down woody fuel
-        self.fmois_lit = 0                                               # Lit Moist, only use for Cov Typ Grp CoastPln
-        self.fmois_duff = 0.0                                                  # Duff Moisture - decial percent, 0.1 -> 1.96 
-        self.fire_intensity = 50                                                    # fire intensity
+        self.fmois_dw1k = 0                                             # moisture of 1000h down woody fuel
+        self.fmois_dw100 = 0                                            # moisture of 100h down woody fuel
+        self.fmois_dw10 = 0                                             # mositure of 10h down woody fuel
+        self.fmois_dw1 = 0                                              # moisture of 1h down woody fuel
+        self.fmois_lit = 0                                              # Lit Moist, only use for Cov Typ Grp CoastPln
+        self.fmois_duff = 0.0                                           # Duff Moisture - decial percent, 0.1 -> 1.96 
+        self.fire_intensity = 50                                        # fire intensity
         self.ti = 60                                                    # time of ignition
         self.u = 0.0                                                    # mean horizontal windspeed
         self.d = 0.3                                                    # fuelbed height
         self.tamb = 21                                                  # ambient temperature
-        self.r0 = 1.8300000429153442                                                  # minimum value of mixing parameter
-        self.dr = 0.40000000596046448                                                 # max - min value of mixing parameter
+        self.r0 = 1.8300000429153442                                    # minimum value of mixing parameter
+        self.dr = 0.40000000596046448                                   # max - min value of mixing parameter
         self.percent_crownburn = 0 
 
         
@@ -222,37 +220,39 @@ class PointDynamic:
         if 0.01 <= float(value) <= 3:
             self.fmois_dw1k = float(value)
         else:
-            logging.warning("MoistDW1000 must be between 1 and 300")
+            logging.error("1000h fuel moisture must be between 0.01 and 3")
             
-    def set_fmois_lit(self, value):
-        if 0.01 <= float(value) <= 3:
-            self.fmois_lit = float(value)
-        else:
-            logging.warning("Moislit must be between 1 and 300")
+            
         
     def set_fmois_dw100(self, value):
         if 0.01 <= float(value) <= 3:
             self.fmois_dw100 = float(value)
         else:
-            logging.warning("MoistDW1000 must be between 1 and 300")
+            logging.error("100h fuel moisture must be between 0.01 and 3")
         
     def set_fmois_dw10(self, value):
         if 0.01 <= float(value) <= 2.98:
             self.fmois_dw10 = float(value)
         else:
-            logging.warning("MoistDW10 must be between 3 and 298")
+            logging.error("10h fuel moisture must be between 0.01 and 2.98")
         
     def set_fmois_dw1(self, value):
-        self.fmois_dw1 = value
+        if 0.01 <= float(value) <= 1:
+            self.fmois_dw1 = value
+        else:
+            logging.error("1h fuel moisture must be between 0.01 and 1")
         
     def set_fmois_lit(self, value):
-        self.fmois_lit = value
+        if 0.01 <= float(value) <= 1:
+            self.fmois_lit = value
+        else:
+            logging.error("litter moisture must be between 0.01 and 1")
     
     def set_fmois_duff(self, value):
-        if 0 <= float(value) <= 1.96:
+        if 0.01 <= float(value) <= 1.96:
             self.fmois_duff = float(value)
         else:
-            logging.warning("duff moisture must be between 0 and 1.96")
+            logging.error("duff moisture must be between 0.01 and 1.96")
         
     def set_d(self, value):
         self.d = value
@@ -267,7 +267,7 @@ class PointDynamic:
         if 0 <= float(value) <= 100:
             self.percent_crownburn = float(value)
         else:
-            logging.warning("percent crown burn must be between 0 and 100")
+            logging.error("percent crown burn must be between 0 and 100")
 
 
     

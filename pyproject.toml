@@ -8,6 +8,7 @@ version = "0.0.4"
 dependencies = [
     "numpy < 2.0",
     "geopandas",
+    "setuptools"
 ]
 authors = [
     {name = "Jessica Brown", email = "jessicashirley.brown@sjsu.edu"},
