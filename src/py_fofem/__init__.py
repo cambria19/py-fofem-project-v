@@ -28,4 +28,4 @@ Further Documentation in README
 How to access the documentation
 """
 
-from .run_fofem import main
+from .cli_run import cli_run

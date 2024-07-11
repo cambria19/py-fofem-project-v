@@ -1,15 +1,15 @@
 import tkinter as tk
 from tkinter import Spinbox, filedialog, messagebox, ttk, Text, END
 from tkcalendar import DateEntry
-import py_fofem 
 import numpy as np 
 from datetime import datetime
 import logging
 import pkg_resources
 import csv
+from py_fofem.run_fofem import main
+
 #TODO add plots, gui outputs
 #TODO add git actions, tests, coverage, code formatting, linting
-#TODO set up docs
 
 fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
     
@@ -20,8 +20,20 @@ with open(fccs_data_path, newline="") as fccs_csv:
     fccs_fuelbeds_list = []
     for row in fuelload_reader: #create list of all fccs fuelbed names
         fccs_fuelbeds_list.append(row[4])
+        
+# Configure the logger to write to the Text widget
+    class TextHandler(logging.Handler):
+        def __init__(self, text_widget):
+            logging.Handler.__init__(self)
+            self.text_widget = text_widget
+
+        def emit(self, record):
+            self.text_widget.config(state='normal')  # Enable editing
+            self.text_widget.insert(tk.END, self.format(record) + '\n')
+            self.text_widget.config(state='disabled')  # Disable editing
+            self.text_widget.see(tk.END)  # Scroll to the end
             
-def run_fofem():
+def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var):
     try:
         lat = float(lat_entry.get()) if lat_entry.get() else 37.4422246
         lon = float(lon_entry.get()) if lon_entry.get() else -120.8096457
@@ -45,7 +57,7 @@ def run_fofem():
         duff_type = duff_type_var.get()
 
         # Run the py_fofem main function
-        all_consumption, season, region, tot_con_tpa = py_fofem.main(lat, lon, date_time, fccs_fuelbed_name, timestep, fmois1kh,  fmois100h,  fmois10h,  fmois1h, fmoislit, fmoisduff, temperature, wind_speed, percent_crown_burned, fuel_category, duff_type)
+        all_consumption, season, region, tot_con_tpa = main(lat, lon, date_time, fccs_fuelbed_name, timestep, fmois1kh,  fmois100h,  fmois10h,  fmois1h, fmoislit, fmoisduff, temperature, wind_speed, percent_crown_burned, fuel_category, duff_type)
 
         # Save results to a CSV file
         consumption_outfile = filedialog.asksaveasfilename(defaultextension=".csv",
@@ -58,130 +70,139 @@ def run_fofem():
     except Exception as e:
         messagebox.showerror("Error", str(e))
         
+def make_fofem_gui():
+    # Create the main window
+    root = tk.Tk()
+    root.title("FOFEM Python GUI")
+    root.geometry("700x1000")  # Width x Height
 
-# Create the main window
-root = tk.Tk()
-root.title("FOFEM Python GUI")
-root.geometry("700x1000")  # Width x Height
+    #Configure the grid to expand with the window
+    for i in range(6):
+        root.columnconfigure(i, weight=1)
+    for i in range(8):
+        root.rowconfigure(i, weight=1)
 
-#Configure the grid to expand with the window
-for i in range(6):
-    root.columnconfigure(i, weight=1)
-for i in range(8):
-    root.rowconfigure(i, weight=1)
+    # Create a Text widget for the logging output
+    log_output = Text(root)
+    log_output.grid(row=17, column=0, columnspan=6, sticky='nsew')
+
+    # Create and place labels and entry widgets for each parameter
+    tk.Label(root, text="lat (decimal degrees)").grid(row=0, column=0, sticky='e')
+    lat_entry = tk.Entry(root)
+    lat_entry.insert(0, "37.4422246")
+    lat_entry.grid(row=0, column=1, sticky='nsew')
+
+    tk.Label(root, text="lon (decimal degrees)").grid(row=1, column=0, sticky='e')
+    lon_entry = tk.Entry(root)
+    lon_entry.insert(0, "-120.8096457")
+    lon_entry.grid(row=1, column=1, sticky='nsew')
+
+    tk.Label(root, text="Date and Time:").grid(row=2, column=0, sticky='e')
+    date_entry = DateEntry(root, format='y-mm-dd', date_pattern='y-mm-dd')
+    date_entry.grid(row=2, column=1, sticky='nsew')
+
+    tk.Label(root, text= "Hour:").grid(row=2, column=2, sticky='e')
+    hour_entry = Spinbox(root, from_=0, to=23, format="%02.0f", width=2)
+    hour_entry.grid(row=2, column=3, sticky='nsew')
+
+    tk.Label(root, text="Minute:").grid(row=2, column=4, sticky='e')
+    minute_entry = Spinbox(root, from_=0, to=59, format="%02.0f", width=2)
+    minute_entry.grid(row=2, column=5, sticky='nsew')
+
+    tk.Label(root, text="FCCS Fuelbed Name:").grid(row=3, column=0, sticky='e')
+    fccs_fuelbed_name_var = tk.StringVar(value="000 Bare Ground")
+    fccs_fuelbed_name = ttk.Combobox(root, textvariable=fccs_fuelbed_name_var, values=fccs_fuelbeds_list)
+    fccs_fuelbed_name.grid(row=3, column=1, sticky='nsew')
+
+    tk.Label(root, text="Timestep (seconds):").grid(row=4, column=0, sticky='e')
+    timestep_entry = tk.Entry(root)
+    timestep_entry.insert(0, "15")
+    timestep_entry.grid(row=4, column=1, sticky='nsew')
+
+    tk.Label(root, text="Fuel Moisture 1000h (range 0.01 - 3):").grid(row=5, column=0, sticky='e')
+    fuel_moisture_1000h_entry = tk.Entry(root)
+    fuel_moisture_1000h_entry.insert(0, "0.15")
+    fuel_moisture_1000h_entry.grid(row=5, column=1, sticky='nsew')
+
+    tk.Label(root, text="Fuel Moisture 100h (range 0.01 - 3:").grid(row=6, column=0, sticky='e')
+    fuel_moisture_100h_entry = tk.Entry(root)
+    fuel_moisture_100h_entry.insert(0, "0.12")
+    fuel_moisture_100h_entry.grid(row=6, column=1, sticky='nsew')
+
+    tk.Label(root, text="Fuel Moisture 10h (range 0.01 - 2.98):").grid(row=7, column=0, sticky='e')
+    fuel_moisture_10h_entry = tk.Entry(root)
+    fuel_moisture_10h_entry.insert(0, "0.1")
+    fuel_moisture_10h_entry.grid(row=7, column=1, sticky='nsew')
+
+    tk.Label(root, text="Fuel Moisture 1h (range 0.01 - 1):").grid(row=8, column=0, sticky='e')
+    fuel_moisture_1h_entry = tk.Entry(root)
+    fuel_moisture_1h_entry.insert(0, "0.1")
+    fuel_moisture_1h_entry.grid(row=8, column=1, sticky='nsew')
+
+    tk.Label(root, text="Fuel Moisture Litter (range 0.01 - 1):").grid(row=9, column=0, sticky='e')
+    fuel_moisture_litter_entry = tk.Entry(root)
+    fuel_moisture_litter_entry.insert(0, "0.1")
+    fuel_moisture_litter_entry.grid(row=9, column=1, sticky='nsew')
+
+    tk.Label(root, text="Fuel Moisture Duff (range 0.01 - 1.96):").grid(row=10, column=0, sticky='e')
+    fuel_moisture_duff_entry = tk.Entry(root)
+    fuel_moisture_duff_entry.insert(0, "0.4")
+    fuel_moisture_duff_entry.grid(row=10, column=1, sticky='nsew')
+
+    tk.Label(root, text="Temperature (Celsius):").grid(row=11, column=0, sticky='e')
+    temperature_entry = tk.Entry(root)
+    temperature_entry.insert(0, "21")
+    temperature_entry.grid(row=11, column=1, sticky='nsew')
+
+    tk.Label(root, text="Wind Speed (m/s):").grid(row=12, column=0, sticky='e')
+    wind_speed_entry = tk.Entry(root)
+    wind_speed_entry.insert(0, "0")
+    wind_speed_entry.grid(row=12, column=1, sticky='nsew')
+
+    tk.Label(root, text="Percent Crown Burned (0-100):").grid(row=13, column=0, sticky='e')
+    percent_crown_burned_entry = tk.Entry(root)
+    percent_crown_burned_entry.insert(0, "50")
+    percent_crown_burned_entry.grid(row=13, column=1, sticky='nsew')
+
+    tk.Label(root, text="Fuel Category:").grid(row=14, column=0, sticky='e')
+    fuel_category_var = tk.StringVar(value="Natural")
+    fuel_category_menu = ttk.Combobox(root, textvariable=fuel_category_var, values=["Natural", "Piles", "Slash"])
+    fuel_category_menu.grid(row=14, column=1, sticky='nsew')
+
+    tk.Label(root, text="Duff Type:").grid(row=15, column=0, sticky='e')
+    duff_type_var = tk.StringVar(value="DuffLow")
+    duff_type_menu = ttk.Combobox(root, textvariable=duff_type_var, values=["DuffHigh", "DuffLow", "PeatHigh", "PeatLow"])
+    duff_type_menu.grid(row=15, column=1, sticky='nsew')
+
+    # Create and place the run button
+    run_button = tk.Button(root, text="Run", command=lambda: run_fofem_gui(
+    lat_entry,
+    lon_entry,
+    date_entry,
+    hour_entry,
+    minute_entry,
+    fccs_fuelbed_name_var,
+    timestep_entry,
+    fuel_moisture_1000h_entry,
+    fuel_moisture_100h_entry,
+    fuel_moisture_10h_entry,
+    fuel_moisture_1h_entry,
+    fuel_moisture_litter_entry,
+    fuel_moisture_duff_entry,
+    temperature_entry,
+    wind_speed_entry,
+    percent_crown_burned_entry,
+    fuel_category_var,
+    duff_type_var
+))
+    run_button.grid(row=16, column=0, columnspan=2)
     
-# Create a Text widget for the logging output
-log_output = Text(root)
-log_output.grid(row=17, column=0, columnspan=6, sticky='nsew')
+    text_handler = TextHandler(log_output)
+    text_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
+    logging.getLogger().addHandler(text_handler)
+    logging.getLogger().setLevel(logging.INFO)
 
-# Configure the logger to write to the Text widget
-class TextHandler(logging.Handler):
-    def __init__(self, text_widget):
-        logging.Handler.__init__(self)
-        self.text_widget = text_widget
-
-    def emit(self, record):
-        self.text_widget.config(state='normal')  # Enable editing
-        self.text_widget.insert(END, self.format(record) + '\n')
-        self.text_widget.config(state='disabled')  # Disable editing
-
-handler = TextHandler(log_output)
-handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))
-logging.getLogger().addHandler(handler)
-logging.getLogger().setLevel(logging.INFO)
-
-
-# Create and place labels and entry widgets for each parameter
-tk.Label(root, text="lat (decimal degrees)").grid(row=0, column=0, sticky='e')
-lat_entry = tk.Entry(root)
-lat_entry.insert(0, "37.4422246")
-lat_entry.grid(row=0, column=1, sticky='nsew')
-
-tk.Label(root, text="lon (decimal degrees)").grid(row=1, column=0, sticky='e')
-lon_entry = tk.Entry(root)
-lon_entry.insert(0, "-120.8096457")
-lon_entry.grid(row=1, column=1, sticky='nsew')
-
-tk.Label(root, text="Date and Time:").grid(row=2, column=0, sticky='e')
-date_entry = DateEntry(root, format='y-mm-dd', date_pattern='y-mm-dd')
-date_entry.grid(row=2, column=1, sticky='nsew')
-
-tk.Label(root, text= "Hour:").grid(row=2, column=2, sticky='e')
-hour_entry = Spinbox(root, from_=0, to=23, format="%02.0f", width=2)
-hour_entry.grid(row=2, column=3, sticky='nsew')
-
-tk.Label(root, text="Minute:").grid(row=2, column=4, sticky='e')
-minute_entry = Spinbox(root, from_=0, to=59, format="%02.0f", width=2)
-minute_entry.grid(row=2, column=5, sticky='nsew')
-
-tk.Label(root, text="FCCS Fuelbed Name:").grid(row=3, column=0, sticky='e')
-fccs_fuelbed_name_var = tk.StringVar(value="000 Bare Ground")
-fccs_fuelbed_name = ttk.Combobox(root, textvariable=fccs_fuelbed_name_var, values=fccs_fuelbeds_list)
-fccs_fuelbed_name.grid(row=3, column=1, sticky='nsew')
-
-tk.Label(root, text="Timestep (seconds):").grid(row=4, column=0, sticky='e')
-timestep_entry = tk.Entry(root)
-timestep_entry.insert(0, "15")
-timestep_entry.grid(row=4, column=1, sticky='nsew')
-
-tk.Label(root, text="Fuel Moisture 1000h (range 0.01 - 3):").grid(row=5, column=0, sticky='e')
-fuel_moisture_1000h_entry = tk.Entry(root)
-fuel_moisture_1000h_entry.insert(0, "0.15")
-fuel_moisture_1000h_entry.grid(row=5, column=1, sticky='nsew')
-
-tk.Label(root, text="Fuel Moisture 100h (range 0.01 - 3:").grid(row=6, column=0, sticky='e')
-fuel_moisture_100h_entry = tk.Entry(root)
-fuel_moisture_100h_entry.insert(0, "0.12")
-fuel_moisture_100h_entry.grid(row=6, column=1, sticky='nsew')
-
-tk.Label(root, text="Fuel Moisture 10h (range 0.01 - 2.98):").grid(row=7, column=0, sticky='e')
-fuel_moisture_10h_entry = tk.Entry(root)
-fuel_moisture_10h_entry.insert(0, "0.1")
-fuel_moisture_10h_entry.grid(row=7, column=1, sticky='nsew')
-
-tk.Label(root, text="Fuel Moisture 1h (range 0.01 - 1):").grid(row=8, column=0, sticky='e')
-fuel_moisture_1h_entry = tk.Entry(root)
-fuel_moisture_1h_entry.insert(0, "0.1")
-fuel_moisture_1h_entry.grid(row=8, column=1, sticky='nsew')
-
-tk.Label(root, text="Fuel Moisture Litter (range 0.01 - 1):").grid(row=9, column=0, sticky='e')
-fuel_moisture_litter_entry = tk.Entry(root)
-fuel_moisture_litter_entry.insert(0, "0.1")
-fuel_moisture_litter_entry.grid(row=9, column=1, sticky='nsew')
-
-tk.Label(root, text="Fuel Moisture Duff (range 0.01 - 1.96):").grid(row=10, column=0, sticky='e')
-fuel_moisture_duff_entry = tk.Entry(root)
-fuel_moisture_duff_entry.insert(0, "0.4")
-fuel_moisture_duff_entry.grid(row=10, column=1, sticky='nsew')
-
-tk.Label(root, text="Temperature (Celsius):").grid(row=11, column=0, sticky='e')
-temperature_entry = tk.Entry(root)
-temperature_entry.insert(0, "21")
-temperature_entry.grid(row=11, column=1, sticky='nsew')
-
-tk.Label(root, text="Wind Speed (m/s):").grid(row=12, column=0, sticky='e')
-wind_speed_entry = tk.Entry(root)
-wind_speed_entry.insert(0, "0")
-wind_speed_entry.grid(row=12, column=1, sticky='nsew')
-
-tk.Label(root, text="Percent Crown Burned (0-100):").grid(row=13, column=0, sticky='e')
-percent_crown_burned_entry = tk.Entry(root)
-percent_crown_burned_entry.insert(0, "50")
-percent_crown_burned_entry.grid(row=13, column=1, sticky='nsew')
-
-tk.Label(root, text="Fuel Category:").grid(row=14, column=0, sticky='e')
-fuel_category_var = tk.StringVar(value="Natural")
-fuel_category_menu = ttk.Combobox(root, textvariable=fuel_category_var, values=["Natural", "Piles", "Slash"])
-fuel_category_menu.grid(row=14, column=1, sticky='nsew')
-
-tk.Label(root, text="Duff Type:").grid(row=15, column=0, sticky='e')
-duff_type_var = tk.StringVar(value="DuffLow")
-duff_type_menu = ttk.Combobox(root, textvariable=duff_type_var, values=["DuffHigh", "DuffLow", "PeatHigh", "PeatLow"])
-duff_type_menu.grid(row=15, column=1, sticky='nsew')
-
-# Create and place the run button
-run_button = tk.Button(root, text="Run", command=run_fofem)
-run_button.grid(row=16, column=0, columnspan=2)
-
-# Start the Tkinter event loop
-root.mainloop()
+    # Start the Tkinter event loop
+    root.mainloop()
+    
+    

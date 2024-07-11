@@ -987,7 +987,7 @@ def step(all_fuels, dt, curent_timestep, current_time, duff_fi, interactions:Com
 
                 if dia_next <= 0.0 and interactions.ddot[interaction_index] > 0.0: #consumption finishes this timestep
                     interactions.tout[interaction_index] = tnow + interactions.diam[interaction_index] / interactions.ddot[interaction_index]
-                else: #still fuel left to consume
+                elif dia_next != interactions.diam[interaction_index]: #still fuel left to consume
                     interactions.tout[interaction_index] = tnow + (interactions.diam[interaction_index] / (interactions.diam[interaction_index] - dia_next)) * dt 
 
                 if qdavg <= sim_params.maxstep:  
