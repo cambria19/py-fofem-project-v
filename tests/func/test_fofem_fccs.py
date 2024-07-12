@@ -8,6 +8,7 @@ import csv
 
 from py_fofem.datatypes import e_DuffType, e_FuelCat
 from py_fofem.run_fofem import main
+from py_fofem import utils
 
 #TODO test crown fire
 #TODO fix testing in sequence issue
@@ -39,42 +40,35 @@ fuel_moistures2 = [0.1,  0.12,  0.1,  0.08, 0.08, 0.10]
 fuel_moistures3 = [0.4,  0.22,  0.2,  0.18, 0.18, 0.80]
 
 #TODO fix consequtive run issue
-@pytest.mark.parametrize("lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff", 
-                         [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),  #pacificwest
-                          (37.4422246, -120.8096457, "2020-08-01_00:00:00", 30, 1, 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #pacificwest
-                          (33.1781212, -86.8722401, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10),  #southeast
-                          (33.1781212, -86.8722401, "2020-08-01_00:00:00", 30, 1, 50, "Natural", "PeatHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
-                          (42.3082579, -84.9200788, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),#northeast
-                          (42.3082579, -84.9200788, "2020-08-013_00:00:00", 30, 1, 50, "Natural", "DuffLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #northeast
-                          (39.0284634, -115.0822209, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #interiorwest
-                          (39.0284634, -115.0822209, "2020-08-01_00:00:00", 30, 1, 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #interiorwest
-                          (39.0284634, -115.0822209, "2023-04-15_00:00:00", 15, 2, 25, "Natural", "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80),#interiorwest
-                          #(42.3082579, -84.9200788, "2023-04-15_00:00:00", 15, 2, 25, "Piles", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #northeast
-                          (33.1781212, -86.8722401, "2023-04-15_00:00:00", 15, 2, 25, "Natural", "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
-                          #(37.4422246, -120.8096457, "2023-04-15_00:00:00", 15, 2, 25, "Piles", "PeatLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #pacificwest
+@pytest.mark.parametrize("lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff", 
+                         [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 0, "Natural", "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),  #pacificwest
+                          (37.4422246, -120.8096457, "2020-08-01_00:00:00", 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #pacificwest
+                          #(33.1781212, -86.8722401, "2021-10-23_00:00:00", 0, "Natural", "DuffHigh", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10),  #southeast
+                          (33.1781212, -86.8722401, "2020-08-01_00:00:00", 50, "Natural", "PeatHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
+                          (42.3082579, -84.9200788, "2021-10-23_00:00:00", 0, "Natural", "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),#northeast
+                          (42.3082579, -84.9200788, "2020-08-013_00:00:00", 50, "Natural", "DuffLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #northeast
+                          (39.0284634, -115.0822209, "2021-10-23_00:00:00", 0, "Natural", "DuffHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #interiorwest
+                          (39.0284634, -115.0822209, "2020-08-01_00:00:00", 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #interiorwest
+                          (39.0284634, -115.0822209, "2023-04-15_00:00:00", 25, "Natural", "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80),#interiorwest
+                          #(42.3082579, -84.9200788, "2023-04-15_00:00:00", 25, "Piles", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #northeast
+                          (33.1781212, -86.8722401, "2023-04-15_00:00:00", 25, "Natural", "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
+                          #(37.4422246, -120.8096457, "2023-04-15_00:00:00", 25, "Piles", "PeatLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #pacificwest
                                                                                              ])
    
-def test_brn_run(lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff):
+def test_brn_run(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff):
     
     fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
-    
-    with open(fccs_data_path, newline="") as fccs_csv:
-        fuelload_reader = csv.reader(fccs_csv, delimiter=",")
-        next(fuelload_reader)  # skip header row
-        
-        all_fuelbednames = []
-        for row in fuelload_reader: #create list of all fccs fuelbeds to test them all
-            all_fuelbednames.append(row[4])
-        
-        all_fuelbednames = ["432 Florida poisontree -- West Indian mahogany forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
+    met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "static_metdata.csv"))).name
+    all_fuelbednames = utils.get_fuelbed_names()    
+    all_fuelbednames = ["432 Florida poisontree -- West Indian mahogany forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
 
-        
+    
     timestep = 15
     for fuelbed_name in all_fuelbednames:
         logging.info(f"fuelbed = {fuelbed_name}")
         
         #run py_fofem
-        allcon_py, season, region, gf_TotConTPA = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, tamb, u, per_cro_brn, fuelcat, dufftype)
+        allcon_py, season, region, gf_TotConTPA = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_path)
         
         #set up to run cpp SpatialFOFEM
         with open(fccs_data_path, newline="") as fccs_csv:
@@ -129,9 +123,9 @@ def test_brn_run(lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1
             cons_cstruct.l_MAX_TIMES =        3000 
             cons_cstruct.f_INTENSITY =        50
             cons_cstruct.f_IG_TIME =          60.00
-            cons_cstruct.f_WINDSPEED =        u
+            cons_cstruct.f_WINDSPEED =        0.3
             cons_cstruct.f_DEPTH =            0.3
-            cons_cstruct.f_AMBIENT_TEMP =     tamb   
+            cons_cstruct.f_AMBIENT_TEMP =     21   
             cons_cstruct.f_R0 =               1.83
             cons_cstruct.f_DR =               0.4
             cons_cstruct.f_TIMESTEP =         15

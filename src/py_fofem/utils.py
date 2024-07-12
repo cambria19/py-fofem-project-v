@@ -1,5 +1,7 @@
 import math
 import logging
+import csv
+import pkg_resources
 
 def Ton_To_Mega(T):
   """
@@ -259,3 +261,45 @@ def validate_coords(lat, lon):
     return True
 
 
+def csv_to_array(path):
+    """
+    Read data from a CSV file with 1 header line into an array. 
+
+    Parameters
+    ----------
+    path : str
+        The path to the CSV file.
+    Returns
+    -------
+    array
+        array containing the values csv file
+    """
+    with open(path, 'r') as f:
+        reader = csv.reader(f)
+        next(reader)  # Skip the header
+        array = list(reader)
+
+    # Convert the values to floats
+    array = [[float(value) for value in row] for row in array]
+
+    # Return the values of u and tamb for the given index
+    return array
+  
+def get_fuelbed_names():
+  """
+    Read the fuelbed names from the FCCS data file.
+
+    Returns
+    -------
+    list
+        List containing the fuelbed names.
+    """
+  fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
+  with open(fccs_data_path, newline="") as fccs_csv:
+        fuelload_reader = csv.reader(fccs_csv, delimiter=",")
+        next(fuelload_reader)  # skip header row
+        
+        all_fuelbednames = []
+        for row in fuelload_reader: #create list of all fccs fuelbeds to test them all
+            all_fuelbednames.append(row[4])
+  

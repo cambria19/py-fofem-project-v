@@ -1359,7 +1359,7 @@ def component_arrays_tocsv(fh, d_time, all_fuels):
 
     
     
-def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, sim_params:GlobalStatic, dufftype:e_DuffType):
+def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, sim_params:GlobalStatic, dufftype:e_DuffType, metdat_array):
     """
     Run BURNUP.
 
@@ -1461,6 +1461,9 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
 
     # do timesteps (15s default)
     while now <= sim_params.ntimes:  # max time steps to do
+        env_var.set_tamb(metdat_array[now][2] + 273) 
+        env_var.set_u(metdat_array[now][1])
+        
         step(all_fuel, dt, now, time, duff_fireintensity, interactions, env_var, sim_params) # update parameters that vary with time
         env_var.fire_intensity = calc_fire_intensity(all_fuel, interactions, con, sim_params) 
         hershr_fireintensity, available_hershr = consume_hershr(available_hershr, sim_params)

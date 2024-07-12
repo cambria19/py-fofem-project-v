@@ -57,7 +57,7 @@ def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fc
         duff_type = duff_type_var.get()
 
         # Run the py_fofem main function
-        all_consumption, season, region, tot_con_tpa = main(lat, lon, date_time, fccs_fuelbed_name, timestep, fmois1kh,  fmois100h,  fmois10h,  fmois1h, fmoislit, fmoisduff, temperature, wind_speed, percent_crown_burned, fuel_category, duff_type)
+        all_consumption, season, region, tot_con_tpa = main(lat, lon, date_time, fccs_fuelbed_name, timestep, fmois1kh,  fmois100h,  fmois10h,  fmois1h, fmoislit, fmoisduff, percent_crown_burned, fuel_category, duff_type)
 
         # Save results to a CSV file
         consumption_outfile = filedialog.asksaveasfilename(defaultextension=".csv",

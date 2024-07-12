@@ -35,7 +35,7 @@ def cli_run():
     if args.gui:
         make_fofem_gui()
     else:
-        all_consumption, season, region, tot_con_tpa = main(args.lat, args.lon, args.date_time, args.fuelbed_name, args.timestep, args.fmois1kh, args.fmois100h, args.fmois10h, args.fmois1h, args.fmoislit, args.fmoisduff, args.ambient_temp, args.windspeed, args.percent_crown_burn, args.fuelcat, args.dufftype)
+        all_consumption, season, region, tot_con_tpa = main(args.lat, args.lon, args.date_time, args.fuelbed_name, args.timestep, args.fmois1kh, args.fmois100h, args.fmois10h, args.fmois1h, args.fmoislit, args.fmoisduff, args.percent_crown_burn, args.fuelcat, args.dufftype)
         
         # Ask the user if they want to save the data
         save_data = input("Do you want to save the data? (y/n): ")
