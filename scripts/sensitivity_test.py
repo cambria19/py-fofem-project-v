@@ -1,10 +1,10 @@
-
+'''
 import pkg_resources
 import logging
 import csv
 import matplotlib.pyplot as plt
 from py_fofem.run_fofem import main 
-from src.py_fofem.datatypes import e_DuffType, e_FuelCat
+from py_fofem.datatypes import e_DuffType, e_FuelCat
 import numpy as np
 fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
     
@@ -46,3 +46,4 @@ plt.ylabel('Fraction of Fuelload Availible for Consumption', fontsize=18)
 plt.title("Mean Normalized Consumption of Fuels in the Pacific West", fontsize=20)
 plt.legend(fontsize=12)
 plt.show()
+'''

@@ -8,19 +8,54 @@ import py_fofem.duff as fd
 import py_fofem.burnup as brn
 import py_fofem.es_calc as es
 import py_fofem.utils as utils
-from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType, Emission, Expanded_EmissionFactor
+from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType, e_FuelCat, Emission, Expanded_EmissionFactor
 
 
 def row_to_emifactor(row: list) -> EmissionFactor:
+    """
+    Convert a row of data to an EmissionFactor object.
+
+    Parameters
+    ----------
+    row : list
+        A list of data values.
+
+    Returns
+    -------
+    EmissionFactor
+        An EmissionFactor object with the data from the row.
+    """
     factor = EmissionFactor()
     factor.set_d_flame_ef(row[-3])
     factor.set_d_duff_ef(row[-2])
     factor.set_d_smolder1k_ef(row[-1])
 
 
-def row_to_flinput(input:FuelloadInput, row: list, covergroup, region, fuel_moistures) -> FuelloadInput:
-    #TODO figure out if depth is fuelbed or duff depth
+def row_to_flinput(input:FuelloadInput, row: list, covergroup:e_Covergroup, region:e_Region, fuel_moistures:list) -> FuelloadInput:
     # Map initial fuel loads for all strata in the fccs fuelbed from the csv file to the FuelloadInput class. Duff and all down woody fuels are converted to kg m-2, the rest remain in ton ac-1 for now.
+    """
+    Convert a row of data to a FuelloadInput object.
+    
+    Map initial fuel loads for all strata in the fccs fuelbed from the csv file to the FuelloadInput class. Duff and all down woody fuels are converted to kg m-2, the rest remain in ton ac-1 for now.
+    Parameters
+    
+    ----------
+    input : FuelloadInput
+        A FuelloadInput object to populate with data.
+    row : list
+        A list of data values.
+    covergroup : e_Covergroup
+        The covergroup of the fuel, enum.
+    region : e_Region
+        The region of the fuel, enum.
+    fuel_moistures : list
+        A list of fuel moisture values.
+
+    Returns
+    -------
+    FuelloadInput
+        A FuelloadInput object with the data from the row in fccs csv file.
+    """
     input.set_fuelbed_id(row[4])
     input.set_litter(handle_litter_cases(float(row[6]), covergroup, region, fuel_moistures))
     input.set_dw1(utils.tpa_to_kisq(float(row[11])))
@@ -42,11 +77,38 @@ def row_to_flinput(input:FuelloadInput, row: list, covergroup, region, fuel_mois
     return input
 
 
-def load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, fuel_moistures, flinput:FuelloadInput):
+def load_fuel_data(lat:float, lon:float, date_time:str, fuelcat:e_FuelCat, dufftype:e_DuffType, fuelbed_name:str, fuel_moistures:list, flinput:FuelloadInput):
+    """
+    Load fuel data from a CSV file and populate a FuelloadInput object.
+
+    Parameters
+    ----------
+    lat : float
+        The latitude of the location.
+    lon : float
+        The longitude of the location.
+    date_time : datetime
+        The date and time.
+    fuelcat : enum
+        The fuel category.
+    dufftype : enum
+        The duff type.
+    fuelbed_name : str
+        The name of the fuel bed.
+    fuel_moistures : list
+        A list of fuel moisture values.
+    flinput : FuelloadInput
+        A FuelloadInput object to populate with data.
+
+    Returns
+    -------
+    None
+    """
+    
     fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
     # Populate all fields in the flinput, type FuelloadInput. Region determined by lat lon, season by date, fuelcat and duff type by user. All loads come from the fccs csv file. 
     flinput.set_region(lat,lon) # set region
-    flinput.set_season(date) # set season
+    flinput.set_season(date_time) # set season
     flinput.fuelcat = fuelcat 
     flinput.dufftype = dufftype
     
@@ -56,13 +118,31 @@ def load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, fuel_moistur
         
         for i, row in enumerate(fuelload_reader):
             if row[4] == fuelbed_name: # check if this is the desired fuelbed
-                print(f'{i}, {row[4]}')
+                logging.info(f'{row[4]}')
                 row_to_flinput(flinput, row, flinput.covergroup, flinput.region, fuel_moistures) # populate fuel loads
                 break
         
 
-def handle_litter_cases(load, covergroup, region, fuel_moistures):
-    # There are some special cases where litter loads are modified
+def handle_litter_cases(load:float, covergroup:e_Covergroup, region:e_Region, fuel_moistures:list):
+    """
+    Handle special cases where litter loads are modified.
+
+    Parameters
+    ----------
+    load : float
+        The load value.
+    covergroup : e_Covergroup
+        The covergroup of the fuel, enum.
+    region : e_Region
+        The region of the fuel, enum
+    fuel_moistures : list
+        A list of fuel moisture values.
+
+    Returns
+    -------
+    float
+        The adjusted load value.
+    """
     if covergroup == e_Covergroup.PinFlaWoo:
         load_mgperha =  utils.Ton_To_Mega(load)    # Megagrams per hectare 
         adjusted_load = (0.2871 + (0.914 * np.sqrt(load_mgperha)) - (0.0101 * fuel_moistures[4]))**2
@@ -75,8 +155,27 @@ def handle_litter_cases(load, covergroup, region, fuel_moistures):
     return utils.tpa_to_kisq(new_load) # kg m-2
 
             
-def set_env_var(env_var:PointDynamic, fuel_moistures:list, ambient_temp, windspeed, percent_crown_burn):
-    # set fuelmositures, ambient temp, windspeed and percent crown burned. 
+def set_env_var(env_var:PointDynamic, fuel_moistures:list, ambient_temp:float, windspeed:float, percent_crown_burn:float):
+    """
+    Set environmental variables for a PointDynamic object.
+
+    Parameters
+    ----------
+    env_var : PointDynamic
+        The PointDynamic object to set environmental variables for.
+    fuel_moistures : list
+        A list of fuel moisture values.
+    ambient_temp : float
+        The ambient temperature.
+    windspeed : float
+        The wind speed.
+    percent_crown_burn : float
+        The percent of the crown that has burned.
+
+    Returns
+    -------
+    None
+    """ 
     env_var.set_fmois_dw1k(fuel_moistures[0])
     env_var.set_fmois_dw100(fuel_moistures[1])
     env_var.set_fmois_dw10(fuel_moistures[2])
@@ -88,7 +187,20 @@ def set_env_var(env_var:PointDynamic, fuel_moistures:list, ambient_temp, windspe
     env_var.set_percent_crownburn(percent_crown_burn)
     
 def save_inital_load(con_out:ConOutput, fuelload:FuelloadInput):
-    # Save inital loads for pre - post calculations at the end
+    """
+    Save initial loads for each fuel component.
+
+    Parameters
+    ----------
+    con_out : ConOutput
+        The ConOutput object to save initial loads to.
+    fuelload : FuelloadInput
+        The FuelloadInput object to get initial loads from.
+
+    Returns
+    -------
+    None
+    """
     con_out.lit_pre = fuelload.litter 
     con_out.dw1_pre = fuelload.dw1
     con_out.dw10_pre = fuelload.dw10
@@ -102,15 +214,46 @@ def save_inital_load(con_out:ConOutput, fuelload:FuelloadInput):
     con_out.canopy_pre = fuelload.crown_foliage + fuelload.crown_branch
     
 def adjust_fmois_rot(fmois):
-    # adjust fuel mositure of rotten 1k hour fuels to differentate from sound 1k hour fuels.  
+    """
+    Adjust fuel moisture of rotten 1k hour fuels to differentiate from sound 1k hour fuels.
+
+    Parameters
+    ----------
+    fmois : float
+        The fuel moisture value.
+
+    Returns
+    -------
+    float
+        The adjusted fuel moisture value.
+    """  
     fmois_adj = fmois * 2.5             
     if ( fmois_adj > 3):
      fmois_adj = 3                          
     return fmois_adj
 
     
-def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVals, sim_params:GlobalStatic):
-    # Create a list of all fuel components for burnup, type FuelComponent, where each one contains the component's load (kg m-2), moisture, surface area to volume ratio (sigma), temperature of ignition, and oveen dry density. By making the list this way the components are pre sorted by increasing size (decreasing sigma), moisture and density. 
+def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVals, sim_params:GlobalStatic):
+   
+    """
+    Create a list of all fuel components for burnup, type FuelComponent, where each one contains the component's load (kg m-2), moisture, surface area to volume ratio (sigma), temperature of ignition, and oveen dry density. By making the list this way the components are pre sorted by increasing size (decreasing sigma), moisture and density.
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        The FuelloadInput object to build the fuel bed from.
+    fuel_moistures : list
+        The fuel moisture values of the fuel components.
+    sigma_vals : SigmaVals
+        The surface area to volume ratios of the fuel components.
+    sim_params : GlobalStatic
+        The GlobalStatic object to use in building the fuel bed.
+
+    Returns
+    -------
+    List:
+        List of fuel components where each one is type FuelComponent and has properties (wdry, fmois, sigma, tpig, dendry). 
+    """
     all_fuels = []
     if(flinput.litter):
         component = FuelComponent()
@@ -193,16 +336,52 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:dict, sigma_vals:SigmaVa
         component.dendry = sim_params.rot_density
         all_fuels.append(component)
     return all_fuels
-
     
-    
-      
             
-def main(lat, lon, date, fuelbed_name, timestep, fuel_moistures:list, ambient_temp, windspeed, percent_crown_burn, fuelcat, dufftype):
-    # Run FOFEM
-    #TODO fix fuel moisture system, including adjusments from 10h
-    #TODO make it easier to pass in duff type
-    #TODO add dufftype default
+def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, ambient_temp:float, windspeed:float, percent_crown_burn:float, fuelcat:str, dufftype:str):
+    """
+    Main function to run FOFEM.
+
+    Parameters
+    ----------
+    lat : float
+        Latitude of the location in decimal degrees.
+    lon : float
+        Longitude of the location in decimal degrees.
+    date_time : str
+        Date of the simulation, (YYYY-MM-DD_HH:MM:SS).
+    fuelbed_name : str
+        Name of the FCCS fuel bed.
+    timestep : int
+        Time step of the simulation.
+    fmois1kh : float
+        Fuel moisture of 1k hour fuels.
+    fmois100h : float
+        Fuel moisture of 100 hour fuels.
+    fmois10h : float
+        Fuel moisture of 10 hour fuels.
+    fmois1h : float
+        Fuel moisture of 1 hour fuels.
+    fmoislit : float
+        Fuel moisture of litter.
+    fmoisduff : float
+        Fuel moisture of duff.
+    ambient_temp : float
+        Ambient temperature, K.
+    windspeed : float
+        Wind speed, m/s.
+    percent_crown_burn : float
+        Percentage of crown burn.
+    fuelcat : enum
+        Fuel category.
+    dufftype : enum
+        Duff type.
+
+    Returns
+    -------
+    tuple
+        A tuple containing the total consumption array with the all the amounts consumed each timestep, season, region, and total consumption per ton per acre.
+    """
     #TODO make outputs better
     #create instances of required classes
     flinput = FuelloadInput()
@@ -212,22 +391,44 @@ def main(lat, lon, date, fuelbed_name, timestep, fuel_moistures:list, ambient_te
     interactions = ComponentInteraction()
     sim_params = GlobalStatic()
     sigma_vals = SigmaVals()
+    handler = utils.CustomHandler()
+    logging.getLogger().addHandler(handler)
+    
+    fuel_moistures = [fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff]
+    dufftype_enum = e_DuffType(dufftype).name   
+    fuelcat_enum = e_FuelCat(fuelcat).name
+    logging.info("Starting FOFEM run")
+    load_fuel_data(lat, lon, date_time, fuelcat_enum, dufftype, fuelbed_name, fuel_moistures, flinput) 
+    logging.info("loaded fuel data")
+    
     emi = Emission()
     ef = EmissionFactor()
-    fuel_component = FuelComponent()
     expef = Expanded_EmissionFactor()
+         
          
     load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, fuel_moistures, flinput) 
     component_list = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
+    logging.info("built fuelbed")
     save_inital_load(con_out, flinput)
+    logging.info("saved inital load")
     set_env_var(env_var,fuel_moistures, ambient_temp, windspeed, percent_crown_burn)
-    hf.HSF_Mngr(flinput, con_out, env_var) # Calculate percent consumption of all non down woody fuels (herbaceous, shrub, canopy, duff), one time calculation
-    brn.brn_run(component_list, timestep, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, expef) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
+    logging.info("set environmental variables")
     
-    logging.debug(f"season = {flinput.season}, region = {flinput.region}, fuelcat = {fuelcat}")
+    #check if all inputs are within the expected range
+    if not handler.warning_triggered and not handler.error_triggered and not handler.critical_triggered:
+        
+        hf.hsf_manager(flinput, con_out, env_var) # Calculate percent consumption of all non down woody fuels (herbaceous, shrub, canopy, duff), one time calculation
+        logging.info("hsf manager done")
+        brn.brn_run(component_list, timestep, flinput, con_out, con, env_var, interactions, sim_params, dufftype_enum, emi, ef, expef) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
+        logging.info("burnup done")
+        logging.info("FOFEM done")
+        
+    else:
+        logging.CRITICAL("Error in inputs")
+
     return con.all_consumption, flinput.season, flinput.region, con.tot_con_tpa
     
-
+#TODO move this
 #plotting
 
 #component_list = ("Litter", "1 Hour", "10 Hour", "100 Hour")

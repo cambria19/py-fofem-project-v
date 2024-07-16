@@ -7,10 +7,20 @@ from .datatypes import FuelloadInput, e_Covergroup, e_Season, e_Region, ConOutpu
 
 
 
-def HSF_Mngr(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic):
-    # Herb, Shrub, Foliage, and duff Consumtion top level function - this is everything burnup doesn't do
-    # Equation numbers come from FOFEM user manual /https://www.firelab.org/sites/default/files/2021-02/FOFEM_6-7_User_Guide.pdf
-    
+def hsf_manager(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic):
+    """
+    Herb, Shrub, Foliage, and duff consumption top level function - this is everything burnup doesn't do.
+    Equation numbers come from FOFEM user manual /https://www.firelab.org/sites/default/files/2021-02/FOFEM_6-7_User_Guide.pdf
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the fuel load input data.
+    con_out : ConOutput
+        An instance of the ConOutput class, containing the consumption output data.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables.
+    """
     duff_manager(con_out, flinput, env_var)
     calc_herb_con(flinput, con_out)
     calc_shrub_con(flinput, env_var, con_out)
@@ -27,15 +37,10 @@ def HSF_Mngr(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic):
         con_out.lit_post = con_out.lit_pre - con_out.lit_con
 
 
-#TODO fix lists
 #lists, array and dict required for shrub and herb consumption
-#list_all_covertypes = e_Covergroup.list()
-#list_all_regions = e_Region.list()
-#list_all_seasons = e_Season.list()
-
-list_all_covertypes = [e_Covergroup.SageBrush, e_Covergroup.ShrubGroup, e_Covergroup.ShrubGroupChaparral , e_Covergroup.Pocosin, e_Covergroup.Ponderosa, e_Covergroup.WhiPinHem, e_Covergroup.RedJacPin , e_Covergroup.BalBRWSpr , e_Covergroup.PinFlaWoo , e_Covergroup.GrassGroup, e_Covergroup.CoastPlain, e_Covergroup.CGNone]
-list_all_seasons = [e_Season.Spring, e_Season.Summer, e_Season.Winter, e_Season.Fall]
-list_all_regions = [e_Region.No_Region, e_Region.SouthEast, e_Region.InteriorWest, e_Region.PacificWest, e_Region.NorthEast] 
+list_all_covertypes = e_Covergroup.list()
+list_all_regions = e_Region.list()
+list_all_seasons = e_Season.list()
     
 shrub_case_array = [
     #(equ, season, region, covergroup), 
@@ -65,8 +70,16 @@ herb_equation_dict = {
 }
 
 def select_shrub_equ(flinput: FuelloadInput, con_out: ConOutput):
-    print(list_all_seasons)
-    #select the correct shrub consumption equation based on season, covergroup and region. 
+    """
+    Select the correct shrub consumption equation based on season, covergroup and region.
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the initial fuel load inputs.
+    con_out : ConOutput
+        An instance of the ConOutput class, containing the pre and post burn fuel loads.
+    """
     con_out.shrub_eq = 23 #default
     keys = [flinput.season, flinput.region, flinput.covergroup]
     for case in shrub_case_array: #loop through cases that determine which shrub equation number to use
@@ -83,7 +96,23 @@ def select_shrub_equ(flinput: FuelloadInput, con_out: ConOutput):
     
         
 def apply_shrub_equ(flinput: FuelloadInput, con_out: ConOutput, env_var: PointDynamic):
-    #Apply the shrub consumption equation or factor
+    """
+    Apply the shrub consumption equation or factor.
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the initial fuel load inputs.
+    con_out : ConOutput
+        An instance of the ConOutput class, containing the pre and post burn fuel loads.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+
+    Returns
+    -------
+    float
+        The amount of shrub consumed.
+    """
     
     for shrub_equ in shrub_equation_dict: #apply consumption factors
         if con_out.shrub_eq == shrub_equ:        
@@ -95,11 +124,23 @@ def apply_shrub_equ(flinput: FuelloadInput, con_out: ConOutput, env_var: PointDy
     
     if con_out.shrub_eq == 236:  # Pine Flatwoods special case
         return PFW_Shrub_Eq236(flinput)
-
     
+    if con_out.shrub_eq == 0: #no equation
+        logging.warning("No shrub equation found")
 
 def calc_shrub_con(flinput: FuelloadInput, env_var: PointDynamic, con_out: ConOutput):
-    #calculate shrub consumption in Tons Per Acre (TPA), save eq num, percent consumed, amount consumed and post burn load. 
+    """
+    Calculate shrub consumption in Tons Per Acre (TPA), save equation number, percent consumed, amount consumed and post burn load.
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the initial fuel load inputs.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+    con_out : ConOutput
+        An instance of the ConOutput class, containing the pre and post burn fuel loads.
+    """
     select_shrub_equ(flinput, con_out)
     shrub_consumed = min(max(apply_shrub_equ(flinput, con_out, env_var), 0), flinput.shrub) #cannot be less than 0 or more than it started with
     
@@ -113,10 +154,27 @@ def calc_shrub_con(flinput: FuelloadInput, env_var: PointDynamic, con_out: ConOu
 
 
 def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic):
-    # Used to predict percent shrub consumption for non-pocosin group in the southeast region.
-    # Sources: Hough, W.A. 1968. Fuel consumption and fire behavior of hazard reduction burns. USDA
-    # Forest Service Res. Pap. SE-36. Hough, W.A. 1978. Estimating available fuel weight consumed by
-    # prescribed fires in the south. USDA Forest Service Res. Pap. SE-187.
+    """
+    Used to predict percent shrub consumption for non-pocosin group in the southeast region.
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the initial fuel load inputs.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+
+    Returns
+    -------
+    float
+        The percent shrub consumption.
+
+    Notes
+    -----
+    Sources: Hough, W.A. 1968. Fuel consumption and fire behavior of hazard reduction burns. USDA
+    Forest Service Res. Pap. SE-36. Hough, W.A. 1978. Estimating available fuel weight consumed by
+    prescribed fires in the south. USDA Forest Service Res. Pap. SE-187.
+    """
     
     lit_load_tpa = kgsq_to_tpa(flinput.litter)/0.8 #undue modifications made for burnup
     duff_load_tpa = kgsq_to_tpa(flinput.duff)
@@ -134,20 +192,29 @@ def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic):
 
 
 def calc_herb_con(flinput: FuelloadInput, con_out: ConOutput):
-    #calculate herb consumption in Tons Per Acre (TPA), save equation number, amount consumed, percent consumed and post burn load
-    
-    select_herb_equ(flinput, con_out)
-    herb_consumed = min(max(apply_herb_equ(flinput, con_out), 0), flinput.herb)
+    """
+    Calculate herb consumption in Tons Per Acre (TPA), save equation number, amount consumed, percent consumed and post burn load.
 
-    if flinput.herb != 0:
-        con_out.herb_post = flinput.herb - herb_consumed  # Post Amount
-        con_out.herb_per = (herb_consumed / flinput.herb) * 100  # Percentage
-    else:
-        herb_consumed = con_out.herb_post = con_out.herb_per = 0
-    con_out.herb_con = herb_consumed
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the initial fuel load inputs.
+    con_out : ConOutput
+        An instance of the ConOutput class, containing the pre and post burn fuel loads.
+    """
+
 
 def select_herb_equ(flinput: FuelloadInput, con_out: ConOutput):
-    #select the herbacious consumption equation based on region, covergroup and season
+    """
+    Select the herbacious consumption equation based on region, covergroup and season.
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the initial fuel load inputs.
+    con_out : ConOutput
+        An instance of the ConOutput class, containing the pre and post burn fuel loads.
+    """
     if flinput.covergroup == e_Covergroup.PinFlaWoo:  # Pine Flatwoods
         con_out.herb_eq = 223
     elif flinput.region == e_Region.SouthEast: 
@@ -158,6 +225,21 @@ def select_herb_equ(flinput: FuelloadInput, con_out: ConOutput):
         con_out.herb_eq = 22
         
 def apply_herb_equ(flinput: FuelloadInput, con_out: ConOutput):
+    """
+    Apply the herbacious consumption equation or factor.
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the initial fuel load inputs.
+    con_out : ConOutput
+        An instance of the ConOutput class, containing the pre and post burn fuel loads.
+
+    Returns
+    -------
+    float
+        The amount of herb consumed.
+    """
     if con_out.herb_eq == 222:
         return Herb_Eq222(flinput)
 
@@ -165,17 +247,39 @@ def apply_herb_equ(flinput: FuelloadInput, con_out: ConOutput):
         if con_out.herb_eq == herb_equ:
             return flinput.herb * herb_equation_dict[herb_equ]
         else:
-            logging.warning("No herb equation")
+            logging.warning("No herb equation found")
     
 def Herb_Eq222(flinput: FuelloadInput):
-    #Used to predict herbacious consumption in the southeast non coastal plains fuelbeds
+    """
+    Used to predict herbacious consumption in the southeast non coastal plains fuelbeds.
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the initial fuel load inputs.
+
+    Returns
+    -------
+    float
+        The amount of herb consumed.
+    """
     return -0.059 + (0.004 * flinput.litter) + (0.917 * flinput.herb)
 
 
 
 def calc_branch_con(flinput: FuelloadInput, con_out: ConOutput, env_var: PointDynamic):
-    #calculate crown branch consumption in Tons Per Acre (TPA). Save percent consumed, amount consumed, and post burn load.
+    """
+    Calculate crown branch consumption in Tons Per Acre (TPA). Save percent consumed, amount consumed, and post burn load.
 
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the initial fuel load inputs.
+    con_out : ConOutput
+        An instance of the ConOutput class, containing the pre and post burn fuel loads.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+    """
     f = env_var.percent_crownburn / 100  
     branch_con = flinput.crown_branch * 0.50 * f  
 
@@ -188,7 +292,18 @@ def calc_branch_con(flinput: FuelloadInput, con_out: ConOutput, env_var: PointDy
     
 
 def calc_foliage_con(flinput: FuelloadInput, con_out: ConOutput, env_var: PointDynamic):
-    #calculate crown foliage consumption in Tons Per Acre (TPA). Save percent consumed, amount consumed, and post burn load.
+    """
+    Calculate crown foliage consumption in Tons Per Acre (TPA). Save percent consumed, amount consumed, and post burn load.
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the initial fuel load inputs.
+    con_out : ConOutput
+        An instance of the ConOutput class, containing the pre and post burn fuel loads.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+    """
     if flinput.crown_foliage == 0:  # No Crn Folag to start with
         con_out.foliage_con = 0  
         con_out.foliage_per = 0  
@@ -200,8 +315,20 @@ def calc_foliage_con(flinput: FuelloadInput, con_out: ConOutput, env_var: PointD
         
 
 def PFW_Shrub_Eq236(flinput: FuelloadInput):
-    # Shrub Consumption equation for pine flatwoods in the southeast
-    # Equation uses megagrams per hectares, but loads get passed in as TPA
+    """
+    Shrub Consumption equation for pine flatwoods in the southeast.
+    Equation uses megagrams per hectares, but loads get passed in as TPA.
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the initial fuel load inputs.
+
+    Returns
+    -------
+    float
+        The amount of shrub consumed.
+    """
 
     load_mgperha = Ton_To_Mega(flinput.shrub)  # Tons per acre --> megagrams per hectare
     if flinput.season == e_Season.Summer or flinput.season == e_Season.Spring:
@@ -215,8 +342,20 @@ def PFW_Shrub_Eq236(flinput: FuelloadInput):
     return min(Mega_To_Ton(amount_consumed), flinput.shrub)  # Convert back to Tons per acre
 
 def PFW_Litter_Eq997(load, moist):
-    # Litter Consumption equation for pine flatwoods in the southeast
-    # Equation uses megagrams per hectares, but loads get passed in as TPA
+    """
+    Shrub Consumption equation for pine flatwoods in the southeast.
+    Equation uses megagrams per hectares, but loads get passed in as TPA.
+
+    Parameters
+    ----------
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the initial fuel load inputs.
+
+    Returns
+    -------
+    float
+        The amount of shrub consumed.
+    """
 
     Load = Ton_To_Mega(load)  # Megagrams per hectare
     amount_consumed = (0.2871 + (0.914 * math.sqrt(Load)) - (0.0101 * moist))**2  

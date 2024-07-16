@@ -15,12 +15,29 @@ from .utils import tpa_to_kisq
 # Run Burnup
 
 def fire_intensity_bymass(amount_consumed, timestep_s):
-    #Calculate Burn Intensity of a given volume of fuel (Tons acre-1) in kW m-2
-    # A = heat content BTU/lb
-    # B = convert tons to lb
-    # C = convert ft2 to acre
-    # D = convert min to sec
-    # E = convert BTU/ft2/sec to kW/m2
+    """
+    Calculate Burn Intensity of a given volume of fuel (Tons acre-1) in kW m-2.
+
+    Parameters
+    ----------
+    amount_consumed : float
+        The amount of fuel consumed in Tons per acre.
+    timestep_s : float
+        The time step in seconds.
+
+    Returns
+    -------
+    float
+        The burn intensity in kW m-2.
+        
+    Notes
+    -----
+     A = heat content BTU/lb
+     B = convert tons to lb
+     C = convert ft2 to acre
+     D = convert min to sec
+     E = convert BTU/ft2/sec to kW/m2
+    """
     a = 8000
     b = 2000
     c = 43560
@@ -33,9 +50,23 @@ def fire_intensity_bymass(amount_consumed, timestep_s):
 
 
 def consume_duff(available_duff_load, consumption_rate, time_sec):
-    # Calc the Duff Consumed per time step. Kg m-2 s-1
-    # This also adjusts the total Duff remaining to be consumed
-    # This function maintains the Total amount of Duff that has not be used yet, so when the Total gets down to or near 0 the function will return 0 or the small remaining amount.
+    """
+    Calculate the Duff Consumed per time step in Kg m-2 s-1. This also adjusts the total Duff remaining to be consumed.
+
+    Parameters
+    ----------
+    available_duff_load : float
+        The available duff load in Kg m-2.
+    consumption_rate : float
+        The rate of duff consumption in Kg m-2 s-1.
+    time_sec : float
+        The time step in seconds.
+
+    Returns
+    -------
+    tuple
+        The amount of duff consumed and the remaining available duff load.
+    """
     
     if available_duff_load == 0:  # no duff left
         amount_consumed =  0
@@ -53,13 +84,32 @@ def consume_duff(available_duff_load, consumption_rate, time_sec):
 
 
 def calc_fire_intensity(all_fuels, interactions:ComponentInteraction, con:Consumption, sim_params:GlobalStatic):
-    # Computes site avg fire intensity given the burning rates of all
-    # interacting pairs of fuel components [ wodot ] , the mineral ash content
-    # of each component [ ash ] , the heat of combustion value [ htval ] for
-    # each , and the number of fuel components , where max = maxno.
-    # fi is in kW / sq m , while htval is in J / kg.
-    # fint( k ) is the correction to fi to adjust
-    # the intensity level to be the local value where size k is burning. 
+    # Computes site avg fire intensity given the burning rates of all interacting pairs of fuel components [ wodot ], the mineral ash content of 
+    # each component [ ash ] , and heat of combustion value [ htval ] of each component.
+    # fire intensity is in kW / sq m , while htval is in J / kg.
+    # fint( component ) is the correction to fire intensity to adjust the intensity level to be the local value where the component is burning.
+    """
+    Computes site average fire intensity given the burning rates of all interacting pairs of fuel components (wodot), the mineral ash content of 
+    each component, and heat of combustion value of each component.
+    Fire intensity is in kW / sq m , while combustion heat is in J / kg.
+    fint is the correction to fire intensity to adjust the intensity level to be the local value where the component is burning.
+
+    Parameters
+    ----------
+    all_fuels : list
+        A list of all fuel components.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    con : Consumption
+        An instance of the Consumption class, containing the consumption rates of fuel components.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+
+    Returns
+    -------
+    float
+        The average fire intensity in kW / sq m.
+    """ 
     
     total_flaming = 0
     total_smoldering = 0
@@ -110,9 +160,23 @@ def calc_fire_intensity(all_fuels, interactions:ComponentInteraction, con:Consum
 
 
 def calc_fire_env_temp(fire_intensity, r, tamb):
-    # Returns a fire environment temperature, given the fire intensity
-    # fi in kW / square meter , the ambient temperature tamb in Kelvins, and the
-    # dimensionless mixing parameter r.
+    """
+    Calculate the fire environment temperature.
+
+    Parameters
+    ----------
+    fire_intensity : float
+        The fire intensity in kW / square meter.
+    r : float
+        The dimensionless mixing parameter.
+    tamb : float
+        The ambient temperature in Kelvins.
+
+    Returns
+    -------
+    float
+        The fire environment temperature.
+    """
     err = 1.0e-04
     aa = 20.0
 
@@ -139,7 +203,25 @@ def calc_fire_env_temp(fire_intensity, r, tamb):
 
 
 def ff(x, fire_env_temp, ignition_temp, tamb):
-    #get factor required for predicting ignition time
+    """
+    Get factor required for predicting ignition time.
+
+    Parameters
+    ----------
+    x : float
+        The variable x.
+    fire_env_temp : float
+        The fire environment temperature.
+    ignition_temp : float
+        The ignition temperature.
+    tamb : float
+        The ambient temperature in Kelvins.
+
+    Returns
+    -------
+    float
+        The factor required for predicting ignition time.
+    """
     a03 = -1.3371565
     a13 = 0.4653628
     a23 = -0.1282064
@@ -149,17 +231,35 @@ def ff(x, fire_env_temp, ignition_temp, tamb):
 
 
 def calc_ignition_time(drying_temp, ignition_temp, fire_env_temp, cond, capacity, fmois, density, hbar, tamb):
-    # Predicts time of ignition in seconds
-    # tamb = ambient temperature , K
-    # drying_temp = fuel temperature at start of drying , K
-    # ignition_temp = fuel surface temperature at ignition , K
-    # fire_env_temp = fire environment temperature , K
-    # cond = fuel ovendry thermal conductivity , W / m K
-    # capacity = fuel ovendry specific heat capacity , J / kg K
-    # fmois = fuel moisture content , fraction dry weight
-    # density = fuel ovendry density , kg / cu m
-    # hbar = effective film heat transfer coefficient [< HEATX] W / sq m K
-    # ignition_time = predicted time to piloted ignition , s
+    """
+    Predicts time of ignition in seconds.
+
+    Parameters
+    ----------
+    drying_temp : float
+        The fuel temperature at start of drying in Kelvins.
+    ignition_temp : float
+        The fuel surface temperature at ignition in K
+    fire_env_temp : float
+        The fire environment temperature in K
+    cond : float
+        The fuel ovendry thermal conductivity in W / m K
+    capacity : float
+        The fuel ovendry specific heat capacity in J / kg K
+    fmois : float
+        The fuel moisture in fraction dry weight.
+    density : float
+        The fuel density in kg / cu m.
+    hbar : float
+        effective film heat transfer coefficient in W / sq m K.
+    tamb : float
+        The ambient temperature in Kelvins.
+        
+    Returns
+    -------
+    float
+        The time of ignition in seconds.
+    """
     
     pinv = 2.125534
     heat_vap = 2.177e06
@@ -198,13 +298,35 @@ def calc_ignition_time(drying_temp, ignition_temp, fire_env_temp, cond, capacity
 
 
 def calc_heatflux(dia, fire_env_temp, surf_temp, cond, u, d):
-    # Given horizontal windspeed u at height d [top of fuelbed], cylindrical
-    # fuel particle diameter dia, fire environment temperature, and mean
-    # surface temperature, returns film heat transfer coefficient
-    # hfm and an "effective" film heat transfer coefficient including radiation
-    # heat transfer, hbar.  Using the wood's thermal conductivity, cond, the
-    # modified Nusselt number [ enu ] used to estimate onset of surface drying
-    # is returned as well.
+    """
+    Given horizontal windspeed u at height d [top of fuelbed], cylindrical
+    fuel particle diameter dia, fire environment temperature, and mean
+    surface temperature, returns film heat transfer coefficient
+    hfm and an "effective" film heat transfer coefficient including radiation
+    heat transfer, hbar.  Using the wood's thermal conductivity, cond, the
+    modified Nusselt number [ enu ] used to estimate onset of surface drying
+    is returned as well.
+
+    Parameters
+    ----------
+    dia : float
+        The diameter of the fuel particle.
+    fire_env_temp : float
+        The fire environment temperature.
+    surf_temp : float
+        The mean surface temperature.
+    cond : float
+        The wood's thermal conductivity.
+    u : float
+        The horizontal windspeed at height d.
+    d : float
+        The height of the top of the fuelbed.
+
+    Returns
+    -------
+    tuple
+        The film heat transfer coefficient (hfm), the "effective" film heat transfer coefficient including radiation heat transfer (hbar), and the modified Nusselt number (enu).
+    """
     g = 9.8  # gravity
     vis = 7.5e-5
     a = 8.75e-3
@@ -232,9 +354,23 @@ def calc_heatflux(dia, fire_env_temp, surf_temp, cond, u, d):
 
 
 def calc_time_till_drying(enu, theta):
-    # Given a Nusselt number ( enu , actually Biot number = h D / k ) and the dimensionless temperature rise required for the start
-    # of surface drying ( theta ), returns the dimensionless time ( tau ) needed to achieve it.  The time is given multiplied by thermal
-    # diffusivity and divided by radius squared.  Solution by binary search.
+    """
+    Given a Nusselt number (actually Biot number = h D / k) and the dimensionless temperature rise required for the start
+    of surface drying (theta), returns the dimensionless time (tau) needed to achieve it. The time is given multiplied by thermal
+    diffusivity and divided by radius squared. Solution by binary search.
+
+    Parameters
+    ----------
+    enu : float
+        The Nusselt number.
+    theta : float
+        The dimensionless temperature rise required for the start of surface drying.
+
+    Returns
+    -------
+    float
+        The dimensionless time required to achieve the dimensionless temperature rise.
+    """
     p = 0.47047
     xl = 0
     xh = 1
@@ -250,7 +386,21 @@ def calc_time_till_drying(enu, theta):
 
 
 def get_drytime_fac(h, theta):
-    # Get factor required to calculate the dimensionless time untill drying starts
+    """
+    Get factor required to calculate the dimensionless time until drying starts.
+
+    Parameters
+    ----------
+    h : float
+        The variable h.
+    theta : float
+        The dimensionless temperature rise required for the start of surface drying.
+
+    Returns
+    -------
+    float
+        The factor required to calculate the dimensionless time until drying starts.
+    """
     a = 0.7478556
     b = 0.4653628
     c = 0.1282064
@@ -260,12 +410,39 @@ def get_drytime_fac(h, theta):
 
 # Subroutines of Start
 def adjust_drytime(interaction_index, fire_env_temp, mean_surface_temp, theta, wet_cond, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
-    # Estimate the time when a fuel component will start to exprience surface drying
+    """
+    Estimate the time when a fuel component will start to experience surface drying.
+
+    Parameters
+    ----------
+    interaction_index : int
+        The index of the interaction matrices.
+    fire_env_temp : float
+        The fire environment temperature in K.
+    mean_surface_temp : float
+        The mean surface temperature in K.
+    theta : float
+        The dimensionless temperature rise required for the start of surface drying.
+    wet_cond : float
+        The thermal conductivity of moist fuel.
+    fuel_component : FuelComponent
+        An instance of the FuelComponent class, containing the fuel component data.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+    
+    Returns
+    -------
+    float
+        The time when a fuel component will start to experience surface drying.
+    """
+    hf, hb, en = calc_heatflux(interactions.diam[interaction_index], fire_env_temp, mean_surface_temp, wet_cond, env_var.u, env_var.d)
     # hf = film heat transfer coefficient
     # hb = "effective" film heat transfer coefficient including radiation heat transfer
     # en = themodified Nusselt number used to estimate onset of surface drying
-    # theta = dimensionless temperature rise required for the start of surface drying
-    hf, hb, en = calc_heatflux(interactions.diam[interaction_index], fire_env_temp, mean_surface_temp, wet_cond, env_var.u, env_var.d)
     time_till_drying = calc_time_till_drying(en, theta) #dimentionless time required to acheive dimensionless temperature rise required for the start of drying
     wet_capacity = sim_params.dry_htcapacity + fuel_component.fmois * sim_params.h2o_htcapacity #heat capacity of wet fuel component
     fac = ((0.5 *interactions.diam[interaction_index]) ** 2 / wet_cond) * fuel_component.dendry * wet_capacity #account for changing fac as drying occurs
@@ -273,31 +450,96 @@ def adjust_drytime(interaction_index, fire_env_temp, mean_surface_temp, theta, w
     return drying_start_time
 
 def get_time_to_ignition(dt, fire_env_temp, interaction_index, fuel_component:FuelComponent, interactions:ComponentInteraction, sim_params:GlobalStatic, env_var:PointDynamic):
-    # Estimate the time untill ignition in seconds including drying and ignition delay
+    """
+    Estimate the time until ignition in seconds including drying and ignition delay.
+
+    Parameters
+    ----------
+    dt : float
+        The time step.
+    fire_env_temp : float
+        The fire environment temperature in K.
+    interaction_index : int
+        The index of the interaction matrix.
+    fuel_component : FuelComponent
+        An instance of the FuelComponent class, containing the fuel component data.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+
+    Returns
+    -------
+    float
+        The time until ignition in seconds.
+    """
+    surf_temp = 0.5 * (sim_params.dry_temp + fuel_component.tpig) #surface temperature = average surface drying temp and ignition temp
+    hf, hb, en = calc_heatflux(interactions.diam[interaction_index], fire_env_temp, surf_temp, sim_params.dry_cond, env_var.u, env_var.d) 
     # hf = film heat transfer coefficient
     # hb = "effective" film heat transfer coefficient including radiation heat transfer
     # en = themodified Nusselt number used to estimate onset of surface drying)
     # u = wind speed 
     # d = fuelbed height
-    surf_temp = 0.5 * (sim_params.dry_temp + fuel_component.tpig) #surface temperature = average surface drying temp and ignition temp
-    hf, hb, en = calc_heatflux(interactions.diam[interaction_index], fire_env_temp, surf_temp, sim_params.dry_cond, env_var.u, env_var.d)   
     interactions.tcum[interaction_index]  = max((fire_env_temp - surf_temp) * (dt-interactions.tdry[interaction_index]), 0.0) 
     interactions.qcum[interaction_index]  = hb * interactions.tcum[interaction_index] #cumulative heat input to larger of pair , J / sq m 
     dt_ignition = calc_ignition_time( sim_params.dry_temp, fuel_component.tpig, fire_env_temp, sim_params.dry_cond, sim_params.dry_htcapacity, fuel_component.fmois, fuel_component.dendry, hb, env_var.tamb)
     return interactions.tdry[interaction_index] + dt_ignition 
 
 def get_burn_rate_factor(fuel_component:FuelComponent, sim_params:GlobalStatic):
-    # Calculate the empirical burn rate factor (J/cu m -K)
+    """
+    Calculate the empirical burn rate factor (J/cu m -K).
+
+    Parameters
+    ----------
+    fuel_component : FuelComponent
+        An instance of the FuelComponent class, containing the fuel component data.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+
+    Returns
+    -------
+    float
+        The empirical burn rate factor.
+    """
     fuel_component.alfa = sim_params.dry_cond / (fuel_component.dendry * sim_params.dry_htcapacity) # dry thermal diffusivity of component , sq m / s
     delm = 1.67 * fuel_component.fmois                  # effect of moisture on burning rate (scale factor)
     component_heat = fuel_component.dendry / 446.0      # effect of componant mass density (empirical)
     return component_heat * 2.01e06 * (1.0 + delm)      # normalize out driving temperature difference to average value of experiments used to find above constants
     
-def calc_burning_rates(dt, tf, rindef, amount_consumed, all_fuels:list, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic, con:Consumption):
-    # Go through all component pairs and establish burning rates (wodot) in kg m-2 s-1. For all componants that are ignited, extrapolate to end of timestep dt
-    # hf = film heat transfer coefficient
-    # hb = "effective" film heat transfer coefficient including radiation heat transfer
-    # en = themodified Nusselt number used to estimate onset of surface drying)
+def calc_burning_rates(dt, fire_env_temp, rindef, amount_consumed, all_fuels:list, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic, con:Consumption):
+    """
+    Go through all component pairs and establish burning rates (wodot) in kg m-2 s-1 and amount consumed (WOO). For all components that are ignited, extrapolate to end of timestep dt.
+
+    Parameters
+    ----------
+    dt : float
+        The time step.
+    fire_env_temp : float
+        The fire environment temperature in K.
+    rindef : float
+        The index of the interaction.
+    amount_consumed : float
+        The amount of fuel consumed.
+    all_fuels : list
+        A list of all fuels.
+    fuel_component : FuelComponent
+        An instance of the FuelComponent class, containing the fuel component data.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+    con : Consumption
+        An instance of the Consumption class, containing the consumption data.
+        
+    Returns:
+    --------
+    float
+        The amount of fuel consumed.
+    """
     interaction_index = 0
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
         row_length = i + 2
@@ -310,8 +552,11 @@ def calc_burning_rates(dt, tf, rindef, amount_consumed, all_fuels:list, fuel_com
         else: #ignited
             surf_temp = sim_params.char_temp # surface temp is char temp
             for j in range(row_length):
-                hf, hb, en = calc_heatflux(interactions.diam[interaction_index], tf, surf_temp, sim_params.dry_cond, env_var.u, env_var.d) 
-                interactions.qdot[interaction_index][0] = hb * max((tf - surf_temp), 0.0) # history ( post ignite ) of heat transfer rate 
+                hf, hb, en = calc_heatflux(interactions.diam[interaction_index], fire_env_temp, surf_temp, sim_params.dry_cond, env_var.u, env_var.d)
+                # hf = film heat transfer coefficient
+                # hb = "effective" film heat transfer coefficient including radiation heat transfer
+                # en = themodified Nusselt number used to estimate onset of surface drying) 
+                interactions.qdot[interaction_index][0] = hb * max((fire_env_temp - surf_temp), 0.0) # history ( post ignite ) of heat transfer rate 
                 burn_time = dt - interactions.tign[interaction_index] # time since ignition
                 interactions.acum[interaction_index] = (sim_params.dry_cond / hb) ** 2 * burn_time # heat pulse area for historical rate averaging
                 interactions.ddot[interaction_index] = interactions.qdot[interaction_index][0] * fuel_component.work # diameter reduction rate, larger of pair (m/s)
@@ -340,8 +585,31 @@ def calc_burning_rates(dt, tf, rindef, amount_consumed, all_fuels:list, fuel_com
     return amount_consumed
     
 def start(all_fuels, dt, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic, con:Consumption):
-    # Initialize time varying quantities. The diameter reduction rate of fuel component i is given by the product of the rate of heat transfer to it, per
-    # unit surface area, and the quantity work(i)
+    """
+    Initialize time varying quantities and make first estimate of drying times for all components. This is the first time step of the BURNUP model.
+    The diameter reduction rate of fuel component i is given by the product of the rate of heat transfer to it, 
+    per unit surface area, and the quantity work(i).
+
+    Parameters
+    ----------
+    all_fuels : list
+        A list of all fuel components.
+    dt : float
+        The time step.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+    con : Consumption
+        An instance of the Consumption class, containing the consumption data.
+
+    Returns
+    -------
+    float
+        0
+    """
     amount_consumed = 0
     for i, fuel_component in enumerate(all_fuels): # loop through fuel components
         burn_rate_factor =  get_burn_rate_factor(fuel_component, sim_params)
@@ -411,9 +679,30 @@ def start(all_fuels, dt, interactions:ComponentInteraction, env_var:PointDynamic
 
 
 # Subroutines of Step
-
 def get_preignite_params(i, j, duff_fi, env_var:PointDynamic, interacting_component:FuelComponent):
-    # Set mixing ratio and fi for a given component interaction scenario
+    """
+    Set mixing ratio and fire intensity for a given component interaction scenario.
+
+    Parameters
+    ----------
+    i : int
+        The index of the current fuel component.
+    j : int
+        The index of the interacting fuel component.
+    duff_fi : float
+        The fire intensity of the duff.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+    interacting_component : FuelComponent
+        An instance of the FuelComponent class, representing the interacting fuel component.
+
+    Returns
+    -------
+    float
+        The mixing ratio.
+    float
+        The fire intensity.
+    """
     if j == 0: # Interacts with duff, not other components
        r = env_var.r0
        fire_intensity = env_var.fire_intensity + duff_fi
@@ -425,9 +714,42 @@ def get_preignite_params(i, j, duff_fi, env_var:PointDynamic, interacting_compon
        fire_intensity = env_var.fire_intensity + interacting_component.flit * interacting_component.fint
     return r, fire_intensity
 
-def calc_mean_heatflux(interaction_index, tnext, dt, fi, r, tamb, diameter, surf_temp, ignition_time, tifi, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
-    # Calculate average heat transfer per second J m-2 s-1
-    fire_env_temp = calc_fire_env_temp(fi, r, tamb)
+def calc_mean_heatflux(interaction_index, tnext, dt, fire_intensity, r, tamb, diameter, surf_temp, ignition_time, tifi, fuel_component:FuelComponent, interactions:ComponentInteraction, env_var:PointDynamic, sim_params:GlobalStatic):
+    """
+    Calculate average heat transfer per second J m-2 s-1.
+
+    Parameters
+    ----------
+    interaction_index : int
+        The index of the current interaction.
+    tnext : float
+        The next at the start of the next timestep.
+    dt : float
+        The time step.
+    fire_intensity : float
+        The fire intensity.
+    r : float
+        The mixing ratio.
+    tamb : float
+        The ambient temperature in K.
+    diameter : float
+        The diameter of the fuel component.
+    surf_temp : float
+        The surface temperature of the fuel component in K.
+    ignition_time : float
+        The time of ignition in s.
+    tifi : float
+        The end of the ignition phase in s.
+    fuel_component : FuelComponent
+        An instance of the FuelComponent class, representing the current fuel component.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+    """
+    fire_env_temp = calc_fire_env_temp(fire_intensity, r, tamb)
     hf, hb, en = calc_heatflux(diameter, fire_env_temp, surf_temp, sim_params.dry_cond, env_var.u, env_var.d)
     heatflux = hb * max(fire_env_temp - surf_temp, 0.0) # heat transfer rate
     ignition_timing = max(ignition_time, tifi) # time of ignition or end of ignition phase
@@ -465,15 +787,50 @@ def calc_mean_heatflux(interaction_index, tnext, dt, fi, r, tamb, diameter, surf
 
 
 def drying_not_burning(i, j, interaction_index, dt, tnext, tnow, drying_time, duff_fi, rindef, amount_consumed, env_var:PointDynamic, fuel_component:FuelComponent, interacting_component:FuelComponent, interactions:ComponentInteraction, sim_params:GlobalStatic):
-    # Update heat transfer related values for fuel components that are experiencing surface drying but not burning, and make a new estimate of ignition time
-    # hf = film heat transfer coefficient
-    # hb = "effective" film heat transfer coefficient including radiation heat transfer
-    # en = themodified Nusselt number used to estimate onset of surface drying)
+    """
+    Update heat transfer related values for fuel components that are experiencing surface drying but not burning, and make a new estimate of ignition time.
+
+    Parameters
+    ----------
+    i : int
+        The index of the current fuel component.
+    j : int
+        The index of the interacting fuel component.
+    interaction_index : int
+        The index of the current interaction.
+    dt : float
+        The time step.
+    tnext : float
+        The next at the start of the next timestep.
+    tnow : float
+        The current time.
+    drying_time : float
+        The time when drying starts.
+    duff_fi : float
+        The fire intensity of the duff.
+    rindef : float
+        The mixing ratio.
+    amount_consumed : float
+        The amount of fuel consumed.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+    fuel_component : FuelComponent
+        An instance of the FuelComponent class, representing the current fuel component.
+    interacting_component : FuelComponent
+        An instance of the FuelComponent class, representing the interacting fuel component.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+    """
     r, fire_intensity = get_preignite_params(i, j, duff_fi, env_var, interacting_component)
     fire_env_temp = calc_fire_env_temp(fire_intensity, r, env_var.tamb)
     surf_temp = env_var.tamb
     dia = interactions.diam[interaction_index]
     hf, hb, en = calc_heatflux(interactions.diam[interaction_index], fire_env_temp, surf_temp, sim_params.dry_cond, env_var.u, env_var.d)
+    # hf = film heat transfer coefficient
+    # hb = "effective" film heat transfer coefficient including radiation heat transfer
+    # en = themodified Nusselt number used to estimate onset of surface drying)
     dqdt = hb * max(0.0, fire_env_temp - surf_temp) #heat transfer rate
     interactions.qcum[interaction_index] += dqdt * dt # cumulative heat input to larger of pair , J / sq m
     interactions.tcum[interaction_index] += max(0.0, fire_env_temp - surf_temp) * dt # cumulative temp integral for qcum ( drying )
@@ -491,12 +848,39 @@ def drying_not_burning(i, j, interaction_index, dt, tnext, tnow, drying_time, du
         
 
 def ignite_before_tnext(fire_env_temp, dia, amount_consumed, interaction_index, dt, tnext, tnow, env_var:PointDynamic, fuel_component:FuelComponent, interactions:ComponentInteraction, sim_params:GlobalStatic):
-    # If larger component will ignite before time step is over, interpolate.
+    """
+    If larger component will ignite before time step is over, interpolate the consumed amounts.
+
+    Parameters
+    ----------
+    fire_env_temp : float
+        The fire environment temperature.
+    dia : float
+        The diameter of the fuel component.
+    amount_consumed : float
+        The amount of fuel consumed.
+    interaction_index : int
+        The index of the current interaction.
+    dt : float
+        The time step.
+    tnext : float
+        The next at the start of the next timestep.
+    tnow : float
+        The current time.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+    fuel_component : FuelComponent
+        An instance of the FuelComponent class, representing the current fuel component.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+    """
+    surf_temp = sim_params.char_temp
+    hf, hb, en = calc_heatflux(interactions.diam[interaction_index], fire_env_temp, surf_temp, sim_params.dry_cond, env_var.u, env_var.d)
     # hf = film heat transfer coefficient
     # hb = "effective" film heat transfer coefficient including radiation heat transfer
     # en = themodified Nusselt number used to estimate onset of surface drying) 
-    surf_temp = sim_params.char_temp
-    hf, hb, en = calc_heatflux(interactions.diam[interaction_index], fire_env_temp, surf_temp, sim_params.dry_cond, env_var.u, env_var.d)
     interactions.qdot[interaction_index][0] = hb * max(fire_env_temp - surf_temp, 0.0)
     interactions.ddot[interaction_index] = interactions.qdot[interaction_index][0] * fuel_component.work
     time_alight = tnext - interactions.tign[interaction_index]
@@ -532,6 +916,33 @@ def step(all_fuels, dt, curent_timestep, current_time, duff_fi, interactions:Com
     #  qdot =  history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
     #  ddot =  diameter reduction rate , larger of pair , m / s
     #  wodot = dry loading loss rate for larger of pair
+    """
+    Update status of all fuel component pairs. This is run every timestep.
+
+    Parameters
+    ----------
+    all_fuels : list
+        A list of all fuels.
+    dt : float
+        The time step.
+    curent_timestep : int
+        The number of timesteps that have already occured including the current one.
+    current_time : float
+        The current time.
+    duff_fi : float
+        The fire intensity of the duff.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables at a specific point in time.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+
+    Returns
+    -------
+    float
+        The amount of fuel consumed.
+    """
     
     tnow = current_time
     tnext = tnow + dt 
@@ -578,7 +989,7 @@ def step(all_fuels, dt, curent_timestep, current_time, duff_fi, interactions:Com
 
                 if dia_next <= 0.0 and interactions.ddot[interaction_index] > 0.0: #consumption finishes this timestep
                     interactions.tout[interaction_index] = tnow + interactions.diam[interaction_index] / interactions.ddot[interaction_index]
-                else: #still fuel left to consume
+                elif dia_next != interactions.diam[interaction_index]: #still fuel left to consume
                     interactions.tout[interaction_index] = tnow + (interactions.diam[interaction_index] / (interactions.diam[interaction_index] - dia_next)) * dt 
 
                 if qdavg <= sim_params.maxstep:  
@@ -670,8 +1081,29 @@ def step(all_fuels, dt, curent_timestep, current_time, duff_fi, interactions:Com
 
 
 def duff_burn(duff_load, duff_moisture, percent_duff_con, dufftype:e_DuffType):
-    # calculate duff burning rate (intensity), duff duration of burning, and amount duff consumed per timestep. 
-    # Duff load in kg m-2
+    """
+    Calculate duff burning rate (intensity), duff duration of burning, and amount duff consumed per timestep.
+
+    Parameters
+    ----------
+    duff_load : float
+        The duff load in kg/m^2.
+    duff_moisture : float
+        The moisture content of the duff.
+    percent_duff_con : float
+        The percentage of duff consumed.
+    dufftype : e_DuffType
+        The type of duff.
+
+    Returns
+    -------
+    dcon_dt : float
+        The amount of duff consumed per timestep.
+    burn_duration : float
+       Time untill duff will burn out.
+    duff_fireintensity : float
+        The intensity of the duff fire.
+    """
     duff_fireintensity = 0
     burn_duration = 0
     dcon_dt = 0
@@ -695,14 +1127,28 @@ def duff_burn(duff_load, duff_moisture, percent_duff_con, dufftype:e_DuffType):
     return dcon_dt, burn_duration, duff_fireintensity # duff consumed per timestep
 
 def get_duff_fireintensity(mois, dufftype:e_DuffType):
-    # Calculate duff fire intensity based on the duff type 
-    if dufftype == e_DuffType.PeatLow:
+    """
+    Calculate the intensity of the duff fire.
+
+    Parameters
+    ----------
+    duff_moisture : float
+        The moisture content of the duff.
+    dufftype : e_DuffType
+        The type of duff.
+
+    Returns
+    -------
+    duff_fireintensity : float
+        The intensity of the duff fire.
+    """
+    if dufftype == e_DuffType.PeatLow.name:
         fire_intensity = 11.25 - (4.05 * mois)   
-    elif dufftype == e_DuffType.PeatHigh:
+    elif dufftype == e_DuffType.PeatHigh.name:
         fire_intensity = 15.00 - (5.40 * mois)
-    elif dufftype == e_DuffType.DuffLow:
+    elif dufftype == e_DuffType.DuffLow.name:
         fire_intensity = 18.75 - (6.75 * mois)
-    elif dufftype == e_DuffType.DuffHigh:
+    elif dufftype == e_DuffType.DuffHigh.name:
         fire_intensity = 22.50 - ( 8.10 * mois )
     else:    
         fire_intensity = 11.25 - (4.05 * mois) #default
@@ -711,21 +1157,40 @@ def get_duff_fireintensity(mois, dufftype:e_DuffType):
     
 
 def get_area_of_influence(fuel_component:FuelComponent, interacting_component:FuelComponent):
-    # Calculate the area around a fuel component that will experience heatflux from said component burning.  
+    """
+    Calculate the area around a fuel component that will experience heatflux from said component burning.
+
+    Parameters
+    ----------
+    fuel_component : FuelComponent
+        An instance of the FuelComponent class representing the fuel component that is burning.
+    interacting_component : FuelComponent
+        An instance of the FuelComponent class representing the fuel component that is interacting with the burning fuel component.
+
+    Returns
+    -------
+    area : float
+        The area around the fuel component that will experience heatflux from said component burning.
+    """   
     ak = 3.25 * math.exp(-20.0 * (interacting_component.fmois ** 2)) # ak is a dimensionless parameter that scales the platform area of a particle to its area of influence.
     scaled_sigma = ak * fuel_component.sigma / math.pi #scaled surface area to volume ratio
     area = scaled_sigma * interacting_component.wdry / interacting_component.dendry #multiply sigma (A/V) by volume (mass/density) to get area
     return area
 
 
-def init_interactions(all_fuels:list, interactions:ComponentInteraction):
-    # Computes the interaction array xmat which apportions the influence of smaller and equal size pieces on each size class for the
-    # purpose of establishing the rates at which the elements burn out. Input quantities are:  wdry , the ovendry mass per unit area of each
-    # element available for burning after the passage of the igniting surface fire;  sigma , the particle's surface / volume ratio , and dendry , the
-    # ovendry mass density of the particle; ak a dimensionless parameter that scales the planform area of a particle to its area of influence. 
-    # It is assumed that the lists are ordered on size class (nonincreasing surface / volume ratio). List "alone" gives the fraction of each loading that
-    # is not influenced by any other category. 
-    # The alone element is the smallest component that does not interact with any other components, but it may interact with duff. 
+def init_interactions(all_fuels:list, interactions:ComponentInteraction):    
+    """
+    Compute the interaction array (xmat) which apportions the influence of smaller and equal size pieces on each size class for the
+    purpose of establishing the rates at which the elements burn out.
+    It is assumed that the fuel components in the all_fuels list are ordered on size class (nonincreasing surface / volume ratio (sigma)), increassing fuel moisture, and density. List "alone" gives the fraction of each loading that is not influenced by any other category. The alone element does not interact with any other components, but it may interact with duff. 
+
+    Parameters
+    ----------
+    all_fuels : list
+        A list of all fuel components, each represented by an instance of the FuelComponent class.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    """
     
     interaction_index = 0 #start at the unused element of the matrix
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
@@ -760,7 +1225,16 @@ def init_interactions(all_fuels:list, interactions:ComponentInteraction):
         interaction_index = interaction_index + row_length # increment by previous row length
 
 def init_burnup_arrays(all_fuels, interactions:ComponentInteraction):
-    # Set up initial interaction influences, diameters and loads for burnup
+    """
+    Set up initial interaction influences, diameters and loads for burnup.
+
+    Parameters
+    ----------
+    all_fuels : list
+        A list of all fuel components, each represented by an instance of the FuelComponent class.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    """
     init_interactions(all_fuels, interactions)   
     interaction_index = 0
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
@@ -776,7 +1250,23 @@ def init_burnup_arrays(all_fuels, interactions:ComponentInteraction):
 
 def save_con_per_dt(is_init, now, all_fuel, interactions:ComponentInteraction, con:Consumption):
     interaction_index = 0
-    # Save the amount of each component at the start of the timestep (lst), the end of the timestep (cur), and the amount consumed (dif).  
+    """
+    Save the amount of each component at the start of the timestep (lst), the end of the timestep (cur), and the amount consumed (dif).
+    Similar to save_consumed_amounts, this version is just for testing. 
+
+    Parameters
+    ----------
+    is_init : int
+        A flag indicating whether it's the initial step.
+    now : float
+        The current time.
+    all_fuel : list
+        A list of all fuels, each represented by an instance of the FuelComponent class.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    con : Consumption
+        An instance of the Consumption class, containing the consumption data.
+    """  
     for i, fuel_component in enumerate(all_fuel): #loop through fuel components
         row_length = i + 2  #each 'row' contains i+2 elements (i+1 elements plus 'alone' element)
         con.dr_Cur[i] = sum(interactions.WOO[interaction_index : interaction_index + row_length])
@@ -795,7 +1285,23 @@ def save_con_per_dt(is_init, now, all_fuel, interactions:ComponentInteraction, c
 
 
 def burnup_arrays_tocsv(fh, d_time, interactions):
-    # Save all data from the burnup interaction arrays to a csv for testing/debugging
+    """
+    Save the amount of each component at the start of the timestep (lst), the end of the timestep (cur), and the amount consumed (dif).
+    This is used for debugging only. 
+
+    Parameters
+    ----------
+    is_init : int
+        A flag indicating whether it's the initial step.
+    now : float
+        The current time.
+    all_fuel : list
+        A list of all fuels, each represented by an instance of the FuelComponent class.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    con : Consumption
+        An instance of the Consumption class, containing the consumption data.
+    """
     row = [interactions.xmat, interactions.tdry, interactions.tign, interactions.tout, interactions.WOO, interactions.wodot, interactions.diam, interactions.ddot, interactions.qcum, interactions.tcum, interactions.acum]
     
     verybignumber = 1000000
@@ -806,7 +1312,18 @@ def burnup_arrays_tocsv(fh, d_time, interactions):
     fh.writerow([f'{d_time:04d}'] + row)
     
 def component_arrays_tocsv(fh, d_time, all_fuels):
-    # save all data from the burnup component arrays to a csv or testing/debugging
+    """
+    Save all data from the burnup component arrays to a csv for testing/debugging.
+
+    Parameters
+    ----------
+    fh : file handler
+        The file handler for the csv file.
+    d_time : float
+        The current time.
+    all_fuels : list
+        A list of all fuels, each represented by an instance of the FuelComponent class.
+    """
     maxno = 20
 
     wdry_list = np.zeros(maxno)
@@ -845,41 +1362,66 @@ def component_arrays_tocsv(fh, d_time, all_fuels):
     
     
 def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, sim_params:GlobalStatic, dufftype:e_DuffType, emi: Emission, ef: EmissionFactor, expef: Expanded_EmissionFactor):
-    # Run Burnup
-    # all_fuel is a list of all fuel components, type FuelComponent
-    # A FuelComponent has a:
-    #   dimensionless parameter that scales the planform area of a particle to its area of influence (ak),
-    #   ovendry mass loading kg / sq m (wdry), moisture content ,
-    #   fraction dry mass (fmois) ,
-    #   ovendry mass density kg / cu m (dendry),
-    #   surface to volume ratio 1 / m  (sigma),
-    #   dry thermal diffusivity of component sq m / s (alfa),
-    #   ignition temperature K (tpig),
-    #   fraction currently alight (flit), 
-    #   fraction currently out (fout),
-    #   correction to fi to compute local intensity that may be different due to i burning (fint), 
-    #   surface area of larger component (area), 
-    #   factor of heat transfer rate (work) 
-    # Each fuel component interacts with itself and all smaller components (interacting components). The smallest component is "alone", as it does not interact 
-    # with other components but may interact with duff if it has not burned out yet. 
-    # Parameters related to the component interactions are saved in arrays that are in the ComponentInteraction Class. These are indexed as triangle 
-    # matricies where each row is of length component index + 2 to account for the alone case. i is the component index and j is the interacting component index
-    # the interaction_index is the overall index for the interaction arrays, which are lower triangle matricies packed into a single dimensional arrays with the
-    # zeroes ommited. By definition the alone component can not interact with itself. 
-    # Therefore, "row length" = i + 2, and interaction_index = (row_length - 1)! + j - 1.   
-    # Interactions arrays:
-    #   Interaction matrix (xmat), 
-    #   time of drying start of the larger of each fuel component pair (tdry),
-    #   ignition time for the larger of each fuel component pair (tign), 
-    #   burnout time of larger component of pairs (tout), 
-    #   initial dry loading by interaction pairs (WOO), 
-    #   dry loading loss rate for larger of pair (wodot),
-    #   initial diameter , m [ by interaction pairs ] (diam),
-    #   diameter reduction rate , larger of pair , m / s (ddot),
-    #   cumulative heat input to larger of pair , J / sq m (qcum),
-    #   cumulative temp integral for qcum ( drying), (tcum),
-    #   heat pulse area for historical rate averaging (acum)
+    """
+    Run BURNUP.
+
+    Parameters
+    ----------
+    all_fuel : list
+        A list of all fuel components, each represented by an instance of the FuelComponent class.
+    dt : float
+        The time step.
+    flinput : FuelloadInput
+        An instance of the FuelloadInput class, containing the fuel load input data.
+    con_out : ConOutput
+        An instance of the ConOutput class, containing the consumption output data.
+    con : Consumption
+        An instance of the Consumption class, containing the consumption data.
+    env_var : PointDynamic
+        An instance of the PointDynamic class, containing the environmental variables.
+    interactions : ComponentInteraction
+        An instance of the ComponentInteraction class, containing the interactions between fuel components.
+    sim_params : GlobalStatic
+        An instance of the GlobalStatic class, containing the global static parameters.
+    dufftype : e_DuffType
+       Enum representing the type of duff.
        
+    Notes
+    -----
+    
+   A FuelComponent has a:
+    dimensionless parameter that scales the planform area of a particle to its area of influence (ak),
+    ovendry mass loading kg / sq m (wdry), moisture content ,
+    fraction dry mass (fmois) ,
+    ovendry mass density kg / cu m (dendry),
+    surface to volume ratio 1 / m  (sigma),
+    dry thermal diffusivity of component sq m / s (alfa),
+    ignition temperature K (tpig),
+    fraction currently alight (flit), 
+    fraction currently out (fout),
+    correction to fi to compute local intensity that may be different due to i burning (fint), 
+    surface area of larger component (area), 
+    factor of heat transfer rate (work) 
+   
+   Interactions arrays:
+     Interaction matrix (xmat), 
+     time of drying start of the larger of each fuel component pair (tdry),
+     ignition time for the larger of each fuel component pair (tign), 
+     burnout time of larger component of pairs (tout), 
+     initial dry loading by interaction pairs (WOO), 
+     dry loading loss rate for larger of pair (wodot),
+     initial diameter , m [ by interaction pairs ] (diam),
+     diameter reduction rate , larger of pair , m / s (ddot),
+     cumulative heat input to larger of pair , J / sq m (qcum),
+     cumulative temp integral for qcum ( drying), (tcum),
+     heat pulse area for historical rate averaging (acum)
+   
+   The "alone" component does not interact with other components but may interact with duff if it has not burned out yet. Parameters related to the component interactions are saved in arrays that are in the ComponentInteraction Class. These are indexed as triangle 
+   matricies where each row is of length component index + 2 to account for the alone case. i is the component index and j is the interacting component index
+   the interaction_index is the overall index for the interaction arrays, which are lower triangle matricies packed into a single dimensional arrays with the
+   zeroes ommited. By definition the alone component can not interact with itself. 
+   Therefore, "row length" = i + 2, and interaction_index = (row_length - 1)! + j - 1.  
+    """
     # open csvs where all the data gets dumped for debugging
     interactions_csv = open('brn_out_py.csv', 'w', newline='')
     brn_out_py = csv.writer(interactions_csv, quoting=csv.QUOTE_MINIMAL)
@@ -889,7 +1431,7 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
     brn_comp_py.writerow(['time','wdry','fmois','dendry','sigma','alfa','tpig','flit','fout','fint','area','work','key']) #write header of csv
     
      
-    if (sim_params.ntimes & len(all_fuel) == 0): #nothing to run
+    if (sim_params.ntimes == 0 & len(all_fuel) == 0): #nothing to run
         logging.warning(f"ntimes = {sim_params.ntimes}, fuelbed size = {len(all_fuel)}") 
         
     init_burnup_arrays(all_fuel, interactions)
