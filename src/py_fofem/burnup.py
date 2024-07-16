@@ -1,10 +1,11 @@
 import logging
 import math
 import numpy as np
-from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, GlobalStatic, PointDynamic, Consumption, ConOutput, e_DuffType
-from .sfi import consume_hershr_firstmin, consume_hershr
-from .es_calc import FIC_Put
+from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, GlobalStatic, PointDynamic, Consumption, ConOutput, e_DuffType, Emission, EmissionFactor, Expanded_EmissionFactor
+from .sfi import consume_hershr_firstmin, consume_hershr, hershr_consumefirst
+from .es_calc import FIC_Put, es_calc, ES_Calc_New, FIC, save_consumed_amounts
 import csv
+from .utils import tpa_to_kisq
 
 
 
@@ -71,7 +72,8 @@ def calc_fire_intensity(all_fuels, interactions:ComponentInteraction, con:Consum
     if con.fi_fudgefac2 != 0:                              
           interactions.wodot[1]= con.fi_fudgefac2
           con.fi_fudgefac2 = 0 
- 
+    s_fic = FIC(all_fuels)
+    s_fic.initialize_s_FIC()
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
         row_length = i + 2  #each 'row' contains i+2 elements (i+1 elements plus 'alone' element)
         wnoduff = sum(interactions.wodot[interaction_index + 1 : interaction_index + row_length]) #sum dry loading loss rate of larger component for all interactions
@@ -94,8 +96,8 @@ def calc_fire_intensity(all_fuels, interactions:ComponentInteraction, con:Consum
         else:
             total_smoldering = total_smoldering + wnoduff
             phase = "S"
-  
-        FIC_Put(fuel_component.sigma, fuel_component.dendry, component_fireintensity, test, wnoduff, phase, all_fuels)
+
+        fic = FIC_Put(fuel_component.sigma, fuel_component.dendry, component_fireintensity, test, wnoduff, phase, s_fic)
         
         fi_sum = fi_sum + component_fireintensity #total fire intensity for all components
         interaction_index = interaction_index + row_length
@@ -104,7 +106,7 @@ def calc_fire_intensity(all_fuels, interactions:ComponentInteraction, con:Consum
     total_consumed = total_flaming + total_smoldering  
     if total_consumed > 0:
         con.percent_dwsmo = max(total_smoldering / total_consumed, 0) #percent consumed by smoldering
-    return fi_sum
+    return fi_sum, fic
 
 
 def calc_fire_env_temp(fire_intensity, r, tamb):
@@ -531,7 +533,7 @@ def step(all_fuels, dt, curent_timestep, current_time, duff_fi, interactions:Com
     #  ddot =  diameter reduction rate , larger of pair , m / s
     #  wodot = dry loading loss rate for larger of pair
     
-    tnow = current_time 
+    tnow = current_time
     tnext = tnow + dt 
     tifi = tnow - ((curent_timestep - 1) * dt)  # time when fire ignition phase ended ( at now = 1 )
     amount_consumed = 0
@@ -783,11 +785,11 @@ def save_con_per_dt(is_init, now, all_fuel, interactions:ComponentInteraction, c
     for i, fuel_component in enumerate(all_fuel): #loop through fuel components
         if is_init == 1:
             con.dr_Lst[i] = con.dr_Cur[i]
-            return 0
+        # return 0
 
-    for i, fuel_component in enumerate(all_fuel): #loop through fuel components
-        con.dr_Dif[i] = con.dr_Lst[i] - con.dr_Cur[i]
-        con.dr_Lst[i] = con.dr_Cur[i]
+    # for i, fuel_component in enumerate(all_fuel): #loop through fuel components
+    #     con.dr_Dif[i] = con.dr_Lst[i] - con.dr_Cur[i]
+    #     con.dr_Lst[i] = con.dr_Cur[i]
 
     return 0
 
@@ -842,7 +844,7 @@ def component_arrays_tocsv(fh, d_time, all_fuels):
 
     
     
-def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, sim_params:GlobalStatic, dufftype:e_DuffType):
+def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, sim_params:GlobalStatic, dufftype:e_DuffType, emi: Emission, ef: EmissionFactor, expef: Expanded_EmissionFactor):
     # Run Burnup
     # all_fuel is a list of all fuel components, type FuelComponent
     # A FuelComponent has a:
@@ -898,43 +900,68 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
     available_hershr = con_out.herb_con + con_out.shrub_con #total herbaceous and shrub load available for consumption
 
     component_arrays_tocsv(brn_comp_py, 0, all_fuel) # save initial conditions to debugging csv
+    save_con_per_dt(1, 0, all_fuel, interactions, con)
     
-    # do the first time step (60 seconds default)
     start(all_fuel, time, interactions, env_var, sim_params, con)
-    env_var.fire_intensity = calc_fire_intensity(all_fuel, interactions, con, sim_params)
+    env_var.fire_intensity, fic = calc_fire_intensity(all_fuel, interactions, con, sim_params)
     duff_consumed, available_duff = consume_duff(available_duff, duff_con_dt, 60)
+    # hershr_consumed = hershr_consumefirst(con_out, 60)
     crown_fireintensity = fire_intensity_bymass(con_out.canopy_con, 60) # calc fi from crown fire
-    hershr_fireintensity, available_hershr = consume_hershr_firstmin(available_hershr, sim_params) # calc fi from herbaceous and shrubs
+    hershr_fireintensity, available_hershr, hershr_con = consume_hershr_firstmin(available_hershr, sim_params) # calc fi from herbaceous and shrubs
+
     env_var.fire_intensity = env_var.fire_intensity + hershr_fireintensity 
-    #es_calc(con, emi, con_out, sim_params, env_var.fi) # save consumed amounts and apply emission factors
+    
+    hershr_kg = tpa_to_kisq(hershr_con)
+    # hershrcan += tpa_to_kisq(con_out.canopy_con)
+    
+    if sim_params.cri_int < 0:
+        es_calc(con, emi, ef, interactions, flinput, con_out, all_fuel, fic, duff_consumed, hershr_kg, time) # save consumed amounts and apply emission factors
+    
+    if sim_params.cri_int >= 0:
+        ES_Calc_New(con, con_out, emi, expef, flinput, interactions, all_fuel, fic, duff_consumed, hershr_kg, time)
+        
     if (time > duff_burn_duration): # past time when duff is burned out
         duff_fireintensity = 0
     
     # save things for testing and debugging
-    save_con_per_dt(0, now, all_fuel, interactions, con)
+    # save_con_per_dt(0, now, all_fuel, interactions, con)
     burnup_arrays_tocsv(brn_out_py, time, interactions)
     component_arrays_tocsv(brn_comp_py, time, all_fuel)
     for i in range (len(all_fuel)): 
         con.all_consumption[0][i] = round(max(con.dr_Cur[i], 0), 5) #now is 1-indexed
-
+    con.all_emissions[0][0] = con.con_fla
+    con.all_emissions[0][1] = con.con_smo
     # do timesteps (15s default)
     while now <= sim_params.ntimes:  # max time steps to do
         step(all_fuel, dt, now, time, duff_fireintensity, interactions, env_var, sim_params) # update parameters that vary with time
-        env_var.fire_intensity = calc_fire_intensity(all_fuel, interactions, con, sim_params) 
+        now = now + 1
+        time = time + dt
+        # print("current timestep:", time)
+        env_var.fire_intensity, fic = calc_fire_intensity(all_fuel, interactions, con, sim_params) 
         hershr_fireintensity, available_hershr = consume_hershr(available_hershr, sim_params)
         env_var.fire_intensity = env_var.fire_intensity + hershr_fireintensity
         duff_consumed, available_duff = consume_duff(available_duff, duff_con_dt, 15)  # duff that burns this time step
         if duff_consumed == 0:
             duff_fireintensity = 0
-        #es_calc(con, emi, con_out, sim_params, env_var.fi)
+        
+        if sim_params.cri_int < 0:
+            es_calc(con, emi, ef, interactions, flinput, con_out, all_fuel, fic, duff_consumed, available_hershr, time)
+        else:   
+            ES_Calc_New(con, con_out, emi, expef, flinput, interactions, all_fuel, fic, duff_consumed, available_hershr, time)
         
         #save things for testing
-        save_con_per_dt(0, now, all_fuel, interactions, con)
+        # save_con_per_dt(0, now, all_fuel, interactions, con)
         for i in range (len(all_fuel)): #loop through fuel components
-            con.all_consumption[now][i] = round(max(con.dr_Cur[i], 0), 5) #now is 1-indexed
-            
-        now = now + 1
-        time = time + dt
+            con.all_consumption[now - 1][i] = round(max(con.dr_Cur[i], 0), 5) #now is 1-indexed
+        con.all_emissions[now - 1][0] = con.con_fla
+        con.all_emissions[now - 1][1] = con.con_smo
+        # df = pd.DataFrame(con.all_emissions, columns=['con.fla', 'con.smo'])
+        # print(df)
+
+        # Save the DataFrame to a CSV file
+        # df.to_csv('all_emissions.csv', index=False)   
+        # now = now + 1
+        # time = time + dt
         
         # save things for debugging
         burnup_arrays_tocsv(brn_out_py, time, interactions)
@@ -944,7 +971,7 @@ def brn_run(all_fuel, dt, flinput: FuelloadInput, con_out: ConOutput, con:Consum
             if available_duff != 0:
                 continue
             break
-        
+           
     interactions_csv.close()
     components_csv.close()
     

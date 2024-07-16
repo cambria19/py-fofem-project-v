@@ -8,7 +8,7 @@ import py_fofem.duff as fd
 import py_fofem.burnup as brn
 import py_fofem.es_calc as es
 import py_fofem.utils as utils
-from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType
+from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType, Emission, Expanded_EmissionFactor
 
 
 def row_to_emifactor(row: list) -> EmissionFactor:
@@ -212,13 +212,17 @@ def main(lat, lon, date, fuelbed_name, timestep, fuel_moistures:list, ambient_te
     interactions = ComponentInteraction()
     sim_params = GlobalStatic()
     sigma_vals = SigmaVals()
+    emi = Emission()
+    ef = EmissionFactor()
+    fuel_component = FuelComponent()
+    expef = Expanded_EmissionFactor()
          
     load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, fuel_moistures, flinput) 
     component_list = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     save_inital_load(con_out, flinput)
     set_env_var(env_var,fuel_moistures, ambient_temp, windspeed, percent_crown_burn)
     hf.HSF_Mngr(flinput, con_out, env_var) # Calculate percent consumption of all non down woody fuels (herbaceous, shrub, canopy, duff), one time calculation
-    brn.brn_run(component_list, timestep, flinput, con_out, con, env_var, interactions, sim_params, dufftype) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
+    brn.brn_run(component_list, timestep, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, expef) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
     
     logging.debug(f"season = {flinput.season}, region = {flinput.region}, fuelcat = {fuelcat}")
     return con.all_consumption, flinput.season, flinput.region, con.tot_con_tpa

@@ -296,7 +296,8 @@ class GlobalStatic:
         self.hs_maxload60 = 10                                                  # max herb and shrub consumed in 60 seconds
         self.hs_maxload15 = self.hs_maxload60/4                                 # max herb and shrub consumed in 15 seconds
         self.fi_min = 0.1                                                       # minimum fire intensity required for burning
-        self.rindef = 1e30                                              
+        self.rindef = 1e30    
+        self.cri_int = -1                                                       # negative value indicates emissions calculated by es_calc, positive es_calc_new                                          
         
         
         
@@ -395,6 +396,7 @@ class Consumption:
         self.dr_Done = np.zeros(sim_params.maxno)
         self.dr_DD = np.zeros(sim_params.maxno)
         self.all_consumption = np.zeros((3001,sim_params.maxno))
+        self.all_emissions = np.zeros((3001, 2))
 
 
 
@@ -540,6 +542,8 @@ class ConOutput:
         # amount and percent consumed in Flaming and Smoldering (Ton/acre)
         self.fla_con = 0  # Total Flame Consumed
         self.smo_con = 0  # Total Smold Consumed
+        
+        self.hershr_first = 0 # Herb Shr consumed in first 60 seconds
     
         
 
