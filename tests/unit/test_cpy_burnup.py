@@ -9,6 +9,7 @@ from py_fofem.datatypes import *
 from py_fofem.run_fofem import build_fuelbed, set_env_var
 import py_fofem.herb_shrub_foliage as hs
 import py_fofem.utils as utils
+from py_fofem.es_calc import FIC
 
 def fofem_assert_equal(value_a, value_b, failure_string, abs_diff, nan_equal=1):
     assert ((value_a == pytest.approx(value_b, abs=abs_diff)) or (math.isnan(value_a) and math.isnan(value_b) and nan_equal)), failure_string
@@ -570,6 +571,9 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
     con = Consumption()
     fuel_component = FuelComponent()
     sigma_vals = SigmaVals()
+    emi = Emission()
+    ef = EmissionFactor()
+    expef = Expanded_EmissionFactor()
         
     
     errmess_cchar= ffi.new('char [100]')  
@@ -650,7 +654,7 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
     
     c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
     hs.hsf_manager(flinput, con_out, env_var)
-    fb.brn_run(all_fuels, 15, flinput, con_out, con, env_var, interactions, sim_params, dufftype)
+    fb.brn_run(all_fuels, 15, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, expef)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
 

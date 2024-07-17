@@ -437,6 +437,7 @@ double *get_dr_Cur();
 double *get_dr_Dif();
 double get_gf_TotConTPA();
 double *get_allcon();
+double *get_allemi();
 double *get_dr_FirInt();
 double *get_dr_MaxFirInt();
 double *get_dr_TotFueCon();
