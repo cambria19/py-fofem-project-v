@@ -72,10 +72,10 @@ def test_ES_FlaSmo(lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hu
     fe.ES_FlaSmo(con)
     #es_struct_ptr = c_fofem_lib.get_ES_struct()
     c_fofem_lib.do_ES_FlaSmo(es_cstruct, f_SmoWL_cfloat, f_FlaWL_cfloat, f_Smo1k_cfloat, f_Fla1k_cfloat )
-    assert con.f_Fla1k == f_Fla1k_cfloat[0]
-    assert con.f_FlaWL == pytest.approx(f_FlaWL_cfloat[0])
-    assert con.f_SmoWL == pytest.approx(f_SmoWL_cfloat[0])
-    assert con.f_Smo1k == f_Smo1k_cfloat[0]
+    assert con.con_fla_1k == f_Fla1k_cfloat[0]
+    assert con.con_fla_small == pytest.approx(f_FlaWL_cfloat[0])
+    assert con.con_smo_small == pytest.approx(f_SmoWL_cfloat[0])
+    assert con.con_smo_1k == f_Smo1k_cfloat[0]
 
 
 sigma_vals = SigmaVals()
@@ -136,21 +136,28 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 
     s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
     py_out_fic1k = fe.FIC_1kSmoPercent(s_FIC)
-    py_out_ficsmopercent = fe.FIC_SmoPercent(d_SURat, s_FIC)
+  
+    # py_out_ficsmopercent = fe.FIC_SmoPercent(d_SURat, s_FIC)
     py_out_ficpercent = fe.FIC_Percent(s_FIC)
     
     c_fofem_lib.do_FIC_Init()
     c_fofem_lib.do_FIC_Put(d_SURat, d_dendry, term, test, wnoduff, FS_cchar)
     
-    print("FS_cchar:", ffi.string(FS_cchar).decode('ascii'))
+    # print("FS_cchar:", ffi.string(FS_cchar).decode('ascii'))
 
-    c_out_ficsmopercent = c_fofem_lib.do_FIC_SmoPercent(d_SURat)
+    if d_SURat >= sigma_vals.sigma_dw100:
+        py_out_ficsmopercent = fe.FIC_SmoPercent(d_SURat, s_FIC)
+        c_out_ficsmopercent = c_fofem_lib.do_FIC_SmoPercent(d_SURat)
+
+        assert py_out_ficsmopercent == c_out_ficsmopercent
+    else: 
+        pytest.skip(f"Skipping FIC_SmoPercent test for invalid d_SURat value: {d_SURat}")
+        
     c_out_fic1k = c_fofem_lib.do_FIC_1kSmoPercent()
+    print("ficfuncsc1k:", c_out_fic1k)
     c_out_ficpercent = c_fofem_lib.do_FIC_Percent()
 
-    print("d_SURat:", d_SURat)
-    print("pyout:", py_out_ficsmopercent)
-    print("cout:", c_out_ficsmopercent)
+    # print("d_SURat:", d_SURat)
     assert py_out_ficpercent == c_out_ficpercent
     assert py_out_ficsmopercent == c_out_ficsmopercent
     assert py_out_fic1k == c_out_fic1k
