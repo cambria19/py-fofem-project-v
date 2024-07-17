@@ -8,7 +8,7 @@ import py_fofem.duff as fd
 import py_fofem.burnup as brn
 import py_fofem.es_calc as es
 import py_fofem.utils as utils
-from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType, e_FuelCat
+from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType, e_FuelCat, Emission, Expanded_EmissionFactor
 
 
 def row_to_emifactor(row: list) -> EmissionFactor:
@@ -392,7 +392,6 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
     interactions = ComponentInteraction()
     sim_params = GlobalStatic()
     sigma_vals = SigmaVals()
-    
     handler = utils.CustomHandler()
     logging.getLogger().addHandler(handler)
     
@@ -403,6 +402,13 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
     logging.info("Starting FOFEM run")
     load_fuel_data(lat, lon, date_time, fuelcat_enum, dufftype, fuelbed_name, fuel_moistures, flinput) 
     logging.info("loaded fuel data")
+    
+    emi = Emission()
+    ef = EmissionFactor()
+    expef = Expanded_EmissionFactor()
+         
+         
+    load_fuel_data(lat, lon, date, fuelcat, dufftype, fuelbed_name, fuel_moistures, flinput) 
     component_list = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     logging.info("built fuelbed")
     save_inital_load(con_out, flinput)
@@ -415,7 +421,7 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
         
         hf.hsf_manager(flinput, con_out, env_var) # Calculate percent consumption of all non down woody fuels (herbaceous, shrub, canopy, duff), one time calculation
         logging.info("hsf manager done")
-        brn.brn_run(component_list, timestep, flinput, con_out, con, env_var, interactions, sim_params, dufftype_enum, metdat_array) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
+        brn.brn_run(component_list, timestep, flinput, con_out, con, env_var, interactions, sim_params, dufftype_enum, emi, ef, expef, metdat_array) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
         logging.info("burnup done")
         logging.info("FOFEM done")
         

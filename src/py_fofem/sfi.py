@@ -67,7 +67,7 @@ def consume_hershr_firstmin(hershr_load, sim_params:GlobalStatic):
     # Fire intensity for entire load for 1 minute
     load_rm = max(hershr_load - f_TotCon, 0)
     hsfi = calc_hershr_fi(f_TotCon, 60.0)
-    return hsfi, load_rm
+    return hsfi, load_rm, f_TotCon
 
 def calc_hershr_fi(f_Con, f_Seconds):
     """
@@ -95,17 +95,16 @@ def calc_hershr_fi(f_Con, f_Seconds):
     return tot_fire_intensity
 
 
-#def HSB_Get(Con: ConOutput, Cons: Consumption, f_Seconds):
-#    # Calc the amount of Herb/shrub/branch consumed per timestep
-#    # Assuming all herb/shrub is consumed in first 60 secs
-#    # The amount consumed is calculated based on a linear decay function
-#    # Getting consumed amounts from previous herb/shrub calcs in HSF
-#    HerShr = Con.f_ShrCon + Con.f_HerCon #sum of consumed amounts for herb and shrub
-#    def calc_HS_consumed(HerShr, f_Seconds):
-#        if f_Seconds >= 60.0:
-#            return HerShr #full consumed amount since Herb/Shrub is depleted after 60 seconds
-#        else:
-#            HSremain = HerShr * (1 - (f_Seconds / 60.0)) #remaining amount that has yet to be consumed
-#            Cons.d_HSt = HerShr - HSremain #total amount that has been consumed
-#            return Cons.d_HSt
-#    calc_HS_consumed(HerShr, f_Seconds)
+def hershr_consumefirst(con_out: ConOutput, f_Seconds):
+   # Calc the amount of Herb/shrub/branch consumed per timestep
+   # Assuming all herb/shrub is consumed in first 60 secs
+   # The amount consumed is calculated based on a linear decay function
+   # Getting consumed amounts from previous herb/shrub calcs in HSF
+   HerShr = con_out.shrub_con + con_out.herb_con #sum of consumed amounts for herb and shrub
+   def calc_HS_consumed(HerShr, f_Seconds):
+       if f_Seconds >= 60.0:
+           return HerShr #full consumed amount since Herb/Shrub is depleted after 60 seconds
+       else:
+           HSremain = HerShr * (1 - (f_Seconds / 60.0)) #remaining amount that has yet to be consumed
+           con_out.hershr_first = HerShr - HSremain #total amount that has been consumed
+   calc_HS_consumed(HerShr, f_Seconds)
