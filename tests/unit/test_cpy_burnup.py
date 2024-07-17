@@ -313,7 +313,7 @@ def test_fireintensity(wodot):
     c_output = c_fofem_lib.do_FireIntensity(pcSmoCon_cdouble)
     py_output = fb.calc_fire_intensity(all_fuels, interactions, con, sim_params)
    
-    assert py_output == c_output
+    assert py_output[0] == c_output
     
 #test start
 

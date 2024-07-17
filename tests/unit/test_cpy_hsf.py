@@ -105,7 +105,7 @@ def test_hsf_manager_withc(cover_group, region, season, fuelcat, f_Shrub, f_Herb
     errmes_c = errmes_cchar[0]
     
     c_fofem_lib.HSF_Mngr(cons_input_cstruct, cons_output_cstruct, errmes_c)
-    hf.hsf_manager(flinput, con_out, env_var)
+    hf.HSF_Mngr(flinput, con_out, env_var)
     
     print(con_out.duff_post)
     print(con_out.duff_con)
