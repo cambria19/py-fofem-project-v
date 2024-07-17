@@ -44,13 +44,13 @@ list_all_seasons = e_Season.list()
     
 shrub_case_array = [
     #(equ, season, region, covergroup), 
-    [233, e_Season.Fall, list_all_regions, e_Covergroup.SageBrush],
-    [232, [e_Season.Spring, e_Season.Summer, e_Season.Winter], list_all_regions, e_Covergroup.SageBrush],
-    [233, [e_Season.Spring, e_Season.Winter], e_Region.SouthEast, e_Covergroup.Pocosin],
-    [235, [e_Season.Summer, e_Season.Fall], e_Region.SouthEast, e_Covergroup.Pocosin],
-    [236, list_all_seasons, list_all_regions, e_Covergroup.PinFlaWoo],
-    [231, list_all_seasons, list_all_regions, e_Covergroup.ShrubGroup],
-    [234, list_all_seasons, e_Region.SouthEast, list_all_covertypes]
+    [233, e_Season.Fall.name, list_all_regions, e_Covergroup.SageBrush.name],
+    [232, [e_Season.Spring.name, e_Season.Summer.name, e_Season.Winter.name], list_all_regions, e_Covergroup.SageBrush.name],
+    [233, [e_Season.Spring.name, e_Season.Winter.name], e_Region.SouthEast.name, e_Covergroup.Pocosin.name],
+    [235, [e_Season.Summer.name, e_Season.Fall.name], e_Region.SouthEast.name, e_Covergroup.Pocosin.name],
+    [236, list_all_seasons, list_all_regions, e_Covergroup.PinFlaWoo.name],
+    [231, list_all_seasons, list_all_regions, e_Covergroup.ShrubGroup.name],
+    [234, list_all_seasons, e_Region.SouthEast.name, list_all_covertypes]
     ]
 
 shrub_equation_dict = {

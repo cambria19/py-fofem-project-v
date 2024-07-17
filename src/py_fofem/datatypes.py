@@ -38,10 +38,10 @@ class e_Season(Enum):
 class e_Region(Enum):
     # regions
     No_Region = ""
-    SouthEast = "South East"
-    InteriorWest = "Interior West"
-    PacificWest = "Pacific West"
-    NorthEast = "North East"
+    SouthEast = "SouthEast"
+    InteriorWest = "InteriorWest"
+    PacificWest = "PacificWest"
+    NorthEast = "NorthEast"
     
     def list():
         return list(map(lambda x: x.value, e_Region._member_map_.values()))
