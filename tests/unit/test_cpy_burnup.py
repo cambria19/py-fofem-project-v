@@ -10,6 +10,7 @@ from py_fofem.run_fofem import build_fuelbed, set_env_var
 import py_fofem.herb_shrub_foliage as hs
 import py_fofem.utils as utils
 from py_fofem.es_calc import FIC
+import pkg_resources
 
 def fofem_assert_equal(value_a, value_b, failure_string, abs_diff, nan_equal=1):
     assert ((value_a == pytest.approx(value_b, abs=abs_diff)) or (math.isnan(value_a) and math.isnan(value_b) and nan_equal)), failure_string
@@ -311,9 +312,9 @@ def test_fireintensity(wodot):
 
         
     c_output = c_fofem_lib.do_FireIntensity(pcSmoCon_cdouble)
-    py_output = fb.calc_fire_intensity(all_fuels, interactions, con, sim_params)
+    py_output, fic = fb.calc_fire_intensity(all_fuels, interactions, con, sim_params)
    
-    assert py_output[0] == c_output
+    assert py_output == c_output
     
 #test start
 
@@ -562,14 +563,13 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
                                                                                     (15, 0, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer), #tnow < dryt, still coming up to drying temp
                                                                                     ]) 
    
-def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
+def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     interactions = ComponentInteraction()
     env_var = PointDynamic()
     sim_params = GlobalStatic()
     flinput = FuelloadInput()
     con_out = ConOutput()
     con = Consumption()
-    fuel_component = FuelComponent()
     sigma_vals = SigmaVals()
     emi = Emission()
     ef = EmissionFactor()
@@ -577,10 +577,8 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
         
     
     errmess_cchar= ffi.new('char [100]')  
-    filename_cchar= ffi.new('char [100]') 
     cons_cstruct = ffi.new('d_CI *')
     conout_cstruct = ffi.new("d_CO *")
-    c_gf_TotConTPA = ffi.new('double [20]')
     
     #set fuelbed data 
     c_fofem_lib.CI_Init(cons_cstruct)
@@ -606,18 +604,18 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
     cons_cstruct.cr_DufMoiMet =  b'Entire'
     cons_cstruct.cr_CoverGroup = str(covergroup)[13:].encode('ascii')
     
-    flinput.f_Lit = utils.tpa_to_kisq(cons_cstruct.f_Lit)  # Litter
-    flinput.f_DW1 = utils.tpa_to_kisq(cons_cstruct.f_DW1)   # 1 Hr, 0->1/4 inch
-    flinput.f_DW10 = utils.tpa_to_kisq(cons_cstruct.f_DW10)   # 10 Hr, 1/4 -> 1 inch
-    flinput.f_DW100 = utils.tpa_to_kisq(cons_cstruct.f_DW100)   # 100 Hr, 1 -> 3 inch
-    flinput.f_Snd_DW3_9 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW3)
-    flinput.f_Snd_DW9_20 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW6 + cons_cstruct.f_Snd_DW9)
-    flinput.f_Snd_DW20 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW20)
-    flinput.f_Rot_DW3_9 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW3)
-    flinput.f_Rot_DW9_20 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW6 + cons_cstruct.f_Rot_DW9)
-    flinput.f_Rot_DW20 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW20)
-    flinput.f_Duff = utils.tpa_to_kisq(cons_cstruct.f_Duff)  # Duff Load
-    flinput.f_DuffDepth = cons_cstruct.f_DufDep  # Depth
+    flinput.litter = utils.tpa_to_kisq(cons_cstruct.f_Lit)  # Litter
+    flinput.dw1 = utils.tpa_to_kisq(cons_cstruct.f_DW1)   # 1 Hr, 0->1/4 inch
+    flinput.dw10 = utils.tpa_to_kisq(cons_cstruct.f_DW10)   # 10 Hr, 1/4 -> 1 inch
+    flinput.dw100 = utils.tpa_to_kisq(cons_cstruct.f_DW100)   # 100 Hr, 1 -> 3 inch
+    flinput.dw3_9_sound = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW3)
+    flinput.dw9_20_sound = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW6 + cons_cstruct.f_Snd_DW9)
+    flinput.dw20_sound = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW20)
+    flinput.dw3_9_rot = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW3)
+    flinput.dw9_20_rot = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW6 + cons_cstruct.f_Rot_DW9)
+    flinput.dw20_rot= utils.tpa_to_kisq(cons_cstruct.f_Rot_DW20)
+    flinput.duff = utils.tpa_to_kisq(cons_cstruct.f_Duff)  # Duff Load
+    flinput.duffdepth = cons_cstruct.f_DufDep  # Depth
     flinput.region = region  # region
     flinput.season = season  # season
     flinput.fuelcat = fuelcat
@@ -650,11 +648,13 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
     c_fofem_lib.do_BRN_Init()
     c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
     
+    met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "static_metdata.csv"))).name
     all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
+    metdat_array = utils.csv_to_array(met_data_path)
     
     c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
     hs.hsf_manager(flinput, con_out, env_var)
-    fb.brn_run(all_fuels, 15, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, expef)
+    fb.brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, expef)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
 

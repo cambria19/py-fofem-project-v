@@ -38,8 +38,8 @@ def test_x_BRN_Intensity(f_Con, f_Seconds):
 @pytest.mark.parametrize("f_HS, f_LWFI", [
                   (4, 50,), #Tests FireInt, f_HS < x
                   (20, 50,),
-                  (3, 50,), #Tests FireInt, f_HS < x
-                  (290, 50,)
+                  (3, 20,), #Tests FireInt, f_HS < x
+                  (290, 75,)
                    ])
 def test_HSBI_FirstMinute(f_HS, f_LWFI):
       Con = Consumption()
@@ -49,34 +49,18 @@ def test_HSBI_FirstMinute(f_HS, f_LWFI):
       af_FI_cdouble = ffi.new('double *')
 
      
-      sfi, f_hs = consume_hershr_firstmin(f_HS, sim_params)
+      first_sfi, f_hs, totcon = consume_hershr_firstmin(f_HS, sim_params)
 
       c_fofem_lib.do_HSBI_FirstMinute(f_HS, f_LWFI, af_Con_cdouble, af_FI_cdouble)
 
-      assert sfi == pytest.approx(af_FI_cdouble[0])
-
-#Testing HSBI_Next function
-@pytest.mark.parametrize("lwfireint, f_HS", [
-                  (1.2, 50),
-                  (0.80, 50),
-                  (5, 30),
-                  (6, 8),
-                  (5, 20)
-                   ])
-def test_HSBI_Next(lwfireint, f_HS):
-      Con = Consumption()
-      sim_params = GlobalStatic()
-      # f_HS_cfloat = ffi.new('float *')
-      # f_LWFI_cfloat = ffi.new('float *')
-      af_Con_cdouble = ffi.new('double *')
-      af_FI_cdouble = ffi.new('double *')
-
-      f_LWFI = lwfireint
-     
-      sfi, f_hs = consume_hershr(f_HS, sim_params)
+      assert first_sfi == pytest.approx(af_FI_cdouble[0])
+      
+      load_rem = f_HS - totcon
+      next_sfi, f_hs = consume_hershr(load_rem, sim_params)
       c_fofem_lib.do_HSBI_Next(f_LWFI, af_Con_cdouble, af_FI_cdouble)
 
-      assert sfi == pytest.approx(af_FI_cdouble[0])
+      assert next_sfi == pytest.approx(af_FI_cdouble[0])
+
 
 #Testing HSB_Get Function when f_Seconds < 60
 #@pytest.mark.parametrize("f_ShrCon, f_HerCon, f_seconds", [

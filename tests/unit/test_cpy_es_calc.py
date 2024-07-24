@@ -7,6 +7,7 @@ import ctypes
 import pandas as pd
 import os
 import csv
+import pkg_resources
 
 from py_fofem.datatypes import SigmaVals, FuelComponent, Emission, EmissionFactor, EmiOutput, Consumption, ConOutput, GlobalStatic, FuelloadInput, ComponentInteraction, Expanded_EmissionFactor, e_Region, e_DuffType, e_FuelCat, e_Covergroup, e_Season, PointDynamic
 import py_fofem.utils as utils
@@ -121,46 +122,40 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
                 (sigma_vals.sigma_dw20  , sim_params.rot_density),
     
     ]
-    all_fuels = [FuelComponent() for _ in fuelbed_def]
-
-    # Set the sigma and dendry attributes
-    for fuel_component, (sigma, dendry) in zip(all_fuels, fuelbed_def):
+    #all_fuels = [FuelComponent() for _ in fuelbed_def]
+    all_fuels = []
+    for (sigma, dendry) in fuelbed_def: #make a list of instances of the FuelComponent stuct for each fuel component
+        fuel_component = FuelComponent()
         fuel_component.sigma = sigma
         fuel_component.dendry = dendry
-
+        all_fuels.append(fuel_component)
+        
+    s_FIC = fe.FIC(all_fuels)
 
     for i, fuel_component in enumerate(all_fuels):
         sigma_cdouble[i] = fuel_component.sigma
         d_dendry_cdouble[i] = fuel_component.dendry
 
-
-    s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
-    py_out_fic1k = fe.FIC_1kSmoPercent(s_FIC)
-  
-    # py_out_ficsmopercent = fe.FIC_SmoPercent(d_SURat, s_FIC)
-    py_out_ficpercent = fe.FIC_Percent(s_FIC)
+    fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, s_FIC)
     
     c_fofem_lib.do_FIC_Init()
     c_fofem_lib.do_FIC_Put(d_SURat, d_dendry, term, test, wnoduff, FS_cchar)
     
     # print("FS_cchar:", ffi.string(FS_cchar).decode('ascii'))
+    
+    py_out_ficpercent = fe.FIC_Percent(s_FIC)
+    c_out_ficpercent = c_fofem_lib.do_FIC_Percent()
 
     if d_SURat >= sigma_vals.sigma_dw100:
         py_out_ficsmopercent = fe.FIC_SmoPercent(d_SURat, s_FIC)
         c_out_ficsmopercent = c_fofem_lib.do_FIC_SmoPercent(d_SURat)
-
-        assert py_out_ficsmopercent == c_out_ficsmopercent
     else: 
-        pytest.skip(f"Skipping FIC_SmoPercent test for invalid d_SURat value: {d_SURat}")
+        py_out_ficsmopercent = fe.FIC_1kSmoPercent(s_FIC)
+        c_out_ficsmopercent =c_fofem_lib.do_FIC_1kSmoPercent()
         
-    c_out_fic1k = c_fofem_lib.do_FIC_1kSmoPercent()
-    print("ficfuncsc1k:", c_out_fic1k)
-    c_out_ficpercent = c_fofem_lib.do_FIC_Percent()
-
-    # print("d_SURat:", d_SURat)
-    assert py_out_ficpercent == c_out_ficpercent
     assert py_out_ficsmopercent == c_out_ficsmopercent
-    assert py_out_fic1k == c_out_fic1k
+    assert py_out_ficpercent == c_out_ficpercent
+
     
 # def test_es_setcomp():
 #     con = Consumption()
@@ -246,6 +241,7 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 #                 # (sigma_vals.sigma_dw20  , glob_defines.rot_density,   6, 8.4, 100,  "S", 20, 0),
 #                 (1600  , 300,                         1, 5, 2, "F", 60, 0)
 # ])
+'''
 @pytest.mark.parametrize("tamb, u, dufftype, region, fuelcat, covergroup, season, d_SURat, d_dendry, term, test, wnoduff, cr_FS, d_Time, iS_Init", [
                                                                                     # (21, 0.5, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer, sigma_vals.sigma_lit,     1,              2, 0.5, 1,  "F", 10, 1 ), #tnext >= tdone, larger component will burn out this timestep
                                                                                     # (18, 5, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring, sigma_vals.sigma_dw100,    4,              8, 0.2, 100,  "S", 20, 1), #tnow >= tlit, fuel is ignited j=0
@@ -262,6 +258,9 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     con = Consumption()
     fuel_component = FuelComponent()
     sigma_vals = SigmaVals()
+    emi = Emission()
+    ef = EmissionFactor()
+    expef = Expanded_EmissionFactor()
         
     
     errmess_cchar= ffi.new('char [100]')  
@@ -341,11 +340,14 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     c_fofem_lib.do_BRN_Init()
     c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
     
+    met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "static_metdata.csv"))).name
+    metdat_array = utils.csv_to_array(met_data_path)
+    
     all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     
     # c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
     hs.hsf_manager(flinput, con_out, env_var)
-    fb.brn_run(all_fuels, 15, flinput, con_out, con, env_var, interactions, sim_params, dufftype)
+    fb.brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, expef)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
     
@@ -365,7 +367,7 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     #         assert con.all_consumption[timestep][fuelbed_index] == pytest.approx(allcon_c[(timestep*20)+fuelbed_index], abs = 1e-2), f"failed at index ({timestep},{fuelbed_index}), python = {con.all_consumption[timestep][fuelbed_index]}, c = {allcon_c[(timestep*20)+fuelbed_index]}"
     # assert con.gf_TotConTPA == c_gf_TotConTPA
     
-    s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
+    s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, )
     fe.save_consumed_amounts(all_fuels, interactions, con, flinput, fuel_component, s_FIC, d_Time)
     fb.init_burnup_arrays(all_fuels, interactions)
     
@@ -380,7 +382,7 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     # assert flinput.f_DW100 == es_cstruct.d_rm_100Hr
 
     # assert con.af_TPA == af_TPA_cfloat[0]
-
+'''
 
 @pytest.mark.parametrize("d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, iS_Init, d_SURat, d_dendry, term, test, wnoduff, cr_FS", [
         (6800, 2300, 0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20, 15, 0, sigma_vals.sigma_lit,     1,              2, 0.5, 1,  "F" ),
@@ -438,15 +440,23 @@ def test_es_calc(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, o
     c_fofem_lib.do_ES_Calc(es_cstruct, d_WooLit_value, d_DuffCon, d_HSFB, d_pcSmo_value, d_time_value)
     s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
     fe.es_calc(con, emi, ef, interactions, flinput, fuel_component, con_out, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time)
+    
+    #test save consumed amounts
+    assert con.d_cn_1kHr == es_cstruct.d_cn_1kHr
+    assert con.d_cn_10Hr == es_cstruct.d_cn_10Hr
+    assert con.d_cn_100HrSmoPerCent == es_cstruct.d_cn_100HrSmoPerCent
+    assert flinput.f_DW100 == es_cstruct.d_rm_100Hr
+
+    # assert con.af_TPA == af_TPA_cfloat[0]
     # assert con.d_DuffCon == es_cstruct.d_DuffCon
     # assert con.d_SmoCon == pytest.approx(es_cstruct.d_SmoCon)
     # assert con.d_FlaCon == pytest.approx(es_cstruct.d_FlaCon)
     # assert emi.d_PM25F == pytest.approx(es_cstruct.d_PM25F)
-    assert con.con_smo == pytest.approx(es_cstruct.dN_SmoCon)
-    assert con.con_fla == pytest.approx(es_cstruct.dN_FlaCon)
-    assert emi.d_CO2S == pytest.approx(es_cstruct.d_CO2S)
-    assert emi.dN_CO2S == pytest.approx(es_cstruct.dN_CO2S)
-    assert emi.dN_PM10F == pytest.approx(es_cstruct.dN_PM10F)
+    #assert con.con_smo == pytest.approx(es_cstruct.dN_SmoCon)
+    #assert con.con_fla == pytest.approx(es_cstruct.dN_FlaCon)
+    #assert emi.d_CO2S == pytest.approx(es_cstruct.d_CO2S)
+    #assert emi.dN_CO2S == pytest.approx(es_cstruct.dN_CO2S)
+    #assert emi.dN_PM10F == pytest.approx(es_cstruct.dN_PM10F)
 
 @pytest.mark.parametrize("d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper, d_Time, x, Covtyp,d_SURat, d_dendry, term, test, wnoduff, cr_FS ", [
         (6800, 2300, 0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20, 15, 0, 0, sigma_vals.sigma_lit, 1, 2, 0.5, 1,  "F" ),

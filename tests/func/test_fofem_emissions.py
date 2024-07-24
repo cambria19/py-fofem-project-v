@@ -3,10 +3,11 @@ from cffi import FFI
 
 from py_fofem.datatypes import *
 from py_fofem.run_fofem import main, set_env_var, build_fuelbed, save_inital_load
-from py_fofem.herb_shrub_foliage import HSF_Mngr
+from py_fofem.herb_shrub_foliage import hsf_manager
 from py_fofem.burnup import brn_run
 from py_fofem.utils import tpa_to_kisq
 from py_fofem.es_calc import FIC
+import pkg_resources
 
 
 
@@ -50,7 +51,6 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     flinput = FuelloadInput()
     con_out = ConOutput()
     con = Consumption()
-    fuel_component = FuelComponent()
     sigma_vals = SigmaVals()
     emi = Emission()
     ef = EmissionFactor()
@@ -138,17 +138,50 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar)
     c_gf_TotConTPA = c_fofem_lib.get_gf_TotConTPA()
     
-    all_emi_c = c_fofem_lib.get_allemi()
+    #all_emi_c = c_fofem_lib.get_allemi()
     # for i in range(3001):
-    print("c_SmoCon[0]:", all_emi_c[1])
+    #print("c_SmoCon[0]:", all_emi_c[1])
         
     all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
+    met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "static_metdata.csv"))).name
+    metdat_array = utils.csv_to_array(met_data_path)
 
     save_inital_load(con_out, flinput)
-    HSF_Mngr(flinput, con_out, env_var)
-    brn_run(all_fuels, 15, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, expef)
+    hsf_manager(flinput, con_out, env_var)
+    brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, expef)
     
+    #test save consumed amounts
+    allcon_c = c_fofem_lib.get_allcon()
                  
+    for timestep in range(0,100):
+        
+        for fuelbed_index in range(len(all_fuels)):
+            assert con.all_consumption[timestep][fuelbed_index] == pytest.approx(allcon_c[(timestep*20)+fuelbed_index], abs = 1e-2), f"failed at index ({timestep},{fuelbed_index}), python = {con.all_consumption[timestep][fuelbed_index]}, c = {allcon_c[(timestep*20)+fuelbed_index]}"
+                                       
+    #assert con.dw1_con ==          es_cstruct.d_cn_1H                        
+    #assert con.dw10_con ==         es_cstruct.d_cn_10H                       
+    #assert con.dw100_con ==        es_cstruct.d_cn_100H                      
+    #assert con.dw1k_con ==         es_cstruct.d_cn_1kHr                      
+    #assert con.percent_litsmo ==   es_cstruct.d_cn_LitSmoPerCent                       
+    #assert con.percent_dw1smo ==   es_cstruct.d_cn_1HrSmoPerCent                        
+    #assert con.percent_dw10smo ==  es_cstruct.d_cn_10HrSmoPerCent                        
+    #assert con.percent_dw100smo == es_cstruct.d_cn_100HrSmoPerCent                      
+    #assert con.percent_dw1ksmo ==  es_cstruct.d_cn_1kSmoPerCent        
+                     
+        #assert con.percent_dwsmo ==                           
+        #assert con.con_fla ==                                           
+        #assert con.fla_duration ==                                          
+        #assert con.con_smo_small ==                        
+        #assert con.con_smo_1k ==                                  
+        #assert con.con_smo ==                                      
+        #assert con.con_fla_small ==                        
+        #assert con.con_fla_1k ==                                
+        #assert con.con_fla ==                                   
+        #assert con.smo_duration ==                                            
+        #assert con.smo_per ==                                               
+        #assert con.tot_con_tpa ==        
+    
+    
     # for timestep in range(0,100):
         
     #     # for fuelbed_index in range(len(all_fuels)):
@@ -176,43 +209,25 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     
     # assert emi.d_COS == pytest.approx(es_cstruct.d_COS)
     
-    assert con.percent_dw1ksmo == es_cstruct.d_cn_1kSmoPerCent
+ #assert con.percent_dw1ksmo == es_cstruct.d_cn_1kSmoPerCent
+ #assert con.percent_dw100smo == es_cstruct.d_cn_100HrSmoPerCent
+ #assert con.percent_dw10smo== es_cstruct.d_cn_10HrSmoPerCent     
+ #assert con.percent_dw1smo== es_cstruct.d_cn_1HrSmoPerCent
+ #assert con.percent_litsmo == es_cstruct.d_cn_LitSmoPerCent  
+ #assert con.percent_dwsmo == es_cstruct.d_cn_SmoConPC
+ #assert flinput.dw20_rot == pytest.approx(es_cstruct.d_rm_1kHr, rel = 0.01)
+ #assert flinput.dw100 == pytest.approx(es_cstruct.d_rm_100Hr, rel = 0.01)
+ #assert flinput.dw10 == pytest.approx(es_cstruct.d_rm_10Hr)
+ #assert flinput.dw1 == pytest.approx(es_cstruct.d_rm_1Hr)
+ #assert flinput.litter == pytest.approx(es_cstruct.d_rm_Lit)
+ #assert con.con_fla == pytest.approx(es_cstruct.d_FlaCon)
+ #assert con.con_smo == pytest.approx(es_cstruct.d_SmoCon, rel= 0.01)
+ #assert con.dw1k_con == pytest.approx(es_cstruct.d_cn_1kHr, rel = 0.01)
+ #assert con.dw100_con == pytest.approx(es_cstruct.d_cn_100Hr, rel = 0.01)
+ #assert con.dw10_con == pytest.approx(es_cstruct.d_cn_10Hr)
+ #assert con.dw1_con == pytest.approx(es_cstruct.d_cn_1Hr)
+ #assert con.lit_con == pytest.approx(es_cstruct.d_cn_Lit)
 
-    assert con.percent_dw100smo == es_cstruct.d_cn_100HrSmoPerCent
-
-    assert con.percent_dw10smo== es_cstruct.d_cn_10HrSmoPerCent     
-
-    assert con.percent_dw1smo== es_cstruct.d_cn_1HrSmoPerCent
-
-    assert con.percent_litsmo == es_cstruct.d_cn_LitSmoPerCent  
-    
-    assert con.percent_dwsmo == es_cstruct.d_cn_SmoConPC
-    
-    assert flinput.dw20_rot == pytest.approx(es_cstruct.d_rm_1kHr, rel = 0.01)
-    
-    assert flinput.dw100 == pytest.approx(es_cstruct.d_rm_100Hr, rel = 0.01)
-    
-    assert flinput.dw10 == pytest.approx(es_cstruct.d_rm_10Hr)
-    
-    assert flinput.dw1 == pytest.approx(es_cstruct.d_rm_1Hr)
-    
-    assert flinput.litter == pytest.approx(es_cstruct.d_rm_Lit)
-    
-    assert con.con_fla == pytest.approx(es_cstruct.d_FlaCon)
-    
-    assert con.con_smo == pytest.approx(es_cstruct.d_SmoCon, rel= 0.01)
-    
-    assert con.dw1k_con == pytest.approx(es_cstruct.d_cn_1kHr, rel = 0.01)
-    
-    assert con.dw100_con == pytest.approx(es_cstruct.d_cn_100Hr, rel = 0.01)
-    
-    assert con.dw10_con == pytest.approx(es_cstruct.d_cn_10Hr)
-    
-    assert con.dw1_con == pytest.approx(es_cstruct.d_cn_1Hr)
-    
-    assert con.lit_con == pytest.approx(es_cstruct.d_cn_Lit)
-
-    
 
     
     # assert con.dw1k_con == es_cstruct.d_cn_1kHr

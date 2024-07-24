@@ -239,32 +239,10 @@ def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Cons
     d_Coarse = 0
  
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
-        if i == 0:
-            flinput.litter = 0
-            flinput.dw20_rot = 0
-            flinput.dw100 = 0
-            flinput.dw10 = 0
-            flinput.dw1 = 0
-            
-            con.lit_con = 0
-            con.dw1k_con = 0
-            con.dw100_con = 0
-            con.dw10_con = 0
-            con.dw1_con = 0
-            
-            con.percent_dw1ksmo = 0
-            con.percent_dw100smo = 0
-            con.percent_dw10smo = 0
-            con.percent_dw1smo = 0
-            con.percent_litsmo = 0
-        row_length = i + 2  #each 'row' contains i+2 elements (i+1 elements plus 'alone' element)
-        # print(f"Sigma Component {i}: {fuel_component.sigma}")
-        component_remaining = sum(interactions.WOO[interaction_index : interaction_index + row_length])
-        # print(f"Component {i}: Remaining = {component_remaining}")
 
-        con.dr_Cur[i] = component_remaining
+        row_length = i + 2  #each 'row' contains i+2 elements (i+1 elements plus 'alone' element)
+        con.dr_Cur[i] = sum(interactions.WOO[interaction_index : interaction_index + row_length])
         d_Con = con.dr_Lst[i] - con.dr_Cur[i]
-        # print("d_Con:", d_Con)
 
         
         if d_Con > 0:

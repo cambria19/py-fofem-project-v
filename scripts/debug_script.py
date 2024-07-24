@@ -44,18 +44,37 @@ comp_dict_py, field_list_components = format_burnup_dat(path_to_py_components)
 dump_interactions = dict(final_dict_c)
 dump_components = dict(comp_dict_c)
 zero_approx = 1e-30
+exit_now = 0
+
 for time in dump_interactions:
+    if exit_now:
+        break
     for field in dump_interactions[time]:
+        if exit_now:    
+            break
         for index in range(len(dump_interactions[time][field])):
+            if not time in final_dict_py:
+                print(f"Error: {time} not in final_dict_py")
+                exit_now = 1
+                break
             if final_dict_c[time][field][index] !=0:
                 delta_per = abs(final_dict_py[time][field][index] - final_dict_c[time][field][index])/abs(final_dict_c[time][field][index])*100
             else:
                 delat_per = abs(final_dict_py[time][field][index] - final_dict_c[time][field][index])/zero_approx*100
             dump_interactions[time][field][index] = (final_dict_py[time][field][index], final_dict_c[time][field][index], delta_per) #python, c, delta
 
+exit_now = 0
 for time in dump_components:
+    if exit_now:
+        break
     for field in dump_components[time]:
+        if exit_now:
+            break
         for index in range(len(dump_components[time][field])):
+            if not time in comp_dict_py:
+                print(f"Error: {time} not in comp_dict_py")
+                exit_now = 1
+                break
             if comp_dict_c[time][field][index] !=0:
                 delta_per =  abs(comp_dict_py[time][field][index] - comp_dict_c[time][field][index])/comp_dict_c[time][field][index] #python, c, delta
             else:
@@ -81,6 +100,7 @@ def print_dump_interactions(time:int, field:int, depth:int=kl_print_depth):
             
         py_val, c_val, delta_per = dump_interactions[time_string][field][index]
         print(f'{indent} | {py_val:.10f}  |  {c_val:.10f}  |  {delta_per:.10f}')
+     
 
 done = 0
 
@@ -137,7 +157,7 @@ for time_string in dump_components:
                 done = 1
                 break
             
-            
+''''           
 #plot error
 lastcon = 1500
 index_list = np.arange(1,64)
@@ -148,6 +168,10 @@ for index in index_list:
     pyval_list = []
     time_list = []
     for time_string in dump_interactions:
+        if not time_string in dump_interactions:
+                print(f"Error: {time_string} not in dump interactions")
+                done = 1
+                break
         py_val, c_val, delta = dump_interactions[time_string]["WOO"][index]
         delta_list.append(abs(delta))
         cval_list.append(c_val)
@@ -161,4 +185,5 @@ plt.xlabel('Time', fontsize=18)
 #plt.xticks(np.arange(0, int(last_time), 4))
 plt.ylabel('% Error in (WOO)', fontsize=18)
 plt.legend(fontsize=12)
-plt.show()
+#plt.show()
+'''

@@ -46,11 +46,11 @@ shrub_case_array = [
     #(equ, season, region, covergroup), 
     [233, e_Season.Fall.name, list_all_regions, e_Covergroup.SageBrush.name],
     [232, [e_Season.Spring.name, e_Season.Summer.name, e_Season.Winter.name], list_all_regions, e_Covergroup.SageBrush.name],
-    [233, [e_Season.Spring.name, e_Season.Winter.name], e_Region.SouthEast.name, e_Covergroup.Pocosin.name],
-    [235, [e_Season.Summer.name, e_Season.Fall.name], e_Region.SouthEast.name, e_Covergroup.Pocosin.name],
+    [233, [e_Season.Spring.name, e_Season.Winter.name], e_Region.SouthEast.value, e_Covergroup.Pocosin.name],
+    [235, [e_Season.Summer.name, e_Season.Fall.name], e_Region.SouthEast.value, e_Covergroup.Pocosin.name],
     [236, list_all_seasons, list_all_regions, e_Covergroup.PinFlaWoo.name],
     [231, list_all_seasons, list_all_regions, e_Covergroup.ShrubGroup.name],
-    [234, list_all_seasons, e_Region.SouthEast.name, list_all_covertypes]
+    [234, list_all_seasons, e_Region.SouthEast.value, list_all_covertypes]
     ]
 
 shrub_equation_dict = {
@@ -202,6 +202,15 @@ def calc_herb_con(flinput: FuelloadInput, con_out: ConOutput):
     con_out : ConOutput
         An instance of the ConOutput class, containing the pre and post burn fuel loads.
     """
+    select_herb_equ(flinput, con_out)
+    herb_consumed = min(max(apply_herb_equ(flinput, con_out), 0), flinput.herb)
+
+    if flinput.herb != 0:
+        con_out.herb_post = flinput.herb - herb_consumed  # Post Amount
+        con_out.herb_per = (herb_consumed / flinput.herb) * 100  # Percentage
+    else:
+        herb_consumed = con_out.herb_post = con_out.herb_per = 0
+    con_out.herb_con = herb_consumed
 
 
 def select_herb_equ(flinput: FuelloadInput, con_out: ConOutput):
@@ -215,11 +224,11 @@ def select_herb_equ(flinput: FuelloadInput, con_out: ConOutput):
     con_out : ConOutput
         An instance of the ConOutput class, containing the pre and post burn fuel loads.
     """
-    if flinput.covergroup == e_Covergroup.PinFlaWoo:  # Pine Flatwoods
+    if flinput.covergroup == e_Covergroup.PinFlaWoo.name:  # Pine Flatwoods
         con_out.herb_eq = 223
-    elif flinput.region == e_Region.SouthEast: 
+    elif flinput.region == e_Region.SouthEast.value: 
         con_out.herb_eq = 222
-    elif flinput.covergroup == e_Covergroup.GrassGroup and flinput.season == e_Season.Spring:
+    elif flinput.covergroup == e_Covergroup.GrassGroup.name and flinput.season == e_Season.Spring.name:
         con_out.herb_eq = 221
     else:
         con_out.herb_eq = 22
@@ -263,7 +272,8 @@ def Herb_Eq222(flinput: FuelloadInput):
     float
         The amount of herb consumed.
     """
-    return -0.059 + (0.004 * flinput.litter) + (0.917 * flinput.herb)
+    lit_load_tpa = kgsq_to_tpa(flinput.litter)/0.8 #undue modifications made for burnup
+    return -0.059 + (0.004 * lit_load_tpa) + (0.917 * flinput.herb)
 
 
 
@@ -331,7 +341,7 @@ def PFW_Shrub_Eq236(flinput: FuelloadInput):
     """
 
     load_mgperha = Ton_To_Mega(flinput.shrub)  # Tons per acre --> megagrams per hectare
-    if flinput.season == e_Season.Summer or flinput.season == e_Season.Spring:
+    if flinput.season == e_Season.Summer.name or flinput.season == e_Season.Spring.name:
         season = 1.0
     else:
         season = 0

@@ -347,7 +347,7 @@ def duff_manager(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynam
         Class with environmental variables.
     """
     
-    if flinput.fuelcat.name == e_FuelCat.Piles.name:  # calculate percent consumed for outliers
+    if flinput.fuelcat == e_FuelCat.Piles.name:  # calculate percent consumed for outliers
         # piles always consume 10%
         con_out.duff_eq = 17
     elif flinput.covergroup == e_Covergroup.ShrubGroupChaparral:

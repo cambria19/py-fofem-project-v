@@ -20,7 +20,7 @@ class e_Covergroup(Enum):
     CGNone = ""
     
     def list():
-        return list(map(lambda x: x.value, e_Covergroup._member_map_.values()))
+        return list(map(lambda x: x, e_Covergroup._member_map_))
 
 
 class e_Season(Enum):
@@ -38,10 +38,10 @@ class e_Season(Enum):
 class e_Region(Enum):
     # regions
     No_Region = ""
-    SouthEast = "SouthEast"
-    InteriorWest = "InteriorWest"
-    PacificWest = "PacificWest"
-    NorthEast = "NorthEast"
+    SouthEast = "South East"
+    InteriorWest = "Interior West"
+    PacificWest = "Pacific West"
+    NorthEast = "North East"
     
     def list():
         return list(map(lambda x: x.value, e_Region._member_map_.values()))
@@ -187,7 +187,7 @@ class FuelloadInput:
         try:
             self.covergroup = e_Covergroup(value)
         except ValueError:
-            self.covergroup = e_Covergroup.CGNone
+            self.covergroup = e_Covergroup("CGNone")
             logging.warning(
                 "Attempted to set an invalid Covergroup Value of " + value + ". Defaulted to CGNone"
             )
