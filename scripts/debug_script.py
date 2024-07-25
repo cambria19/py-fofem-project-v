@@ -137,7 +137,7 @@ def print_dump_components(time:int, field:int, depth:int=k_print_depth):
             indent = "        "
             
         py_val, c_val, delta = dump_components[time_string][field][index]
-        print(f'| {py_val:08f}  |  {c_val:08f}  |  {delta:08f}')
+        print(f'{indent} | {py_val:08f}  |  {c_val:08f}  |  {delta:08f}')
 
 done = 0
 
@@ -187,3 +187,23 @@ plt.ylabel('% Error in (WOO)', fontsize=18)
 plt.legend(fontsize=12)
 #plt.show()
 '''
+def check_initial_conditions(depth:int=2):
+    time_string = f'0000'
+    
+    for field in dump_components[time_string]:
+        k_val = 0
+        l_val = 0
+    
+        print(f'\n{field: <8} |   Python  |     C      |  Delta_per\n         |           |            |')
+        for index in range(depth):
+            if(l_val == k_val):
+                indent = f'k = {k_val:02d}: ' 
+                k_val += 1
+                l_val = 0
+            else:
+                l_val += 1
+                indent = "        "
+                
+            py_val, c_val, delta = dump_components[time_string][field][index]
+            print(f'{indent} | {py_val:08f}  |  {c_val:08f}  |  {delta:08f}')
+

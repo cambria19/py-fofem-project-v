@@ -149,7 +149,6 @@ def calc_fire_intensity(all_fuels, interactions:ComponentInteraction, con:Consum
             phase = "S"
 
         FIC_Put(fuel_component.sigma, fuel_component.dendry, component_fireintensity, test, wnoduff, phase, fic)
-        
         fi_sum = fi_sum + component_fireintensity #total fire intensity for all components
         interaction_index = interaction_index + row_length
 
@@ -1143,13 +1142,13 @@ def get_duff_fireintensity(mois, dufftype:e_DuffType):
     duff_fireintensity : float
         The intensity of the duff fire.
     """
-    if dufftype == e_DuffType.PeatLow.name:
+    if dufftype == e_DuffType.PeatLow:
         fire_intensity = 11.25 - (4.05 * mois)   
-    elif dufftype == e_DuffType.PeatHigh.name:
+    elif dufftype == e_DuffType.PeatHigh:
         fire_intensity = 15.00 - (5.40 * mois)
-    elif dufftype == e_DuffType.DuffLow.name:
+    elif dufftype == e_DuffType.DuffLow:
         fire_intensity = 18.75 - (6.75 * mois)
-    elif dufftype == e_DuffType.DuffHigh.name:
+    elif dufftype == e_DuffType.DuffHigh:
         fire_intensity = 22.50 - ( 8.10 * mois )
     else:    
         fire_intensity = 11.25 - (4.05 * mois) #default
@@ -1439,7 +1438,7 @@ def brn_run(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConOutp
     now = 1
     time = env_var.ti
     duff_con_dt, duff_burn_duration, duff_fireintensity = duff_burn(flinput.duff, env_var.fmois_duff, con_out.duff_per, dufftype) #fire intensity due to duff burning is used to up the fire intensity for fuel pieces that are burning without interacting with others (alone)
-    available_duff = con_out.duff_pre * con_out.duff_per / 100
+    available_duff = flinput.duff * con_out.duff_per / 100
     available_hershr = con_out.herb_con + con_out.shrub_con #total herbaceous and shrub load available for consumption
 
     component_arrays_tocsv(brn_comp_py, 0, all_fuel) # save initial conditions to debugging csv

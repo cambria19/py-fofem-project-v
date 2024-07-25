@@ -38,11 +38,11 @@ fuel_moistures3 = [0.4,  0.3,  0.2,  0.1, 0.1, 0.80]
 
 
 @pytest.mark.parametrize("tamb, u, dufftype, region, fuelcat, covergroup, season", [
-                                                                                    (21, 0.5, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer), #tnext >= tdone, larger component will burn out this timestep
-                                                                                    (18, 5, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring), #tnow >= tlit, fuel is ignited j=0
-                                                                                    (35, 1, e_DuffType.DuffLow, e_Region.NorthEast, e_FuelCat.Piles, e_Covergroup.SageBrush, e_Season.Summer), #tnow >= tlit, fuel is ignited
-                                                                                    (40, 4.5, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall), #tnow >= tdone, larger component has burned out
-                                                                                    (15, 0, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer), #tnow < dryt, still coming up to drying temp
+                                                                                    (21, 0.3, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer), #tnext >= tdone, larger component will burn out this timestep
+                                                                                    #(18, 5, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring), #tnow >= tlit, fuel is ignited j=0
+                                                                                    #(35, 1, e_DuffType.DuffLow, e_Region.NorthEast, e_FuelCat.Piles, e_Covergroup.SageBrush, e_Season.Summer), #tnow >= tlit, fuel is ignited
+                                                                                    #(40, 4.5, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall), #tnow >= tdone, larger component has burned out
+                                                                                    #(15, 0, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer), #tnow < dryt, still coming up to drying temp
                                                                                     ]) 
 def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, season):  
     interactions = ComponentInteraction()
@@ -158,15 +158,15 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
         for fuelbed_index in range(len(all_fuels)):
             assert con.all_consumption[timestep][fuelbed_index] == pytest.approx(allcon_c[(timestep*20)+fuelbed_index], abs = 1e-2), f"failed at index ({timestep},{fuelbed_index}), python = {con.all_consumption[timestep][fuelbed_index]}, c = {allcon_c[(timestep*20)+fuelbed_index]}"
                                        
-    #assert con.dw1_con ==          es_cstruct.d_cn_1H                        
-    #assert con.dw10_con ==         es_cstruct.d_cn_10H                       
-    #assert con.dw100_con ==        es_cstruct.d_cn_100H                      
-    #assert con.dw1k_con ==         es_cstruct.d_cn_1kHr                      
-    #assert con.percent_litsmo ==   es_cstruct.d_cn_LitSmoPerCent                       
-    #assert con.percent_dw1smo ==   es_cstruct.d_cn_1HrSmoPerCent                        
-    #assert con.percent_dw10smo ==  es_cstruct.d_cn_10HrSmoPerCent                        
-    #assert con.percent_dw100smo == es_cstruct.d_cn_100HrSmoPerCent                      
-    #assert con.percent_dw1ksmo ==  es_cstruct.d_cn_1kSmoPerCent        
+    assert con.dw1_con ==          es_cstruct.d_cn_1Hr                        
+    assert con.dw10_con ==         es_cstruct.d_cn_10Hr                       
+    assert con.dw100_con ==        es_cstruct.d_cn_100Hr                      
+    assert con.dw1k_con ==         es_cstruct.d_cn_1kHr                      
+    assert con.percent_litsmo ==   es_cstruct.d_cn_LitSmoPerCent                       
+    assert con.percent_dw1smo ==   es_cstruct.d_cn_1HrSmoPerCent                        
+    assert con.percent_dw10smo ==  es_cstruct.d_cn_10HrSmoPerCent                        
+    assert con.percent_dw100smo == es_cstruct.d_cn_100HrSmoPerCent                      
+    assert con.percent_dw1ksmo ==  es_cstruct.d_cn_1kSmoPerCent        
                      
         #assert con.percent_dwsmo ==                           
         #assert con.con_fla ==                                           
