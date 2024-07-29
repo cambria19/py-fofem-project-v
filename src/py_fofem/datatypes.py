@@ -396,6 +396,7 @@ class Consumption:
         self.dr_Done = np.zeros(sim_params.maxno)
         self.dr_DD = np.zeros(sim_params.maxno)
         self.all_consumption = np.zeros((3001,sim_params.maxno))
+        self.all_con_components = np.zeros((3001,21))
         self.all_emissions = np.zeros((3001, 2))
 
 

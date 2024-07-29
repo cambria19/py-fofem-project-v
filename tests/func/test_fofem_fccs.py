@@ -10,7 +10,7 @@ from py_fofem.datatypes import e_DuffType, e_FuelCat
 from py_fofem.run_fofem import main
 from py_fofem import utils
 
-#TODO test crown fire
+
 #TODO fix testing in sequence issue
 #make an FFI object
 ffi = FFI()

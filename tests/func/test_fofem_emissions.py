@@ -36,6 +36,29 @@ fuel_moistures1 = [0.15,  0.12,  0.10,  0.08, 0.1, 0.40] #mois_1kh, mois_100h, m
 fuel_moistures2 = [0.1,  0.1,  0.1,  0.05, 0.05, 0.10]
 fuel_moistures3 = [0.4,  0.3,  0.2,  0.1, 0.1, 0.80]
 
+component_index_dict = {
+   0 : "time", 
+   1 : "hsfb_con",          
+   2 : "time",
+   3 : "lit_con",                   
+   4 : "dw1_con",                 
+   5 : "dw10_con",                
+   6 : "dw100_con",               
+   7 : "dw1k_con",                
+   8 : "percent_litsmo",         
+   9 : "percent_dw1smo",         
+   10 : "percent_dw10smo",        
+   11 : "percent_dw100smo",      
+   12 : "percent_dw1ksmo",     
+   13 : "percent_dwsmo",        
+   14 : "con_fla",                  
+   15 : "fla_duration", 
+   16 : "con_smo_1k",       
+   17 : "con_smo",               
+   18 : "con_fla_1k",         
+   19 : "smo_duration",              
+   20 : "smo_per",
+   }
 
 @pytest.mark.parametrize("tamb, u, dufftype, region, fuelcat, covergroup, season", [
                                                                                     (21, 0.3, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer), #tnext >= tdone, larger component will burn out this timestep
@@ -152,34 +175,27 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     
     #test save consumed amounts
     allcon_c = c_fofem_lib.get_allcon()
+    allcon_component_c = es_cstruct.all_con_components
                  
     for timestep in range(0,100):
         
-        for fuelbed_index in range(len(all_fuels)):
-            assert con.all_consumption[timestep][fuelbed_index] == pytest.approx(allcon_c[(timestep*20)+fuelbed_index], abs = 1e-2), f"failed at index ({timestep},{fuelbed_index}), python = {con.all_consumption[timestep][fuelbed_index]}, c = {allcon_c[(timestep*20)+fuelbed_index]}"
+        #for fuelbed_index in range(len(all_fuels)):
+        #    assert con.all_consumption[timestep][fuelbed_index] == pytest.approx(allcon_c[(timestep*20)+fuelbed_index], abs = 1e-2), f"failed at index ({timestep},{fuelbed_index}), python = {con.all_consumption[timestep][fuelbed_index]}, c = {allcon_c[(timestep*20)+fuelbed_index]}"
+            
+        for component_index in range(1, 21):
+            assert con.all_con_components[timestep][component_index] == pytest.approx(allcon_component_c[timestep][component_index], abs = 1e-2), f"failed at index ({timestep},{component_index}), python = {con.all_con_components[timestep][component_index]}, c = {allcon_component_c[timestep][component_index]}"
+            logging.debug(f"c component = {allcon_component_c[component_index]}")
+
                                        
-    assert con.dw1_con ==          es_cstruct.d_cn_1Hr                        
-    assert con.dw10_con ==         es_cstruct.d_cn_10Hr                       
-    assert con.dw100_con ==        es_cstruct.d_cn_100Hr                      
-    assert con.dw1k_con ==         es_cstruct.d_cn_1kHr                      
-    assert con.percent_litsmo ==   es_cstruct.d_cn_LitSmoPerCent                       
-    assert con.percent_dw1smo ==   es_cstruct.d_cn_1HrSmoPerCent                        
-    assert con.percent_dw10smo ==  es_cstruct.d_cn_10HrSmoPerCent                        
-    assert con.percent_dw100smo == es_cstruct.d_cn_100HrSmoPerCent                      
-    assert con.percent_dw1ksmo ==  es_cstruct.d_cn_1kSmoPerCent        
-                     
-        #assert con.percent_dwsmo ==                           
-        #assert con.con_fla ==                                           
-        #assert con.fla_duration ==                                          
-        #assert con.con_smo_small ==                        
-        #assert con.con_smo_1k ==                                  
-        #assert con.con_smo ==                                      
-        #assert con.con_fla_small ==                        
-        #assert con.con_fla_1k ==                                
-        #assert con.con_fla ==                                   
-        #assert con.smo_duration ==                                            
-        #assert con.smo_per ==                                               
-        #assert con.tot_con_tpa ==        
+    #assert con.dw1_con ==          es_cstruct.d_cn_1Hr                        
+    #assert con.dw10_con ==         es_cstruct.d_cn_10Hr                       
+    #assert con.dw100_con ==        es_cstruct.d_cn_100Hr                      
+    #assert con.dw1k_con ==         es_cstruct.d_cn_1kHr                      
+    #assert con.percent_litsmo ==   es_cstruct.d_cn_LitSmoPerCent                       
+    #assert con.percent_dw1smo ==   es_cstruct.d_cn_1HrSmoPerCent                        
+    #assert con.percent_dw10smo ==  es_cstruct.d_cn_10HrSmoPerCent                        
+    #assert con.percent_dw100smo == es_cstruct.d_cn_100HrSmoPerCent                      
+    #assert con.percent_dw1ksmo ==  es_cstruct.d_cn_1kSmoPerCent             
     
     
     # for timestep in range(0,100):

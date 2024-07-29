@@ -1357,8 +1357,29 @@ def component_arrays_tocsv(fh, d_time, all_fuels):
     for index, array in enumerate(row):
         row[index] = np.array2string(array, max_line_width=verybignumber, formatter={'float_kind':lambda x: f'{x:E}'})[1:-1]
     fh.writerow([f'{d_time:04d}'] + row)
-
-
+    
+def save_component_con(con:Consumption, now, time):
+    con.all_con_components[now - 1][0] = time
+    con.all_con_components[now - 1][1] = con.duff_con              # duff consumed this timestep  
+    con.all_con_components[now - 1][2] = con.hsfb_con              # herb,shrub,foliage, branch consumed this time step
+    con.all_con_components[now - 1][3] = con.lit_con               # litter consumed each timestep
+    con.all_con_components[now - 1][4] = con.dw1_con               # 1h woody fuels consumed each timestep
+    con.all_con_components[now - 1][5] = con.dw10_con              # 10h woody fuels consumed each timestep
+    con.all_con_components[now - 1][6] = con.dw100_con             # 100h woody fueld consumed each timestep
+    con.all_con_components[now - 1][7] = con.dw1k_con              # 1000h woody fuels consumed each timestep, smolder and flame
+    con.all_con_components[now - 1][8] = con.percent_litsmo        # percent of litter that was smoldering this timestep, 0 or 1)
+    con.all_con_components[now - 1][9] = con.percent_dw1smo        # percent of 1h that was smoldering this timestep, 0 or 1)
+    con.all_con_components[now - 1][10] = con.percent_dw10smo       # percent of 10h that was smoldering this timestep, 0 or 1)
+    con.all_con_components[now - 1][11] = con.percent_dw100smo      # percent of 100h that was smoldering this timestep, 0 or 1)
+    con.all_con_components[now - 1][12] = con.percent_dw1ksmo       # percent of 1000h that was smoldering this timestep, 0 to 100)
+    con.all_con_components[now - 1][13] = con.percent_dwsmo         # percent of all woody and litter consumed by smoldering this timestep
+    con.all_con_components[now - 1][14] = con.con_fla               # flaming consumed this timestep
+    con.all_con_components[now - 1][15] = con.fla_duration          # flaming duration
+    con.all_con_components[now - 1][16] = con.con_smo_1k            # 1k dw fuels  consumed by smoldering this timestep
+    con.all_con_components[now - 1][17] = con.con_smo               # all fuel consumed by smoldering this timestep
+    con.all_con_components[now - 1][18] = con.con_fla_1k            # 1k dw fuels  consumed by flaming this timestep
+    con.all_con_components[now - 1][19] = con.smo_duration          # smoldering duration
+    con.all_con_components[now - 1][20] = con.smo_per               # smoldering percent
     
     
 def brn_run(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConOutput, con:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, sim_params:GlobalStatic, dufftype:e_DuffType, emi: Emission, ef: EmissionFactor, expef: Expanded_EmissionFactor):
@@ -1466,8 +1487,8 @@ def brn_run(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConOutp
     component_arrays_tocsv(brn_comp_py, time, all_fuel)
     for i in range (len(all_fuel)): 
         con.all_consumption[0][i] = round(max(con.dr_Cur[i], 0), 5) #now is 1-indexed
-    con.all_emissions[0][0] = con.con_fla
-    con.all_emissions[0][1] = con.con_smo
+    save_component_con(con, now, time)
+    
     # do timesteps (15s default)
     while now <= sim_params.ntimes:  # max time steps to do
         env_var.set_tamb(metdat_array[now][2] + 273) 
@@ -1492,15 +1513,7 @@ def brn_run(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConOutp
         #save_con_per_dt(0, now, all_fuel, interactions, con)
         for i in range (len(all_fuel)): #loop through fuel components
             con.all_consumption[now - 1][i] = round(max(con.dr_Cur[i], 0), 5) #now is 1-indexed
-        con.all_emissions[now - 1][0] = con.con_fla
-        con.all_emissions[now - 1][1] = con.con_smo
-        # df = pd.DataFrame(con.all_emissions, columns=['con.fla', 'con.smo'])
-        # print(df)
-
-        # Save the DataFrame to a CSV file
-        # df.to_csv('all_emissions.csv', index=False)   
-        # now = now + 1
-        # time = time + dt
+        save_component_con(con, now, time)
         
         # save things for debugging
         burnup_arrays_tocsv(brn_out_py, time, interactions)
