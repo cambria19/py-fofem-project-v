@@ -2,7 +2,7 @@ import logging
 import numpy as np
 import pandas as pd
 
-from .datatypes import SigmaVals, FuelComponent, GlobalStatic, Consumption, Emission, ConOutput, ComponentInteraction, FuelloadInput, EmissionFactor, Expanded_EmissionFactor, e_expEF
+from .datatypes import SigmaVals, GlobalStatic, Consumption, Emission, ConOutput, ComponentInteraction, FuelloadInput, EmissionFactor, Expanded_EmissionFactor, e_expEF
 from .utils import kgsq_to_tpa
 
 
@@ -17,23 +17,19 @@ from .utils import kgsq_to_tpa
 # e_SURat_DWk_9_20 = 12.7
 # e_SURat_DWk_20 = 5.91
 
-# fire intensity componant array
-# dendry is dry bulk density
-# wnoduff is woody fuels no duff
-
-class FIC:
+class FireIntensityClass:
     def __init__(self, all_fuels):
         self.sigma = np.array([])
-        self.dendry = np.array([])
+        self.dry_density = np.array([])
         for component in all_fuels:
             self.sigma = np.append(self.sigma, component.sigma)
-            self.dendry = np.append(self.dendry, component.dendry)
+            self.dry_density = np.append(self.dry_density, component.dendry)
             
-        # Initialize term, test, wnoduff, and cr_FS with the length of F
-        self.term = np.zeros(len(self.sigma))
-        self.test = np.zeros(len(self.sigma))
-        self.wnoduff = np.zeros(len(self.sigma))
-        self.cr_FS = np.array([" "] * len(self.sigma), dtype=str)
+        # Initialize term, local_fireintensity, component_con_noduff, and combustion_phase with the length of F
+        self.component_fireintensity = np.zeros(len(self.sigma))
+        self.local_fireintensity = np.zeros(len(self.sigma))
+        self.component_con_noduff = np.zeros(len(self.sigma))
+        self.combustion_phase = np.array([" "] * len(self.sigma), dtype=str)
 
         self.initialize_s_FIC()
 
@@ -41,12 +37,12 @@ class FIC:
         F = [
             {
                 'sigma': sigma,
-                'dendry': dendry,
-                'term': 0,
-                'test': 0,
-                'wnoduff': 0,
-                'cr_FS': " "
-            } for sigma, dendry in zip(self.sigma, self.dendry)
+                'dendry': dry_density,
+                'fire_intensity': 0,
+                'local_fireintensity': 0,
+                'component_con_noduff': 0,
+                'combustion_phase': " "
+            } for sigma, dry_density in zip(self.sigma, self.dry_density)
         ]
         return F
     
@@ -54,44 +50,11 @@ class FIC:
         F = self.initialize_F()  # Assuming you've implemented initialize_F() method
         
         for i, f in enumerate(F):
-            self.term[i] = f['term']
-            self.test[i] = f['test']
-            self.wnoduff[i] = f['wnoduff']
-            self.cr_FS[i] = f['cr_FS']
+            self.component_fireintensity[i] = f['fire_intensity']
+            self.local_fireintensity[i] = f['local_fireintensity']
+            self.component_con_noduff[i] = f['component_con_noduff']
+            self.combustion_phase[i] = f['combustion_phase']
 
-
-# class FIC:
-#     def __init__(self, all_fuels):
-#         self.sigma = np.array([component.sigma for component in all_fuels])
-#         self.dendry = np.array([component.dendry for component in all_fuels])
-        
-#         # Initialize term, test, wnoduff, and cr_FS with the length of F as empty arrays
-#         self.term = np.zeros((len(self.sigma), 0))
-#         self.test = np.zeros((len(self.sigma), 0))
-#         self.wnoduff = np.zeros((len(self.sigma), 0))
-#         self.cr_FS = np.empty((len(self.sigma), 0), dtype=str)
-
-#     def initialize_F(self):
-#         F = [
-#             {
-#                 'sigma': sigma,
-#                 'dendry': dendry,
-#                 'term': np.array([]),
-#                 'test': np.array([]),
-#                 'wnoduff': np.array([]),
-#                 'cr_FS': np.array([], dtype=str)
-#             } for sigma, dendry in zip(self.sigma, self.dendry)
-#         ]
-#         return F
-    
-#     def initialize_s_FIC(self):
-#         F = self.initialize_F()  # Assuming you've implemented initialize_F() method
-        
-#         for i, f in enumerate(F):
-#             self.term[i] = f['term']
-#             self.test[i] = f['test']
-#             self.wnoduff[i] = f['wnoduff']
-#             self.cr_FS[i] = f['cr_FS']
 
 """
 Name: FIC_Put
@@ -100,76 +63,49 @@ Desc: for the current time step save each components info
        component went up in flame or smolder
 """
 
-def FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, s_FIC):
+def populate_fic(sigma, dry_density, component_fireintensity, local_fireintensity, component_con_noduff, combustion_phase, fi_class):
     sigma_vals = SigmaVals()
-    # print(type(cr_FS))
-    # print(cr_FS)
-    # s_FIC = FIC(all_fuel)  # Create an instance of the FIC class
-    # s_FIC.initialize_s_FIC()
+    for i, component_sigma in enumerate(fi_class.sigma):
+        if sigma < (sigma_vals.sigma_dw3_6 + 1):  # 1000 h fuel case
+            if component_sigma == sigma and fi_class.dry_density[i] == dry_density:
+                fi_class.component_fireintensity[i] = component_fireintensity
+                fi_class.local_fireintensity[i] = local_fireintensity
+                fi_class.component_con_noduff[i] = component_con_noduff
+                fi_class.combustion_phase[i] = combustion_phase
+        elif sigma > (sigma_vals.sigma_dw3_6 + 1):
+            if component_sigma == sigma:
+                fi_class.component_fireintensity[i] = component_fireintensity
+                fi_class.local_fireintensity[i] = local_fireintensity
+                fi_class.component_con_noduff[i] = component_con_noduff
+                fi_class.combustion_phase[i] = combustion_phase
 
-    
-    # print(s_FIC.sigma)
-    for i, d_SIRat in enumerate(s_FIC.sigma):
-        # print(np.shape(s_FIC.sigma))
-        # print(f"s_FIC.sigma[{i}] = {s_FIC.sigma[i]}")
-        if d_SURat < (sigma_vals.sigma_dw3_6 + 1):  # 1000 h fuel case
-            if d_SIRat == d_SURat and s_FIC.dendry[i] == d_dendry:
-                s_FIC.term[i] = term
-                s_FIC.test[i] = test
-                s_FIC.wnoduff[i] = wnoduff
-                s_FIC.cr_FS[i] = cr_FS
-        elif d_SURat > (sigma_vals.sigma_dw3_6 + 1):
-            if d_SIRat == d_SURat:
-                s_FIC.term[i] = term
-                s_FIC.test[i] = test
-                s_FIC.wnoduff[i] = wnoduff
-                s_FIC.cr_FS[i] = cr_FS
-
-    return s_FIC
+    return fi_class
 
 
-def FIC_SmoPercent(d_SURat, s_FIC):
-    try:
-        # Check the value of s_FIC.sigma during the test
-        for i, sigma_value in enumerate(s_FIC.sigma):
-            # print(f"s_FIC.sigma[{i}] = {sigma_value}")
-            # print(f"s_FIC.cr_FS[{i}] = {s_FIC.cr_FS[i]}")
-            if sigma_value == d_SURat and s_FIC.cr_FS[i] == "S":
-                return 1.0
-        return 0
-    except AttributeError as e:
-        logging.error(f"Error: {e}")
-    return 0
-
-"""
-Name: FIC_1kSmoPercent
-Desc: Get the percent of 1k hour fuel that goes up in smoldering
-"""
-
-
-def FIC_1kSmoPercent(s_FIC):
+def get_percent_smoldering(sigma, fi_class):
     sigma_vals = SigmaVals()
-    tot = 0
-    smo = 0
-    for i, d_SIRat in enumerate(s_FIC.sigma):
-        if d_SIRat < 0:
-            break
-        if d_SIRat > (sigma_vals.sigma_dw3_6 + 1):
-            continue  # Skip to next iteration as in C++
-        
-        # Accumulate total 1000k load
-        tot += s_FIC.wnoduff[i]
-        
-        # If it's not a flaming component, accumulate smoldering load
-        if s_FIC.cr_FS[i] != "F":
-            smo += s_FIC.wnoduff[i]
+    percent_smoldering = 0
+    if sigma >= sigma_vals.sigma_dw100: #fuels 100 hr and less can be either 100% flaming or 100% smoldering
+        for i, sigma_value in enumerate(fi_class.sigma):
+            if sigma_value == sigma and fi_class.combustion_phase[i] == "S":
+                percent_smoldering = 1.0
+    else: #1000 hour fuels can be both flaming and smoldering
+        total_lossrate = 0
+        smoldering_load = 0
+        for i, sigma in enumerate(fi_class.sigma):
+            if sigma >= sigma_vals.sigma_dw100:
+                continue 
+            total_lossrate += fi_class.component_con_noduff[i] 
+            if fi_class.combustion_phase[i] == "S": 
+                smoldering_load += fi_class.component_con_noduff[i]
 
-    if smo == 0:
-        f = 0
-    else:
-        f = smo / tot
+        if smoldering_load == 0:
+            percent_smoldering = 0
+        else:
+            percent_smoldering = smoldering_load / total_lossrate
 
-    return f
+    return percent_smoldering
+        
 
 
 """
@@ -178,24 +114,21 @@ Desc: Calculates the percent of consumption that occured as smoldering
 """
 
 
-def FIC_Percent(s_FIC):
-    Smo = 0
-    Fla = 0  # Initialize Fla to 0
+def get_tot_smocon(fi_class):
+    amount_consumed_smo = 0
+    amount_consumed_fla = 0  
 
-    for i, d_SIRat in enumerate(s_FIC.sigma):
-        # print(s_FIC.wnoduff)
-        if d_SIRat < 0:
+    for i, sigma in enumerate(fi_class.sigma):
+        if sigma < 0:
             break
-        if s_FIC.cr_FS[i] == "S":
-            Smo += s_FIC.wnoduff[i]
-        elif s_FIC.cr_FS[i] == "F":
-            Fla += s_FIC.wnoduff[i]
+        if fi_class.combustion_phase[i] == "S":
+            amount_consumed_smo += fi_class.component_con_noduff[i]
+        elif fi_class.combustion_phase[i] == "F":
+            amount_consumed_fla += fi_class.component_con_noduff[i]
 
-    f = Smo + Fla
-
-    g = Smo / f if f != 0 else 0
-
-    return g
+    amount_consumed = amount_consumed_smo + amount_consumed_fla
+    percent_smocon = amount_consumed_smo / amount_consumed if amount_consumed != 0 else 0
+    return percent_smocon
 
 """            
 Name: SetComponents
@@ -228,80 +161,67 @@ Name: SetComponents
    In: iS_Init.....1 to init, this must be done before any
                    burnup time step is done
   Out: af_TPA......consumed amount in tons per acre 
-                   This is done for test
+                   This is done for local_fireintensity
   Ret: the consumed amount in burnup units, Kg Sq m
 """
 
     
-def save_consumed_amounts(all_fuels, interactions:ComponentInteraction, con:Consumption, flinput:FuelloadInput, s_FIC, d_Time):
+def save_consumed_amounts(all_fuels:list, interactions:ComponentInteraction, con:Consumption, flinput:FuelloadInput, s_FIC:FireIntensityClass, d_Time:int):
     sigma_vals = SigmaVals()
     interaction_index = 0
-    d_Coarse = 0
- 
+    amount_consumed_1k = 0
+    tot_con_1k_tpa = 0
+    
+    con.reset_con_per_dt()
+    
     for i, fuel_component in enumerate(all_fuels): #loop through fuel components
 
         row_length = i + 2  #each 'row' contains i+2 elements (i+1 elements plus 'alone' element)
-        con.dr_Cur[i] = sum(interactions.WOO[interaction_index : interaction_index + row_length])
-        d_Con = con.dr_Lst[i] - con.dr_Cur[i]
+        con.current_loads[i] = sum(interactions.WOO[interaction_index : interaction_index + row_length])
+        con.current_cons[i] = con.last_loads[i] - con.current_loads[i] #take difference sine last timestep to get acount consumed this timestep
 
-        
-        if d_Con > 0:
-            con.dr_Done = np.append(con.dr_Done, d_Time)
-        con.dr_Dif[i] = con.dr_Lst[i] - con.dr_Cur[i] #take difference sine last timestep to get acount consumed this timestep
-        # print("py_dr_Lst:", con.dr_Lst)
-        d_SURat_DW1 = sigma_vals.sigma_dw1 + 1.0
-        d_SURat_DW10 = sigma_vals.sigma_dw10 + 1.0
-        d_SURat_DW100 = sigma_vals.sigma_dw100 + 1.0
-        d_SURat_DWk_3_6 = sigma_vals.sigma_dw3_6 + 1.0
-        testdw1k_con = 0
-        # print(f"Sigma Component {i}: {fuel_component.sigma}")
-        if fuel_component.sigma <= d_SURat_DWk_3_6:
-            flinput.dw20_rot += con.dr_Lst[i]
-            con.dw1k_con += d_Con
-            # testdw1k_con += d_Con
-            con.percent_dw1ksmo = FIC_1kSmoPercent(s_FIC)
-            # print("dw1ksmoper:",con.percent_dw100smo)
-            # print("testdw1k_con:", testdw1k_con)
+        if con.current_cons[i] > 0:
+            con.time_out = np.append(con.time_out, d_Time)
+        con.current_cons[i] = con.last_loads[i] - con.current_loads[i] #take difference sine last timestep to get acount consumed this timestep
 
-        elif fuel_component.sigma <= d_SURat_DW100:
-            flinput.dw100 += con.dr_Lst[i]
-            con.dw100_con += d_Con
-            con.percent_dw100smo = FIC_SmoPercent(sigma_vals.sigma_dw100, s_FIC)
-            # print("dw100smoper:",con.percent_dw100smo)
-
-        elif fuel_component.sigma <= d_SURat_DW10:
-            flinput.dw10 += con.dr_Lst[i]
-            con.dw10_con += d_Con
-            con.percent_dw10smo = FIC_SmoPercent(sigma_vals.sigma_dw10, s_FIC)
-            # print("dw10moper:",con.percent_dw10smo)
-        elif fuel_component.sigma <= d_SURat_DW1:
-            flinput.dw1 += con.dr_Lst[i]
-            con.dw1_con += d_Con
-            con.percent_dw1smo = FIC_SmoPercent(sigma_vals.sigma_dw1, s_FIC)
-            # print("dw1moper:",con.percent_dw1smo)
+        if fuel_component.sigma == sigma_vals.sigma_lit:
+            flinput.litter += con.current_loads[i]
+            con.lit_con += con.current_cons[i]
+            con.percent_litsmo = get_percent_smoldering(sigma_vals.sigma_lit, s_FIC)
+        elif fuel_component.sigma == sigma_vals.sigma_dw100:
+            flinput.dw100 += con.last_loads[i]
+            con.dw100_con += con.current_cons[i]
+            con.percent_dw100smo = get_percent_smoldering(sigma_vals.sigma_dw100, s_FIC)
+        elif fuel_component.sigma == sigma_vals.sigma_dw10:
+            flinput.dw10 += con.last_loads[i]
+            con.dw10_con += con.current_cons[i]
+            con.percent_dw10smo = get_percent_smoldering(sigma_vals.sigma_dw10, s_FIC)
+        elif fuel_component.sigma == sigma_vals.sigma_dw1:
+            flinput.dw1 += con.last_loads[i]
+            con.dw1_con += con.current_cons[i]
+            con.percent_dw1smo = get_percent_smoldering(sigma_vals.sigma_dw1, s_FIC)
         else:
-            flinput.litter += con.dr_Cur[i]
-            con.lit_con += d_Con
-            con.percent_litsmo = FIC_SmoPercent(sigma_vals.sigma_lit, s_FIC)
-            # print("litsmoper:", con.percent_litsmo)
-        d_SAV = sigma_vals.sigma_dw3_6 + 1.0
-        s = fuel_component.sigma
-        if s <= d_SAV:
-            d_Coarse += con.dr_Dif[i]
-        f = kgsq_to_tpa(d_Coarse)
-        con.tot_con_tpa += f
-        # gf_TotConTPA += f
+            fuel_component.sigma <= sigma_vals.sigma_dw3_6
+            flinput.dw20_rot += con.last_loads[i]
+            con.dw1k_con += con.current_cons[i]
+            con.percent_dw1ksmo = get_percent_smoldering(fuel_component.sigma, s_FIC)
+            
+            
+
+
+        if fuel_component.sigma <= sigma_vals.sigma_dw3_6:
+            amount_consumed_1k += con.current_cons[i]
+        amount_consumed_1k_tpa = kgsq_to_tpa(amount_consumed_1k)
+        con.tot_con_tpa += amount_consumed_1k_tpa
+        tot_con_1k_tpa += amount_consumed_1k_tpa
 
         # calc total wood lit consumed in smoldering
-        con.percent_dwsmo = FIC_Percent(s_FIC)
+        con.percent_dwsmo = get_tot_smocon(s_FIC)
 
-        con.dr_Lst[i] = con.dr_Cur[i]
+        con.last_loads[i] = con.current_loads[i]
         interaction_index = interaction_index + row_length
 
-    # d_SAV = sigma_vals.e_SURat_DWk_3_6 + 1.0
-    
-
-    return d_Coarse
+    return amount_consumed_1k
 
  
 
@@ -375,9 +295,9 @@ def ES_FlaSmo(con: Consumption):
 #  Ret: 1 OK - 0 Error
 
 # Name: ES_Calc
-def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: ComponentInteraction, flinput: FuelloadInput, con_out:ConOutput, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time):
+def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: ComponentInteraction, flinput: FuelloadInput, con_out:ConOutput, all_fuels, s_FIC, d_DuffCon, d_HSFB, time):
 
-    d_Coarse = save_consumed_amounts(all_fuels, interactions, con, flinput, s_FIC, d_Time)
+    d_Coarse = save_consumed_amounts(all_fuels, interactions, con, flinput, s_FIC, time)
 #/* Get wood lit consumed in smolder and Flame */
 # f_SmoWL, f_FlaWL, f_Smo1k, f_Fla1k = ES_FlaSmo(con)
 #/* 8-20-18 - See Note-2 above */ 
@@ -393,15 +313,13 @@ def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: Com
 
     # con.con_fla = d_FlaCon = np.array([Flacon])
     # con.con_smo = d_SmoCon = np.array([Smocon])
-    d_FlaCon = con.con_fla_small + con.con_fla_1k + d_HSFB 
-    d_SmoCon = con.con_smo_small + con.con_smo_1k + d_DuffCon
+    con.con_fla = con.con_fla_small + con.con_fla_1k + d_HSFB 
+    con.con_smo = con.con_smo_small + con.con_smo_1k + d_DuffCon
 
-    Flacon = np.array([d_FlaCon])  # Assuming Flacon is to store d_FlaCon values
-    Smocon = np.array([d_SmoCon])  # Assuming Smocon is to store d_SmoCon values
+    Flacon = np.array([con.con_fla])  # Assuming Flacon is to store d_FlaCon values
+    Smocon = np.array([con.con_smo])  # Assuming Smocon is to store d_SmoCon values
 
-    con.con_fla = d_FlaCon
-    con.con_smo = d_SmoCon
-    
+
     con.duff_con = d_DuffCon
     con.hsfb_con = d_HSFB
 
@@ -410,6 +328,12 @@ def es_calc(con:Consumption, emi:Emission, ef: EmissionFactor, interactions: Com
     con_out.smo_con = sum(np.array([Smocon]))
     con_out.duff_con += d_DuffCon
     con_out.hsfb_con += d_HSFB
+    
+    #save last timestep with consumed amounts
+    if con.con_fla > 0.00001:
+        con_out.fla_duration = time   
+    if con.con_smo > 0.00001:
+        con_out.smo_duration = time
 
     #Emissions each time step 
     emi.d_PM25F = ef.d_pm25f * con.con_fla

@@ -9,7 +9,7 @@ from py_fofem.datatypes import *
 from py_fofem.run_fofem import build_fuelbed, set_env_var
 import py_fofem.herb_shrub_foliage as hs
 import py_fofem.utils as utils
-from py_fofem.es_calc import FIC
+from py_fofem.es_calc import FireIntensityClass
 import pkg_resources
 
 def fofem_assert_equal(value_a, value_b, failure_string, abs_diff, nan_equal=1):
@@ -176,15 +176,15 @@ def test_duffburn(wdf, dfm, f_DufConPerCent, dufftype):
 
 #test fireint_dufftype
 @pytest.mark.parametrize("rm, dufftype", [
-    (1.3, e_DuffType.PeatLow.name),
-    (0.4, e_DuffType.PeatHigh.name),
-    (0.1, e_DuffType.DuffLow.name),
-    (2.0, e_DuffType.DuffHigh.name)
+    (1.3, e_DuffType.PeatLow),
+    (0.4, e_DuffType.PeatHigh),
+    (0.1, e_DuffType.DuffLow),
+    (2.0, e_DuffType.DuffHigh)
     ])
 def test_fireint_dufftype(rm, dufftype):    
     
     dufftype_cchar= ffi.new('char *')  
-    dufftype_cchar = str(dufftype).encode('ascii')
+    dufftype_cchar = str(dufftype)[11:].encode('ascii')
     print(dufftype_cchar)
      
     py_out = fb.get_duff_fireintensity(rm, dufftype)
@@ -648,7 +648,7 @@ def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     c_fofem_lib.do_BRN_Init()
     c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
     
-    met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "static_metdata.csv"))).name
+    met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "static_metdata1.csv"))).name
     all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     metdat_array = utils.csv_to_array(met_data_path)
     

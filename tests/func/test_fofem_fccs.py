@@ -41,24 +41,24 @@ fuel_moistures3 = [0.4,  0.22,  0.2,  0.18, 0.18, 0.80]
 
 #TODO fix consequtive run issue
 @pytest.mark.parametrize("lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff", 
-                         [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 0, "Natural", "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),  #pacificwest
+                         [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 0, "Natural",  "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),  #pacificwest
                           (37.4422246, -120.8096457, "2020-08-01_00:00:00", 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #pacificwest
-                          #(33.1781212, -86.8722401, "2021-10-23_00:00:00", 0, "Natural", "DuffHigh", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10),  #southeast
-                          (33.1781212, -86.8722401, "2020-08-01_00:00:00", 50, "Natural", "PeatHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
-                          (42.3082579, -84.9200788, "2021-10-23_00:00:00", 0, "Natural", "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),#northeast
+                          #(33.1781212, -86.8722401, "2021-10-23_00:00:00", 0, "Natural",  "DuffHigh", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10),  #southeast
+                          (33.1781212, -86.8722401, "2020-08-01_00:00:00", 50, "Natural",  "PeatHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
+                          (42.3082579, -84.9200788, "2021-10-23_00:00:00", 0, "Natural",   "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),#northeast
                           (42.3082579, -84.9200788, "2020-08-013_00:00:00", 50, "Natural", "DuffLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #northeast
-                          (39.0284634, -115.0822209, "2021-10-23_00:00:00", 0, "Natural", "DuffHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #interiorwest
+                          (39.0284634, -115.0822209, "2021-10-23_00:00:00", 0, "Natural",  "DuffHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #interiorwest
                           (39.0284634, -115.0822209, "2020-08-01_00:00:00", 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #interiorwest
                           (39.0284634, -115.0822209, "2023-04-15_00:00:00", 25, "Natural", "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80),#interiorwest
-                          #(42.3082579, -84.9200788, "2023-04-15_00:00:00", 25, "Piles", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #northeast
-                          (33.1781212, -86.8722401, "2023-04-15_00:00:00", 25, "Natural", "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
-                          #(37.4422246, -120.8096457, "2023-04-15_00:00:00", 25, "Piles", "PeatLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #pacificwest
+                          #(42.3082579, -84.9200788, "2023-04-15_00:00:00", 25, "Piles",   "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #northeast
+                          (33.1781212, -86.8722401, "2023-04-15_00:00:00", 25, "Natural",  "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
+                          #(37.4422246, -120.8096457, "2023-04-15_00:00:00", 25, "Piles",  "PeatLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #pacificwest
                                                                                              ])
    
 def test_brn_run(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff):
     
     fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
-    met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "static_metdata.csv"))).name
+    met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "static_metdata1.csv"))).name
     all_fuelbednames = utils.get_fuelbed_names()    
     all_fuelbednames = ["432 Florida poisontree -- West Indian mahogany forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
 

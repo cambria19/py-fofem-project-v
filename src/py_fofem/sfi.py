@@ -4,7 +4,7 @@ import numpy as np
 
 
 
-def consume_hershr(load_rm, sim_params:GlobalStatic):
+def consume_hershr(current_load, sim_params:GlobalStatic):
     """
     Calculate fire intensity from herbs and shrubs, and update amount left for consumption.
 
@@ -15,15 +15,15 @@ def consume_hershr(load_rm, sim_params:GlobalStatic):
     sim_params : GlobalStatic
         An instance of the GlobalStatic class, containing the global static parameters.
     """
-    if load_rm < sim_params.hs_maxload15:
-        amount_consumed = load_rm
-        load_rm = 0
+    if current_load < sim_params.hs_maxload15:
+        amount_consumed = current_load
+        current_load = 0
     else:
         amount_consumed = sim_params.hs_maxload15
-        load_rm = load_rm - amount_consumed
+        current_load = current_load - amount_consumed
     
-    hsfi = calc_hershr_fi(amount_consumed, 15.0)
-    return hsfi, load_rm
+    hershr_fireintensity = calc_hershr_fi(amount_consumed, 15.0)
+    return hershr_fireintensity, current_load, amount_consumed
 
 def consume_hershr_firstmin(hershr_load, sim_params:GlobalStatic):
     """
@@ -53,21 +53,21 @@ def consume_hershr_firstmin(hershr_load, sim_params:GlobalStatic):
 
     if hershr_load < half_maxload60 :
         # Define multiplying factors
-        f_TotCon = 0
+        amount_consumed = 0
         for factor in smallload_factors:
-            f_TotCon += hershr_load * smallload_factors[factor]
+            amount_consumed += hershr_load * smallload_factors[factor]
 
     else:
         load_sum = 0
         for factor in bigload_factors:
             load_sum += sim_params.hs_maxload15 * bigload_factors[factor]
         A = half_maxload60 - load_sum
-        f_TotCon = load_sum + A
+        amount_consumed = load_sum + A
         
     # Fire intensity for entire load for 1 minute
-    load_rm = max(hershr_load - f_TotCon, 0)
-    hsfi = calc_hershr_fi(f_TotCon, 60.0)
-    return hsfi, load_rm, f_TotCon
+    current_load = max(hershr_load - amount_consumed, 0)
+    hershr_fireintensity = calc_hershr_fi(amount_consumed, 60.0)
+    return hershr_fireintensity, current_load, amount_consumed
 
 def calc_hershr_fi(f_Con, f_Seconds):
     """
@@ -93,18 +93,3 @@ def calc_hershr_fi(f_Con, f_Seconds):
     fire_intensity = a * b / c / d * e
     tot_fire_intensity = fire_intensity * f_Con
     return tot_fire_intensity
-
-
-def hershr_consumefirst(con_out: ConOutput, f_Seconds):
-   # Calc the amount of Herb/shrub/branch consumed per timestep
-   # Assuming all herb/shrub is consumed in first 60 secs
-   # The amount consumed is calculated based on a linear decay function
-   # Getting consumed amounts from previous herb/shrub calcs in HSF
-   HerShr = con_out.shrub_con + con_out.herb_con #sum of consumed amounts for herb and shrub
-   def calc_HS_consumed(HerShr, f_Seconds):
-       if f_Seconds >= 60.0:
-           return HerShr #full consumed amount since Herb/Shrub is depleted after 60 seconds
-       else:
-           HSremain = HerShr * (1 - (f_Seconds / 60.0)) #remaining amount that has yet to be consumed
-           con_out.hershr_first = HerShr - HSremain #total amount that has been consumed
-   calc_HS_consumed(HerShr, f_Seconds)

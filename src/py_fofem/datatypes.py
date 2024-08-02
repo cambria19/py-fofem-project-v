@@ -377,27 +377,52 @@ class Consumption:
         self.percent_dw1ksmo = 0       # percent of 1000h that was smoldering this timestep, 0 to 100)
         self.percent_dwsmo = 0         # percent of all woody and litter consumed by smoldering this timestep
         self.con_fla = 0               # flaming consumed this timestep
-        self.fla_duration = 0          # flaming duration
         self.con_smo_small = 0         # dw fuels smaller than 1k consumed by smoldering this timestep
         self.con_smo_1k = 0            # 1k dw fuels  consumed by smoldering this timestep
         self.con_smo = 0               # all fuel consumed by smoldering this timestep
         self.con_fla_small = 0         # dw fuels smaller than 1k consumed by flaming this timestep
         self.con_fla_1k = 0            # 1k dw fuels  consumed by flaming this timestep
         self.con_fla = 0               # all fuel consumed by flaming this timestep
-        self.smo_duration = 0          # smoldering duration
         self.smo_per = 0               # smoldering percent
-
         self.tot_con_tpa = 0           # all consumption this timestep in Tons ac-1
         
-        #TODO clean up these names
-        self.dr_Lst = np.zeros(sim_params.maxno)                    
-        self.dr_Cur = np.zeros(sim_params.maxno)
-        self.dr_Dif = np.zeros(sim_params.maxno)
-        self.dr_Done = np.zeros(sim_params.maxno)
-        self.dr_DD = np.zeros(sim_params.maxno)
+        self.last_loads = np.zeros(sim_params.maxno)                    
+        self.current_loads = np.zeros(sim_params.maxno)
+        self.current_cons = np.zeros(sim_params.maxno)
+        self.time_out = np.zeros(sim_params.maxno)
+        
         self.all_consumption = np.zeros((3001,sim_params.maxno))
         self.all_con_components = np.zeros((3001,21))
         self.all_emissions = np.zeros((3001, 2))
+        
+        self.reset_con_per_dt()
+        
+    def reset_con_per_dt(self):
+        self.duff_con = 0              # duff consumed this timestep  
+        self.canopy_con = 0            # canopy fuels consumed each timestep,
+        self.hershr_con = 0            # herb, shrub consumed each timestep
+        self.hsfb_con = 0              # herb,shrub,foliage, branch consumed this time step
+        self.lit_con = 0               # litter consumed each timestep
+        self.dw1_con = 0               # 1h woody fuels consumed each timestep
+        self.dw10_con = 0              # 10h woody fuels consumed each timestep
+        self.dw100_con = 0             # 100h woody fueld consumed each timestep
+        self.dw1k_con = 0              # 1000h woody fuels consumed each timestep, smolder and flame
+        self.percent_litsmo =  0       # percent of litter that was smoldering this timestep, 0 or 1)
+        self.percent_dw1smo = 0        # percent of 1h that was smoldering this timestep, 0 or 1)
+        self.percent_dw10smo = 0       # percent of 10h that was smoldering this timestep, 0 or 1)
+        self.percent_dw100smo = 0      # percent of 100h that was smoldering this timestep, 0 or 1)
+        self.percent_dw1ksmo = 0       # percent of 1000h that was smoldering this timestep, 0 to 100)
+        self.percent_dwsmo = 0         # percent of all woody and litter consumed by smoldering this timestep
+        self.con_fla = 0               # flaming consumed this timestep
+        self.con_smo_small = 0         # dw fuels smaller than 1k consumed by smoldering this timestep
+        self.con_smo_1k = 0            # 1k dw fuels  consumed by smoldering this timestep
+        self.con_smo = 0               # all fuel consumed by smoldering this timestep
+        self.con_fla_small = 0         # dw fuels smaller than 1k consumed by flaming this timestep
+        self.con_fla_1k = 0            # 1k dw fuels  consumed by flaming this timestep
+        self.con_fla = 0               # all fuel consumed by flaming this timestep
+        self.smo_per = 0               # smoldering percent
+            
+            
 
 
 

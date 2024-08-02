@@ -397,8 +397,8 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
     
     metdat_array = utils.csv_to_array(met_data_path)
     fuel_moistures = [fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff]
-    dufftype_enum = e_DuffType(dufftype).name   
-    fuelcat_enum = e_FuelCat(fuelcat).name
+    dufftype_enum = e_DuffType(dufftype)   
+    fuelcat_enum = e_FuelCat(fuelcat)
     logging.info("Starting FOFEM run")
     load_fuel_data(lat, lon, date_time, fuelcat_enum, dufftype, fuelbed_name, fuel_moistures, flinput) 
     logging.info("loaded fuel data")

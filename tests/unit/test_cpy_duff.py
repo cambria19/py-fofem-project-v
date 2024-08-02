@@ -271,7 +271,7 @@ def test_Equ_CP_Per(duff_depth, lit, litmoi, test_duff):
 
 #test duff manager
 @pytest.mark.parametrize("cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit, lit_moi", [
-    (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Piles.name, 40, 0.50, 3, 1.2, 1.4), #pile case
+    (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Piles, 40, 0.50, 3, 1.2, 1.4), #pile case
     (e_Covergroup.ShrubGroupChaparral, e_Region.PacificWest, e_FuelCat.Natural, 40, 0.50, 4, 2.2, 1.2), #chapparal case
     (e_Covergroup.CGNone, e_Region.PacificWest, e_FuelCat.Natural, 0, 0.10, 0, 1.2, 0.80), #0 duff case,
     (e_Covergroup.WhiPinHem, e_Region.PacificWest, e_FuelCat.Slash, 10, 0.10, 10, 1.2, 2.1), #slash
@@ -308,7 +308,7 @@ def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit,
     
     cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
     cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
-    cons_cstruct.cr_FuelCategory = str(fuelcat).encode('ascii')
+    cons_cstruct.cr_FuelCategory = str(fuelcat)[10:].encode('ascii')
     cons_cstruct.f_Duff = kgsq_to_tpa(duff_load)
     cons_cstruct.f_DufDep = duff_depth
     cons_cstruct.f_MoistDuff = dfm*100

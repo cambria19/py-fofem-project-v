@@ -86,8 +86,7 @@ sim_params = GlobalStatic()
                 (sigma_vals.sigma_dw1,     2,              5, 0.4, 10,  "F" ),
                 (sigma_vals.sigma_dw10,     3,              6, 0.3, 20,  "S" ),
                 (sigma_vals.sigma_dw100,    4,              8, 0.2, 100,  "S" ),  
-                # (sigma_vals.sigma_dw3_6 , sim_params.sound_density, 1, 5, 2, "F"),
-                (sigma_vals.sigma_dw3_6 , sim_params.sound_density,   2, 5, 8,  "S"),
+                (sigma_vals.sigma_dw3_6 , sim_params.sound_density, 1, 5, 2, "F"),
                 (sigma_vals.sigma_dw6_9 , sim_params.sound_density,   1, 2, 3,  "F"),
                 (sigma_vals.sigma_dw9_20, sim_params.sound_density,   2, 5, 6,  "S"),
                 (sigma_vals.sigma_dw20  , sim_params.sound_density,   1, 100, 40,  "F"),
@@ -100,9 +99,6 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 
     sigma_cdouble = ffi.new('double[20]')
     d_dendry_cdouble = ffi.new('double[20]')
-    term_cdouble = ffi.new('double[20]')
-    test_cdouble = ffi.new('double[20]')
-    wnoduff_cdouble = ffi.new('double[20]')
     FS_cchar = ffi.new('char[]', cr_FS.encode('ascii'))
 
     fuelbed_def =  [
@@ -130,27 +126,28 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
         fuel_component.dendry = dendry
         all_fuels.append(fuel_component)
         
-    s_FIC = fe.FIC(all_fuels)
+    s_FIC = fe.FireIntensityClass(all_fuels)
 
     for i, fuel_component in enumerate(all_fuels):
         sigma_cdouble[i] = fuel_component.sigma
         d_dendry_cdouble[i] = fuel_component.dendry
 
-    fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, s_FIC)
+    fe.populate_fic(d_SURat, d_dendry, term, test, wnoduff, cr_FS, s_FIC)
     
     c_fofem_lib.do_FIC_Init()
     c_fofem_lib.do_FIC_Put(d_SURat, d_dendry, term, test, wnoduff, FS_cchar)
     
     # print("FS_cchar:", ffi.string(FS_cchar).decode('ascii'))
     
-    py_out_ficpercent = fe.FIC_Percent(s_FIC)
+    py_out_ficpercent = fe.get_tot_smocon(s_FIC)
     c_out_ficpercent = c_fofem_lib.do_FIC_Percent()
+    
 
     if d_SURat >= sigma_vals.sigma_dw100:
-        py_out_ficsmopercent = fe.FIC_SmoPercent(d_SURat, s_FIC)
+        py_out_ficsmopercent = fe.get_percent_smoldering(d_SURat, s_FIC)
         c_out_ficsmopercent = c_fofem_lib.do_FIC_SmoPercent(d_SURat)
     else: 
-        py_out_ficsmopercent = fe.FIC_1kSmoPercent(s_FIC)
+        py_out_ficsmopercent = fe.get_percent_smoldering(d_SURat, s_FIC)
         c_out_ficsmopercent =c_fofem_lib.do_FIC_1kSmoPercent()
         
     assert py_out_ficsmopercent == c_out_ficsmopercent
@@ -438,8 +435,8 @@ def test_es_calc(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper, o
     c_fofem_lib.do_FIC_Init()
     c_fofem_lib.do_ES_SetComponents(iS_Init, af_TPA_cfloat, d_Time, es_cstruct)
     c_fofem_lib.do_ES_Calc(es_cstruct, d_WooLit_value, d_DuffCon, d_HSFB, d_pcSmo_value, d_time_value)
-    s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
-    fe.es_calc(con, emi, ef, interactions, flinput, fuel_component, con_out, all_fuels, s_FIC, d_DuffCon, d_HSFB, d_Time)
+    s_FIC = fe.populate_fic(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
+    fe.es_calc(con, emi, ef, interactions, flinput, fuel_component, con_out, all_fuels, s_FIC, d_Time)
     
     #test save consumed amounts
     assert con.d_cn_1kHr == es_cstruct.d_cn_1kHr
@@ -510,7 +507,7 @@ def test_es_calcnew(d_DuffCon, d_HSFB, lit, onehr , tenhr, hunhr, thouhr, litper
     es_cstruct.d_cn_100HrSmoPerCent = hunper
     es_cstruct.d_cn_1kSmoPerCent = thouper
 
-    s_FIC = fe.FIC_Put(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
+    s_FIC = fe.populate_fic(d_SURat, d_dendry, term, test, wnoduff, cr_FS, all_fuels)
     c_fofem_lib.do_ES_Calc_NEW(es_cstruct, d_WooLit_value, d_DuffCon, d_HSFB, d_time_value, f_FirInt_value)
     fe.GetUrbanski_EFs(expEF, x, Covtyp)
     fe.ES_Calc_New(con, con_out, emi, expef, flinput, interactions, fuel_component, all_fuels, s_FIC, d_DuffCon, d_HSFB , d_Time)

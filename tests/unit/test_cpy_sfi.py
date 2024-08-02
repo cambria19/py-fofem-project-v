@@ -56,7 +56,7 @@ def test_HSBI_FirstMinute(f_HS, f_LWFI):
       assert first_sfi == pytest.approx(af_FI_cdouble[0])
       
       load_rem = f_HS - totcon
-      next_sfi, f_hs = consume_hershr(load_rem, sim_params)
+      next_sfi, f_hs, con = consume_hershr(load_rem, sim_params)
       c_fofem_lib.do_HSBI_Next(f_LWFI, af_Con_cdouble, af_FI_cdouble)
 
       assert next_sfi == pytest.approx(af_FI_cdouble[0])
