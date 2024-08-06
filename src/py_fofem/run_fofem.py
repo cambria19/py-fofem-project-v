@@ -8,7 +8,7 @@ import py_fofem.duff as fd
 import py_fofem.burnup as brn
 import py_fofem.es_calc as es
 import py_fofem.utils as utils
-from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType, e_FuelCat, Emission, Expanded_EmissionFactor
+from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType, e_FuelCat, Emission, Expanded_EmissionFactor, EmiOutput
 
 
 def row_to_emifactor(row: list) -> EmissionFactor:
@@ -381,17 +381,23 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
     Returns
     -------
     tuple
-        A tuple containing the total consumption array with the all the amounts consumed each timestep, season, region, and total consumption per ton per acre.
+        all_consumption: Array containing the consumption of each fuel component at each timestep.
+        all_emissions: Array containing the emissions of each fuel component at each timestep.
+        region: The region of the burn.
+        season: The season of the burn.
     """
     #TODO make outputs better
     #create instances of required classes
     flinput = FuelloadInput()
     con_out = ConOutput()
     env_var = PointDynamic()
-    con = Consumption()
+    con_per_dt = Consumption()
     interactions = ComponentInteraction()
     sim_params = GlobalStatic()
     sigma_vals = SigmaVals()
+    emi_out = EmiOutput()
+    emi_per_dt = Emission()
+    emi_factor = EmissionFactor()
     handler = utils.CustomHandler()
     logging.getLogger().addHandler(handler)
     
@@ -401,14 +407,7 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
     fuelcat_enum = e_FuelCat(fuelcat)
     logging.info("Starting FOFEM run")
     load_fuel_data(lat, lon, date_time, fuelcat_enum, dufftype, fuelbed_name, fuel_moistures, flinput) 
-    logging.info("loaded fuel data")
-    
-    emi = Emission()
-    ef = EmissionFactor()
-    expef = Expanded_EmissionFactor()
-         
-         
-    load_fuel_data(lat, lon, date_time, fuelcat, dufftype, fuelbed_name, fuel_moistures, flinput) 
+    logging.info("loaded fuel data") 
     component_list = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     logging.info("built fuelbed")
     save_inital_load(con_out, flinput)
@@ -421,14 +420,14 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
         
         hf.hsf_manager(flinput, con_out, env_var) # Calculate percent consumption of all non down woody fuels (herbaceous, shrub, canopy, duff), one time calculation
         logging.info("hsf manager done")
-        brn.brn_run(component_list, timestep, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype_enum, emi, ef, expef) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
+        brn.brn_run(component_list, timestep, metdat_array, flinput, con_out, con_per_dt, env_var, interactions, sim_params, dufftype_enum, emi_per_dt, emi_factor, emi_out) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
         logging.info("burnup done")
         logging.info("FOFEM done")
         
     else:
         logging.CRITICAL("Error in inputs")
 
-    return con.all_consumption, flinput.season, flinput.region, con.tot_con_tpa
+    return con_per_dt.all_consumption, emi_per_dt.all_emissions, flinput.season, flinput.region
     
 #TODO move this
 #plotting

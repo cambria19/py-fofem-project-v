@@ -6,7 +6,6 @@ import pkg_resources
 import math
 import csv
 
-from py_fofem.datatypes import e_DuffType, e_FuelCat
 from py_fofem.run_fofem import main
 from py_fofem import utils
 
@@ -55,7 +54,7 @@ fuel_moistures3 = [0.4,  0.22,  0.2,  0.18, 0.18, 0.80]
                           #(37.4422246, -120.8096457, "2023-04-15_00:00:00", 25, "Piles",  "PeatLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #pacificwest
                                                                                              ])
    
-def test_brn_run(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff):
+def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff):
     
     fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
     met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "static_metdata1.csv"))).name
@@ -68,7 +67,7 @@ def test_brn_run(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois
         logging.info(f"fuelbed = {fuelbed_name}")
         
         #run py_fofem
-        allcon_py, season, region, gf_TotConTPA = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_path)
+        allcon_py, allemi_py, season, region = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_path)
         
         #set up to run cpp SpatialFOFEM
         with open(fccs_data_path, newline="") as fccs_csv:
@@ -129,7 +128,7 @@ def test_brn_run(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois
             cons_cstruct.f_R0 =               1.83
             cons_cstruct.f_DR =               0.4
             cons_cstruct.f_TIMESTEP =         15
-            cons_cstruct.f_CriInt =           15.0
+            cons_cstruct.f_CriInt =           -10.0
 
             #run cpp SpatialFOFEM
             c_fofem_lib.do_BRN_Init()
@@ -137,8 +136,9 @@ def test_brn_run(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois
             c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
 
             logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
-            c_gf_TotConTPA = c_fofem_lib.get_gf_TotConTPA()
             allcon_c = c_fofem_lib.get_allcon()
+            es_cstruct = c_fofem_lib.get_ES_struct()
+            allemi_c = es_cstruct.all_emissions 
 
             #asserts     
             for time in range(1, 30):
@@ -149,6 +149,9 @@ def test_brn_run(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois
     
                     assert allcon_py[time][fuelbed_index] == pytest.approx(allcon_c[(time*20)+fuelbed_index], abs = 1e-4), f"failed at index ({fuelbed_name}, {time},{fuelbed_index}), python = {allcon_py[time][fuelbed_index]}, c = {c_value}"
                     
+                for chem_index in range(0,13):
+                    assert allemi_py[timestep][chem_index] ==pytest.approx(allemi_c[timestep][chem_index], abs = 1e-2), f"failed at timestep: {timestep}, index: {chem_index}, python = {allemi_py[timestep][chem_index]}, c = {allemi_c[timestep][chem_index]}"
+
 
 
 

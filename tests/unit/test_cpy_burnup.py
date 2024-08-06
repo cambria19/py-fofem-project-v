@@ -574,6 +574,7 @@ def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     emi = Emission()
     ef = EmissionFactor()
     expef = Expanded_EmissionFactor()
+    emi_out = EmiOutput()
         
     
     errmess_cchar= ffi.new('char [100]')  
@@ -655,7 +656,7 @@ def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     logging.debug("test burn run")
     c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
     hs.hsf_manager(flinput, con_out, env_var)
-    fb.brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, expef)
+    fb.brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, emi_out)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
 

@@ -2,11 +2,10 @@ import pytest
 from cffi import FFI
 
 from py_fofem.datatypes import *
-from py_fofem.run_fofem import main, set_env_var, build_fuelbed, save_inital_load
+from py_fofem.run_fofem import set_env_var, build_fuelbed, save_inital_load
 from py_fofem.herb_shrub_foliage import hsf_manager
 from py_fofem.burnup import brn_run
 from py_fofem.utils import tpa_to_kisq
-from py_fofem.es_calc import FireIntensityClass
 from py_fofem.run_fofem import handle_litter_cases
 import pkg_resources
 
@@ -37,28 +36,6 @@ fuel_moistures1 = [0.15,  0.12,  0.10,  0.08, 0.1, 0.40] #mois_1kh, mois_100h, m
 fuel_moistures2 = [0.1,  0.1,  0.1,  0.05, 0.05, 0.10]
 fuel_moistures3 = [0.4,  0.3,  0.2,  0.1, 0.1, 0.80]
 
-component_index_dict = {
-   0 : "time", 
-   1 : "duff_con",
-   2 : "hsfb_con",          
-   3 : "lit_con",                   
-   4 : "dw1_con",                 
-   5 : "dw10_con",                
-   6 : "dw100_con",               
-   7 : "dw1k_con",                
-   8 : "percent_litsmo",         
-   9 : "percent_dw1smo",         
-   10 : "percent_dw10smo",        
-   11 : "percent_dw100smo",      
-   12 : "percent_dw1ksmo",     
-   13 : "percent_dwsmo",        
-   14 : "con_fla",                  
-   15 : "fla_duration",       
-   16 : "con_smo",                       
-   17 : "smo_duration",              
-   18 : "smo_per",
-   }
-
 @pytest.mark.parametrize("u, tamb, dufftype, region, fuelcat, covergroup, season, metdata", [
                                                                                     (0.3, 21, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer, 'static_metdata1.csv'),
                                                                                     (5, 18, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring, 'static_metdata2.csv'), 
@@ -66,7 +43,7 @@ component_index_dict = {
                                                                                     (0.3, 21, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall, 'static_metdata1.csv'), 
                                                                                     (5, 18, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer, 'static_metdata2.csv'), 
                                                                                     ]) 
-def test_save_consumed_amounts(u, tamb, dufftype, region, fuelcat, covergroup, season, metdata):  
+def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, metdata):  
     interactions = ComponentInteraction()
     env_var = PointDynamic()
     sim_params = GlobalStatic()
@@ -76,7 +53,7 @@ def test_save_consumed_amounts(u, tamb, dufftype, region, fuelcat, covergroup, s
     sigma_vals = SigmaVals()
     emi = Emission()
     ef = EmissionFactor()
-    expef = Expanded_EmissionFactor()
+    emi_out = EmiOutput()
         
     
     errmess_cchar= ffi.new('char [100]')  
@@ -175,91 +152,44 @@ def test_save_consumed_amounts(u, tamb, dufftype, region, fuelcat, covergroup, s
 
     save_inital_load(con_out, flinput)
     hsf_manager(flinput, con_out, env_var)
-    brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, expef)
+    brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, emi_out)
     
     #test save consumed amounts
     allcon_c = c_fofem_lib.get_allcon()
-    allcon_component_c = es_cstruct.all_con_components                     
-                 
+    allcon_component_c = es_cstruct.all_con_components  
+    all_emissions_c = es_cstruct.all_emissions                   
+     
+    #test per timestep amounts            
     for timestep in range(0,100):
         
         #for fuelbed_index in range(len(all_fuels)):
         #    assert con.all_consumption[timestep][fuelbed_index] == pytest.approx(allcon_c[(timestep*20)+fuelbed_index], abs = 1e-2), f"failed at index ({timestep},{fuelbed_index}), python = {con.all_consumption[timestep][fuelbed_index]}, c = {allcon_c[(timestep*20)+fuelbed_index]}"
             
         for component_index in range(1, 21):
-            assert con.all_con_components[timestep][component_index] == pytest.approx(allcon_component_c[timestep][component_index], abs = 1e-2), f"failed at timestep: {timestep}, index: {component_index}, python = {con.all_con_components[timestep][component_index]}, c = {allcon_component_c[timestep][component_index]}"  
-
-                                               
+            assert con.all_con_components[timestep][component_index] == pytest.approx(allcon_component_c[timestep][component_index], abs = 1e-5), f"failed at timestep: {timestep}, index: {component_index}, python = {con.all_con_components[timestep][component_index]}, c = {allcon_component_c[timestep][component_index]}"  
+            
+        for chem_index in range(0,13):
+            assert emi.all_emissions[timestep][chem_index] ==pytest.approx(all_emissions_c[timestep][chem_index], abs = 1e-3), f"failed at timestep: {timestep}, index: {chem_index}, python = {emi.all_emissions[timestep][chem_index]}, c = {all_emissions_c[timestep][chem_index]}"
+            
+    #test totals
+    assert con_out.duff_con == pytest.approx(es_cstruct.dN_DuffCon, abs = 1e-4)  # Total Duff Consumed
+    assert con_out.hsfb_con == es_cstruct.dN_HSFBCon
+    assert con_out.smo_duration == es_cstruct.d_SmoDur
+    assert con_out.fla_duration == es_cstruct.d_FlaDur
+    assert con_out.fla_con == pytest.approx(es_cstruct.dN_FlaCon, abs = 1e-4)   # Total Flame Consumed
+    assert con_out.smo_con == pytest.approx(es_cstruct.dN_SmoCon, abs = 1e-4)   # Total Smold Consumed
     
-    
-    # for timestep in range(0,100):
-        
-    #     # for fuelbed_index in range(len(all_fuels)):
-    #         assert con.all_emissions[timestep][1] == pytest.approx(all_emi_c[(timestep-1], abs = 1e-2), f"failed at index ({timestep},{fuelbed_index}), python = {con.all_consumption[timestep][fuelbed_index]}, c = {allcon_c[(timestep*20)+fuelbed_index]}"
-
-    
-
-    # print("py_CO2F:", emi.d_CO2F)
-    # print("c_CO2F:", es_cstruct.d_CO2F)
-    # # print("py_CO2S:", emi.d_CO2S)
-    # print("py_totCO2F:", emi.dN_CO2F)
-    # print("c_totCO2F:", es_cstruct.dN_CO2F)
-    # print("py_totCO2S:", emi.dN_CO2S)
-    # print("c_totCO2S:", es_cstruct.dN_CO2S)
-    
-    # for timestep in range(0,100):
-
-
-    
-    # print("c_CO2S:",es_cstruct.d_CO2S)
-    
-    
-    
-    # assert emi.d_CO2S == pytest.approx(es_cstruct.d_CO2S)
-    
-    # assert emi.d_COS == pytest.approx(es_cstruct.d_COS)
-    
- #assert con.percent_dw1ksmo == es_cstruct.d_cn_1kSmoPerCent
- #assert con.percent_dw100smo == es_cstruct.d_cn_100HrSmoPerCent
- #assert con.percent_dw10smo== es_cstruct.d_cn_10HrSmoPerCent     
- #assert con.percent_dw1smo== es_cstruct.d_cn_1HrSmoPerCent
- #assert con.percent_litsmo == es_cstruct.d_cn_LitSmoPerCent  
- #assert con.percent_dwsmo == es_cstruct.d_cn_SmoConPC
- #assert flinput.dw20_rot == pytest.approx(es_cstruct.d_rm_1kHr, rel = 0.01)
- #assert flinput.dw100 == pytest.approx(es_cstruct.d_rm_100Hr, rel = 0.01)
- #assert flinput.dw10 == pytest.approx(es_cstruct.d_rm_10Hr)
- #assert flinput.dw1 == pytest.approx(es_cstruct.d_rm_1Hr)
- #assert flinput.litter == pytest.approx(es_cstruct.d_rm_Lit)
- #assert con.con_fla == pytest.approx(es_cstruct.d_FlaCon)
- #assert con.con_smo == pytest.approx(es_cstruct.d_SmoCon, rel= 0.01)
- #assert con.dw1k_con == pytest.approx(es_cstruct.d_cn_1kHr, rel = 0.01)
- #assert con.dw100_con == pytest.approx(es_cstruct.d_cn_100Hr, rel = 0.01)
- #assert con.dw10_con == pytest.approx(es_cstruct.d_cn_10Hr)
- #assert con.dw1_con == pytest.approx(es_cstruct.d_cn_1Hr)
- #assert con.lit_con == pytest.approx(es_cstruct.d_cn_Lit)
-
-
-    
-    # assert con.dw1k_con == es_cstruct.d_cn_1kHr
-    
-    # assert con.dw100_con == es_cstruct.d_cn_100Hr
-
-    # assert con.dr_Cur
-    # print("py_dr_Cur:", con.dr_Cur)
-    
-    # print("py_dr_Dif:", con.dr_Dif)
-    
-    # assert con.tot_con_tpa == pytest.approx(c_gf_TotConTPA) 
-    
-    
-        
-
-
-
-
-                
-        
-
-    
-
-          
+    assert emi_out.total_pm10_fla == pytest.approx(es_cstruct.dN_PM10F, abs = 1e-4)  # Flaming
+    assert emi_out.total_pm25_fla == pytest.approx(es_cstruct.dN_PM25F, abs = 1e-4)
+    assert emi_out.total_ch4_fla == pytest.approx(es_cstruct.dN_CH4F, abs = 1e-4)
+    assert emi_out.total_co_fla == pytest.approx(es_cstruct.dN_COF, abs = 1e-4)
+    assert emi_out.total_co2_fla == pytest.approx(es_cstruct.dN_CO2F, abs = 1e-4)
+    assert emi_out.total_nox_fla == pytest.approx(es_cstruct.dN_NOXF, abs = 1e-4)
+    assert emi_out.total_so2_fla == pytest.approx(es_cstruct.dN_SO2F, abs = 1e-4)
+    assert emi_out.total_pm10_smo == pytest.approx(es_cstruct.dN_PM10S, abs = 1e-4)  # Smoldering
+    assert emi_out.total_pm25_smo == pytest.approx(es_cstruct.dN_PM25S, abs = 1e-4) 
+    assert emi_out.total_ch4_smo == pytest.approx(es_cstruct.dN_CH4S, abs = 1e-4)
+    assert emi_out.total_co_smo == pytest.approx(es_cstruct.dN_COS, abs = 1e-4)
+    assert emi_out.total_co2_smo == pytest.approx(es_cstruct.dN_CO2S, abs = 1e-4)
+    assert emi_out.total_nox_smo == pytest.approx(es_cstruct.dN_NOXS, abs = 1e-4)
+    assert emi_out.total_so2_smo == pytest.approx(es_cstruct.dN_SO2S, abs = 1e-4)
