@@ -164,3 +164,13 @@ cython_debug/
 .local_venv/
 .vscode/
 .DS_Store
+brn_comp_c.csv
+brn_comp_c.csv
+brn_comp_py.csv
+brn_out_c.csv
+brn_out_py.csv
+out_files/con_out.csv
+out_files/emi_out.csv
+brn_out_py.csv
+brn_out_c.csv
+config/model_inputs.json
