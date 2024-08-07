@@ -12,29 +12,36 @@ import pkg_resources
 
 
 #make an FFI object
-ffi = FFI()
+ffi = None
+c_fofem_lib = None
 
 #FFI-style headers - these files describe functions in ffi c-like format.
 headers_directory = "tests/ffi_headers"
 header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
-
-
-for path in header_paths:
-    with open(path, 'r') as myfile:
-        source = myfile.read()
-        ffi.cdef(source)
         
 #ffi.cdef("int myfunc(int input, int *output);")
 #TODO: make sure that dylib filenames are always correct
 #path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
 path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
-c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
+
+def init_ffi():
+    global ffi
+    global c_fofem_lib
+    
+    ffi = FFI()
+    
+    for path in header_paths:
+        with open(path, 'r') as myfile:
+            source = myfile.read()
+            ffi.cdef(source)
+
+    c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
 #test burn_run
 
-fuel_moistures1 = [0.15,  0.12,  0.10,  0.08, 0.1, 0.40] #mois_1kh, mois_100h, mois_10h, mois_1h, mois_lit, mois_duff
-fuel_moistures2 = [0.1,  0.1,  0.1,  0.05, 0.05, 0.10]
-fuel_moistures3 = [0.4,  0.3,  0.2,  0.1, 0.1, 0.80]
+#fuel_moistures1 = [0.15,  0.12,  0.10,  0.08, 0.1, 0.40] #mois_1kh, mois_100h, mois_10h, mois_1h, mois_lit, mois_duff
+#fuel_moistures2 = [0.1,  0.1,  0.1,  0.05, 0.05, 0.10]
+#fuel_moistures3 = [0.4,  0.3,  0.2,  0.1, 0.1, 0.80]
 
 @pytest.mark.parametrize("u, tamb, dufftype, region, fuelcat, covergroup, season, metdata", [
                                                                                     (0.3, 21, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer, 'static_metdata1.csv'),
@@ -54,6 +61,7 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
     emi = Emission()
     ef = EmissionFactor()
     emi_out = EmiOutput()
+    init_ffi()
         
     
     errmess_cchar= ffi.new('char [100]')  
@@ -155,7 +163,6 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
     brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, emi_out)
     
     #test save consumed amounts
-    allcon_c = c_fofem_lib.get_allcon()
     allcon_component_c = es_cstruct.all_con_components  
     all_emissions_c = es_cstruct.all_emissions                   
      

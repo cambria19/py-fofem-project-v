@@ -30,31 +30,27 @@ path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
 c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
 
 @pytest.mark.parametrize("lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper", [
-    (0.50, .12, .35, 1.0, 4.0, 20, 35, 15,  40, 20),
-    (0.75, .18, .55, 2.0, 6.0, 20, 45, 25, 20, 25), 
+    (0.50, .12, .35, 1.0, 4.0, 0.20, 0.35, 0.15,  0.40, 0.20),
+    (0.75, .18, .55, 2.0, 6.0, 0.20, 0.45, 0.25, 0.20, 0.25), 
     ])
 def test_ES_FlaSmo(lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper):
-    con = Consumption()
+    con_per_dt = Consumption()
     f_SmoWL_cfloat = ffi.new('float *')
     f_FlaWL_cfloat = ffi.new('float *')
     f_Smo1k_cfloat = ffi.new('float *')
     f_Fla1k_cfloat = ffi.new('float *')
     es_cstruct = c_fofem_lib.get_ES_struct()
-    # print(c_fofem_lib.get_ES_struct())
-    # print(es_cstruct)
-    # d_ES = ffi.new("d_ES *")
-    # ES_cstruct
 
-    con.lit_con = lit
-    con.dw1_con = onehr
-    con.dw10_con = tenhr
-    con.dw100_con = hunhr
-    con.dw1k_con = thouhr
-    con.percent_litsmo = litper
-    con.percent_dw1smo = oneper
-    con.percent_dw10smo = tenper
-    con.percent_dw100smo = hunper
-    con.percent_dw1ksmo = thouper
+    con_per_dt.lit_con = lit
+    con_per_dt.dw1_con = onehr
+    con_per_dt.dw10_con = tenhr
+    con_per_dt.dw100_con = hunhr
+    con_per_dt.dw1k_con = thouhr
+    con_per_dt.percent_litsmo = litper
+    con_per_dt.percent_dw1smo = oneper
+    con_per_dt.percent_dw10smo = tenper
+    con_per_dt.percent_dw100smo = hunper
+    con_per_dt.percent_dw1ksmo = thouper
 
     es_cstruct.d_cn_Lit = lit
     es_cstruct.d_cn_1Hr = onehr
@@ -67,16 +63,10 @@ def test_ES_FlaSmo(lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hu
     es_cstruct.d_cn_100HrSmoPerCent = hunper
     es_cstruct.d_cn_1kSmoPerCent = thouper
   
-    
-
-    # f_Fla1k ,f_Smo1k,f_FlaWL, f_SmoWL, = fe.ES_FlaSmo(con)
-    fe.calc_fla_smo(con)
-    #es_struct_ptr = c_fofem_lib.get_ES_struct()
+    fe.calc_fla_smo_dt(con_per_dt)
     c_fofem_lib.do_ES_FlaSmo(es_cstruct, f_SmoWL_cfloat, f_FlaWL_cfloat, f_Smo1k_cfloat, f_Fla1k_cfloat )
-    assert con.con_fla_1k == f_Fla1k_cfloat[0]
-    assert con.con_fla_dw == pytest.approx(f_FlaWL_cfloat[0])
-    assert con.con_smo_dw == pytest.approx(f_SmoWL_cfloat[0])
-    assert con.con_smo_1k == f_Smo1k_cfloat[0]
+    assert con_per_dt.con_fla_dw == pytest.approx(f_FlaWL_cfloat[0] + f_Fla1k_cfloat[0])
+    assert con_per_dt.con_smo_dw == pytest.approx(f_SmoWL_cfloat[0] + f_Smo1k_cfloat[0])
 
 
 sigma_vals = SigmaVals()
@@ -139,7 +129,7 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
     
     # print("FS_cchar:", ffi.string(FS_cchar).decode('ascii'))
     
-    py_out_ficpercent = fe.get_tot_con(s_FIC)
+    py_out_ficpercent, total_dw_con = fe.get_tot_con(s_FIC)
     c_out_ficpercent = c_fofem_lib.do_FIC_Percent()
     
 

@@ -2,6 +2,9 @@ import math
 import logging
 import csv
 import pkg_resources
+import json
+import csv
+import os
 
 def Ton_To_Mega(T):
   """
@@ -302,4 +305,37 @@ def get_fuelbed_names():
         all_fuelbednames = []
         for row in fuelload_reader: #create list of all fccs fuelbeds to test them all
             all_fuelbednames.append(row[4])
+  return all_fuelbednames
+            
+def get_user_confirmation(prompt):
+    response = input(prompt).strip().lower()
+    if response == '' or response == 'y':
+        return True
+    return False
+ 
+def load_config():
+    config_path = os.path.join(os.path.dirname(__file__), '../..', 'config', 'model_inputs.json')
+    with open(config_path, 'r') as file:
+        config = json.load(file)
+    # Remove comments from the configuration
+    config = {k: v for k, v in config.items() if not k.startswith('_')}
+    config['simulation'] = {k: v for k, v in config['simulation'].items() if not k.startswith('_')}
+    return config
+
+def save_config(config):
+    config_path = os.path.join(os.path.dirname(__file__), '../..', 'config', 'model_inputs.json')
+    with open(config_path, 'w') as file:
+        json.dump(config, file, indent=4)
+        
+def generate_met_data_array(wind_speed, ambient_temp): 
+    met_data_array = []
+    time = 0  # Start at 0 seconds
+    while time <= 30000:
+        met_data_array.append([time, wind_speed, ambient_temp])
+        if time == 0:
+            time = 60  # First increment to 60 seconds
+        else:
+            time += 15  # Increment by 15 seconds thereafter
+    #met_data_array = np.array(data)
+    return met_data_array
   

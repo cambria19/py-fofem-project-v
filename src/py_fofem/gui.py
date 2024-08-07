@@ -3,10 +3,13 @@ from tkinter import Spinbox, filedialog, messagebox, ttk, Text, END
 from tkcalendar import DateEntry
 import numpy as np 
 from datetime import datetime
+from py_fofem import utils
 import logging
 import pkg_resources
 import csv
 from py_fofem.run_fofem import main
+import os
+import json
 
 #TODO add plots, gui outputs
 #TODO add git actions, tests, coverage, code formatting, linting
@@ -22,51 +25,80 @@ with open(fccs_data_path, newline="") as fccs_csv:
         fccs_fuelbeds_list.append(row[4])
         
 # Configure the logger to write to the Text widget
-    class TextHandler(logging.Handler):
-        def __init__(self, text_widget):
-            logging.Handler.__init__(self)
-            self.text_widget = text_widget
+class TextHandler(logging.Handler):
+    def __init__(self, text_widget):
+        logging.Handler.__init__(self)
+        self.text_widget = text_widget
+    def emit(self, record):
+        self.text_widget.config(state='normal')  # Enable editing
+        self.text_widget.insert(tk.END, self.format(record) + '\n')
+        self.text_widget.config(state='disabled')  # Disable editing
+        self.text_widget.see(tk.END)  # Scroll to the end
+        
 
-        def emit(self, record):
-            self.text_widget.config(state='normal')  # Enable editing
-            self.text_widget.insert(tk.END, self.format(record) + '\n')
-            self.text_widget.config(state='disabled')  # Disable editing
-            self.text_widget.see(tk.END)  # Scroll to the end
+def update_config_from_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var):
+    # Update the JSON configuration with the values from the GUI
+    config_path = os.path.join(os.path.dirname(__file__), '../..', 'config', 'model_inputs.json')
+    config = utils.load_config()
+    simulation = config['simulation']
+    simulation["lat"] = float(lat_entry.get()) if lat_entry.get() else 37.4422246
+    simulation["lon"] = float(lon_entry.get()) if lon_entry.get() else -120.8096457
+    date = date_entry.get_date()
+    hour = hour_entry.get()
+    minute = minute_entry.get()
+    simulation["date_time"] = datetime.strftime(date, '%Y-%m-%d') + '_' + hour + ':' + minute  + ":00"  
+    simulation["fuelbed_name"] = fccs_fuelbed_name_var.get() 
+    simulation['timestep'] = int(timestep_entry.get()) if timestep_entry.get() else 15
+    simulation['fmois1kh'] = float(fuel_moisture_1000h_entry.get()) if fuel_moisture_1000h_entry.get() else 0.15
+    simulation['fmois100h'] = float(fuel_moisture_100h_entry.get()) if fuel_moisture_100h_entry.get() else 0.12
+    simulation['fmois10h'] = float(fuel_moisture_10h_entry.get()) if fuel_moisture_10h_entry.get() else 0.1
+    simulation['fmois1h'] = float(fuel_moisture_1h_entry.get()) if fuel_moisture_1h_entry.get() else 0.1
+    simulation['fmoislit'] = float(fuel_moisture_litter_entry.get()) if fuel_moisture_litter_entry.get() else 0.1
+    simulation['fmoisduff'] = float(fuel_moisture_duff_entry.get()) if fuel_moisture_duff_entry.get() else 0.4
+    simulation['percent_crown_burn'] = float(percent_crown_burned_entry.get()) if percent_crown_burned_entry.get() else 0
+    simulation['fuelcat'] = fuel_category_var.get()
+    simulation['dufftype'] = duff_type_var.get()
+    simulation['met_dat_path'] = "false"
+    simulation['ambient_temp'] = float(temperature_entry.get()) if temperature_entry.get() else 21
+    simulation['windspeed'] = float(wind_speed_entry.get()) if wind_speed_entry.get() else 0
+
+    # Save the updated configuration back to the file
+    with open(config_path, 'w') as file:
+        json.dump(config, file, indent=4)
+    utils.save_config(config)
+        
+    return config, simulation
             
 def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var):
+    
     try:
-        lat = float(lat_entry.get()) if lat_entry.get() else 37.4422246
-        lon = float(lon_entry.get()) if lon_entry.get() else -120.8096457
-        date = date_entry.get_date()
-        hour = hour_entry.get()
-        minute = minute_entry.get()
-        date_time = datetime.strftime(date, '%Y-%m-%d') + '_' + hour + ':' + minute  + ":00"  
-        fccs_fuelbed_name = fccs_fuelbed_name_var.get() 
-        timestep = int(timestep_entry.get()) if timestep_entry.get() else 15
-        fmois1kh = float(fuel_moisture_1000h_entry.get()) if fuel_moisture_1000h_entry.get() else 0.15
-        fmois100h = float(fuel_moisture_100h_entry.get()) if fuel_moisture_100h_entry.get() else 0.12
-        fmois10h = float(fuel_moisture_10h_entry.get()) if fuel_moisture_10h_entry.get() else 0.1
-        fmois1h = float(fuel_moisture_1h_entry.get()) if fuel_moisture_1h_entry.get() else 0.1
-        fmoislit = float(fuel_moisture_litter_entry.get()) if fuel_moisture_litter_entry.get() else 0.1
-        fmoisduff = float(fuel_moisture_duff_entry.get()) if fuel_moisture_duff_entry.get() else 0.4
+        # Update the JSON configuration from the GUI
+        config, simulation = update_config_from_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var)
+        ambient_temp = simulation.get('ambient_temp')
+        windspeed = simulation.get('windspeed')
+        metdat_array = utils.generate_met_data_array(windspeed, ambient_temp)
         
-        temperature = float(temperature_entry.get()) if temperature_entry.get() else 21
-        wind_speed = float(wind_speed_entry.get()) if wind_speed_entry.get() else 0
-        percent_crown_burned = float(percent_crown_burned_entry.get()) if percent_crown_burned_entry.get() else 50
-        fuel_category = fuel_category_var.get()
-        duff_type = duff_type_var.get()
+        print("Running main function")
+        all_consumption, all_emissions, season, region = main(
+                simulation['lat'], simulation['lon'], simulation['date_time'], simulation['fuelbed_name'], simulation['timestep'],
+                simulation['fmois1kh'], simulation['fmois100h'], simulation['fmois10h'], simulation['fmois1h'], simulation['fmoislit'],
+                simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array
+            )
 
-        # Run the py_fofem main function
-        all_consumption, all_emissions, season, region = main(lat, lon, date_time, fccs_fuelbed_name, timestep, fmois1kh,  fmois100h,  fmois10h,  fmois1h, fmoislit, fmoisduff, percent_crown_burned, fuel_category, duff_type)
-
-        # Save results to a CSV file
-        consumption_outfile = filedialog.asksaveasfilename(defaultextension=".csv",
-                                                   filetypes=[("CSV files", "*.csv")])
-        if consumption_outfile:
-            with open(consumption_outfile, 'w') as f:
-                f.write(np.array2string(all_consumption, max_line_width=100000, formatter={'float_kind':lambda x: f'{x:E}'})[1:-1])
+        # Write the data to the CSV file
+        print("Saving Results to CSV")
+        con_headers = ["time", "duff_consumed", "herb_shrub_canopy_consumed", "litter_consumed", "1hr_consumed", "10hr_consumed", "100hr_consumed", "1khr_consumed", "frac_lit_smoldering", "frac_1hr_smoldering", "frac_10smo", "frac_100hr_smoldering", "frac_1khr_smoldering", "consumed_flaming", "flaming_duration", "consumed_smoldering", "smoldering_duration", "smoldering_fraction"]
+        with open("out_files/con_out.csv", 'w') as f:
+            writer = csv.writer(f)
+            writer.writerow(con_headers)  # Write headers
+            writer.writerows(all_consumption)
+        emi_headers = ["time", "pm25_flaming", "ch4_flaming", "co_flaming", "co2_flaming", "pm10_flaming", "nox_flaming", "pm25_smoldering", "ch4_smoldering", "co_smoldering", "co2_smoldering", "pm10_smoldering", "nox_smoldering", "so2_smoldering"]
+        with open("out_files/emi_out.csv", 'w') as f:
+            writer = csv.writer(f)
+            writer.writerow(emi_headers)  # Write headers
+            writer.writerows(all_emissions)
                 
-            messagebox.showinfo("Success", "Results saved to {}".format(consumption_outfile))
+            messagebox.showinfo("Success", "Results saved to {}".format("out_files/emi_out.csv and out_files/con_out.csv"))
     except Exception as e:
         messagebox.showerror("Error", str(e))
         
@@ -175,26 +207,7 @@ def make_fofem_gui():
     duff_type_menu.grid(row=15, column=1, sticky='nsew')
 
     # Create and place the run button
-    run_button = tk.Button(root, text="Run", command=lambda: run_fofem_gui(
-    lat_entry,
-    lon_entry,
-    date_entry,
-    hour_entry,
-    minute_entry,
-    fccs_fuelbed_name_var,
-    timestep_entry,
-    fuel_moisture_1000h_entry,
-    fuel_moisture_100h_entry,
-    fuel_moisture_10h_entry,
-    fuel_moisture_1h_entry,
-    fuel_moisture_litter_entry,
-    fuel_moisture_duff_entry,
-    temperature_entry,
-    wind_speed_entry,
-    percent_crown_burned_entry,
-    fuel_category_var,
-    duff_type_var
-))
+    run_button = tk.Button(root, text="Run", command=lambda: run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var))
     run_button.grid(row=16, column=0, columnspan=2)
     
     text_handler = TextHandler(log_output)

@@ -339,7 +339,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVa
 
     
             
-def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, percent_crown_burn:float, fuelcat:str, dufftype:str, met_data_path:str):
+def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, percent_crown_burn:float, fuelcat:str, dufftype:str, metdat_array:list):
     """
     Main function to run FOFEM.
 
@@ -401,7 +401,6 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
     handler = utils.CustomHandler()
     logging.getLogger().addHandler(handler)
     
-    metdat_array = utils.csv_to_array(met_data_path)
     fuel_moistures = [fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff]
     dufftype_enum = e_DuffType(dufftype)   
     fuelcat_enum = e_FuelCat(fuelcat)
@@ -427,7 +426,7 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
     else:
         logging.CRITICAL("Error in inputs")
 
-    return con_per_dt.all_consumption, emi_per_dt.all_emissions, flinput.season, flinput.region
+    return con_per_dt.all_con_components, emi_per_dt.all_emissions, flinput.season, flinput.region
     
 #TODO move this
 #plotting
