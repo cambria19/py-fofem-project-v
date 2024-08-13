@@ -6,6 +6,7 @@ import json
 import os
 import csv
 from py_fofem import utils
+import logging
 
     
 def update_config_from_args(args, config):
@@ -51,6 +52,7 @@ def cli_run():
     # Create the parser
     parser = argparse.ArgumentParser(description='Run FOFEM.')
     # Add arguments
+    parser.add_argument('--log-level', default='INFO', help='Set the logging level (e.g., DEBUG, INFO, WARNING, ERROR, CRITICAL)')
     parser.add_argument('--gui', action='store_true',
                         help='Run the GUI version of FOFEM.')
     parser.add_argument('--lat', type=float, help='Latitude.')
@@ -75,7 +77,10 @@ def cli_run():
     args = parser.parse_args()
     config_path = os.path.join(os.path.dirname(__file__), '../..', 'config', 'model_inputs.json')
         
-
+    logging.basicConfig(level=getattr(logging, args.log_level.upper(), logging.INFO),
+                        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+    logger = logging.getLogger(__name__)
+    
     # Run the appropriate function
     if args.gui:
         make_fofem_gui()
@@ -91,7 +96,7 @@ def cli_run():
         # Determine whether to use met_dat_path (variable winds and temps) or ambient_temp and windspeed (constant wind and temp)
         simulation = config['simulation']
         met_dat_path = simulation.get('met_dat_path', '').lower()
-        if met_dat_path == "false":
+        if met_dat_path == "false" or met_dat_path == "FALSE" or met_dat_path == "False":
             ambient_temp = simulation.get('ambient_temp')
             windspeed = simulation.get('windspeed')
             metdat_array = utils.generate_met_data_array(windspeed, ambient_temp)
@@ -111,7 +116,7 @@ def cli_run():
             output_file = input("Enter the path for the output CSV file or press enter for default path: out_files/con_out.csv" )
             # Set default path if no input is provided
             if not output_file:
-                output_file = "out_files/con_out.csv"
+                output_file = os.path.join(os.path.dirname(__file__), '../..', 'out_files', 'con_out.csv')
 
             # Write the data to the CSV file
             con_headers = ["time", "duff_consumed", "herb_shrub_canopy_consumed", "litter_consumed", "1hr_consumed", "10hr_consumed", "100hr_consumed", "1khr_consumed", "frac_lit_smoldering", "frac_1hr_smoldering", "frac_10smo", "frac_100hr_smoldering", "frac_1khr_smoldering", "consumed_flaming", "flaming_duration", "consumed_smoldering", "smoldering_duration", "smoldering_fraction"]
@@ -126,7 +131,7 @@ def cli_run():
             output_file = input("Enter the path for the output CSV file or press enter for default path: out_files/emi_out.csv" )
             # Set default path if no input is provided
             if not output_file:
-                output_file = "out_files/emi_out.csv"
+                output_file = os.path.join(os.path.dirname(__file__), '../..', 'out_files', 'emi_out.csv')
             # Write the data to the CSV file
             emi_headers = ["time", "pm25_flaming", "ch4_flaming", "co_flaming", "co2_flaming", "pm10_flaming", "nox_flaming", "pm25_smoldering", "ch4_smoldering", "co_smoldering", "co2_smoldering", "pm10_smoldering", "nox_smoldering", "so2_smoldering"]
             with open(output_file, 'w') as f:

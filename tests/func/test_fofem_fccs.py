@@ -55,7 +55,7 @@ def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois10
     
     fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
     all_fuelbednames = utils.get_fuelbed_names()    
-    all_fuelbednames = ["003 Douglas-fir forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
+    all_fuelbednames = ["007 Douglas-fir -- sugar pine -- tanoak forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
 
     
     timestep = 15
@@ -139,7 +139,7 @@ def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois10
 
             #asserts     
             for time in range(1, 30):
-                for component_index in range(1, 21):
+                for component_index in range(1, 18):
                     assert allcon_py[timestep][component_index] == pytest.approx(allcon_c[timestep][component_index], abs = 1e-5), f"failed at timestep: {timestep}, index: {component_index}, python = {allcon_py[timestep][component_index]}, c = {allcon_c[timestep][component_index]}, fuelbed = {fuelbed_name}"  
                 
                 for chem_index in range(0,13):

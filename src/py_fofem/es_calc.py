@@ -296,7 +296,11 @@ def calc_running_totals(con:Consumption, con_out:ConOutput, emi_per_dt:Emission,
     con_out.fla_con += con.con_fla
     con_out.smo_con += con.con_smo
     con_out.hsfb_con += con.hsfb_con
-    con_out.dw_con += con.tot_con_tpa
+    con_out.dw1_con += con.dw1_con
+    con_out.dw10_con += con.dw10_con
+    con_out.dw100_con += con.dw100_con
+    con_out.dw1k_con += con.dw1k_con
+    con_out.lit_con += con.lit_con
     
     emi_out.total_pm25_fla +=  emi_per_dt.pm25_fla
     emi_out.total_pm10_fla +=  emi_per_dt.pm10_fla

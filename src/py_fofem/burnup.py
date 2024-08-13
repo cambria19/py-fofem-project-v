@@ -1365,21 +1365,21 @@ def save_component_con(con_per_dt:Consumption, con_out:ConOutput, now, time):
     con_per_dt.all_con_components[now - 1][16] = con_out.smo_duration          # smoldering duration
     con_per_dt.all_con_components[now - 1][17] = con_per_dt.smo_per               # smoldering percent
     
-def save_emissions(emi:Emission, now, time):
-    emi.all_emissions[now - 1][0] = time
-    emi.all_emissions[now - 1][1] = emi.pm25_fla
-    emi.all_emissions[now - 1][2] = emi.ch4_fla
-    emi.all_emissions[now - 1][3] = emi.co_fla
-    emi.all_emissions[now - 1][4] = emi.co2_fla
-    emi.all_emissions[now - 1][5] = emi.pm10_fla
-    emi.all_emissions[now - 1][6] = emi.nox_fla
-    emi.all_emissions[now - 1][7] = emi.pm25_smo
-    emi.all_emissions[now - 1][8] = emi.ch4_smo
-    emi.all_emissions[now - 1][9] = emi.co_smo
-    emi.all_emissions[now - 1][10] = emi.co2_smo
-    emi.all_emissions[now - 1][11] = emi.pm10_smo
-    emi.all_emissions[now - 1][12] = emi.nox_smo
-    emi.all_emissions[now - 1][13] = emi.so2_smo
+def save_emissions(emi_per_dt:Emission, now, time):
+    emi_per_dt.all_emissions[now - 1][0] = time
+    emi_per_dt.all_emissions[now - 1][1] = emi_per_dt.pm25_fla
+    emi_per_dt.all_emissions[now - 1][2] = emi_per_dt.ch4_fla
+    emi_per_dt.all_emissions[now - 1][3] = emi_per_dt.co_fla
+    emi_per_dt.all_emissions[now - 1][4] = emi_per_dt.co2_fla
+    emi_per_dt.all_emissions[now - 1][5] = emi_per_dt.pm10_fla
+    emi_per_dt.all_emissions[now - 1][6] = emi_per_dt.nox_fla
+    emi_per_dt.all_emissions[now - 1][7] = emi_per_dt.pm25_smo
+    emi_per_dt.all_emissions[now - 1][8] = emi_per_dt.ch4_smo
+    emi_per_dt.all_emissions[now - 1][9] = emi_per_dt.co_smo
+    emi_per_dt.all_emissions[now - 1][10] = emi_per_dt.co2_smo
+    emi_per_dt.all_emissions[now - 1][11] = emi_per_dt.pm10_smo
+    emi_per_dt.all_emissions[now - 1][12] = emi_per_dt.nox_smo
+    emi_per_dt.all_emissions[now - 1][13] = emi_per_dt.so2_smo
     
     
 def brn_run(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConOutput, con_per_dt:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, sim_params:GlobalStatic, dufftype:e_DuffType, emi_per_dt: Emission, ef: EmissionFactor, emi_out: EmiOutput):
@@ -1530,6 +1530,10 @@ def brn_run(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConOutp
             if available_duff != 0:
                 continue
             break
+    #total dw consumed
+    con_out.dw_con = con_out.dw1_con + con_out.dw10_con + con_out.dw100_con + con_out.dw1k_con + con_out.lit_con
+    dw_pre = con_out.dw100_pre + con_out.dw10_pre + con_out.dw1_pre + con_out.dw1k_pre + con_out.lit_pre
+    con_out.percent_dw_con = (con_out.dw_con / dw_pre) * 100
            
     interactions_csv.close()
     components_csv.close()

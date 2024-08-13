@@ -27,6 +27,8 @@ def hsf_manager(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic
     calc_foliage_con(flinput, con_out, env_var)
     calc_branch_con(flinput, con_out, env_var)
     
+    if con_out.herb_pre > 0 or con_out.shrub_pre > 0:
+        con_out.hershr_per = (con_out.herb_con + con_out.shrub_con)/(con_out.herb_pre + con_out.shrub_pre) * 100
     #Canopy totals
     con_out.canopy_con = con_out.branch_con + con_out.foliage_con    
     con_out.canopy_post = con_out.branch_post + con_out.foliage_post

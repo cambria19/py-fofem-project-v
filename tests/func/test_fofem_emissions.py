@@ -163,6 +163,7 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
     brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, emi_out)
     
     #test save consumed amounts
+
     allcon_component_c = es_cstruct.all_con_components  
     all_emissions_c = es_cstruct.all_emissions                   
      
@@ -172,7 +173,7 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
         #for fuelbed_index in range(len(all_fuels)):
         #    assert con.all_consumption[timestep][fuelbed_index] == pytest.approx(allcon_c[(timestep*20)+fuelbed_index], abs = 1e-2), f"failed at index ({timestep},{fuelbed_index}), python = {con.all_consumption[timestep][fuelbed_index]}, c = {allcon_c[(timestep*20)+fuelbed_index]}"
             
-        for component_index in range(1, 21):
+        for component_index in range(1, 18):
             assert con.all_con_components[timestep][component_index] == pytest.approx(allcon_component_c[timestep][component_index], abs = 1e-5), f"failed at timestep: {timestep}, index: {component_index}, python = {con.all_con_components[timestep][component_index]}, c = {allcon_component_c[timestep][component_index]}"  
             
         for chem_index in range(0,13):

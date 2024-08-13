@@ -4,6 +4,8 @@ from enum import Enum
 import numpy as np
 from shapely.geometry import Point
 from py_fofem import utils
+import os
+
 class e_Covergroup(Enum):
     # cover groups
     SageBrush = "SB"
@@ -169,7 +171,7 @@ class FuelloadInput:
         self.fuelcat = e_FuelCat(value)
 
     def set_region(self, lat, lon):
-        fofem_regions_shp = 'src/py_fofem/data/FOFEMregions/FOFEM_regions-polygon.shp'
+        fofem_regions_shp = os.path.join(os.path.dirname(__file__), 'data/FOFEMregions', 'FOFEM_regions-polygon.shp')
         regions = gpd.read_file(fofem_regions_shp)
 
         def identify_region(lat,lon, regions):
@@ -390,7 +392,7 @@ class Consumption:
         self.time_out = np.zeros(sim_params.maxno)
         
         self.all_consumption = np.zeros((3001,sim_params.maxno))
-        self.all_con_components = np.zeros((3001,21))
+        self.all_con_components = np.zeros((3001,18))
         
         self.reset_con_per_dt()
         
@@ -440,7 +442,7 @@ class Emission:
         self.nox_smo = 0
         self.so2_smo = 0
 
-        self.all_emissions = np.zeros((3001, 21))
+        self.all_emissions = np.zeros((3001, 14))
         self.reset_emi_per_dt()
                                       
     def reset_emi_per_dt(self):
@@ -515,6 +517,7 @@ class ConOutput:
         self.shrub_post = 0
         self.shrub_per = 0
         self.shrub_eq = 0
+        self.hershr_per = 0
         # Foliage
         self.foliage_pre = 0
         self.foliage_con = 0
@@ -539,6 +542,7 @@ class ConOutput:
         # amount and percent consumed in Flaming and Smoldering (Ton/acre)
         self.fla_con = 0  # Total Flame Consumed
         self.smo_con = 0  # Total Smold Consumed
+        self.percent_dw_con = 0  # Fraction of down woody consumed
         
      
     

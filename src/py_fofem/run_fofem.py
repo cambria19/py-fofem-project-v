@@ -4,6 +4,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import py_fofem.herb_shrub_foliage as hf
 import logging
+import argparse
 import py_fofem.duff as fd
 import py_fofem.burnup as brn
 import py_fofem.es_calc as es
@@ -386,7 +387,6 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
         region: The region of the burn.
         season: The season of the burn.
     """
-    #TODO make outputs better
     #create instances of required classes
     flinput = FuelloadInput()
     con_out = ConOutput()
@@ -418,9 +418,9 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
     if not handler.warning_triggered and not handler.error_triggered and not handler.critical_triggered:
         
         hf.hsf_manager(flinput, con_out, env_var) # Calculate percent consumption of all non down woody fuels (herbaceous, shrub, canopy, duff), one time calculation
-        logging.info("hsf manager done")
+        logging.info(f"hsf manager done, duff percent consumption = {con_out.duff_per}, herb shrub percent consumption = {con_out.hershr_per}")
         brn.brn_run(component_list, timestep, metdat_array, flinput, con_out, con_per_dt, env_var, interactions, sim_params, dufftype_enum, emi_per_dt, emi_factor, emi_out) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
-        logging.info("burnup done")
+        logging.info(f"burnup done, percent dw consumed = {con_out.percent_dw_con}")
         logging.info("FOFEM done")
         
     else:
@@ -595,5 +595,3 @@ for index in range(4):
     #Show plot
     plt.show()
 '''    
-
-
