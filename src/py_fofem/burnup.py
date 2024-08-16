@@ -5,7 +5,7 @@ from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, Globa
 from .sfi import consume_hershr_firstmin, consume_hershr
 from .es_calc import populate_fic, calc_emissions, FireIntensityClass, save_consumed_amounts
 import csv
-from .utils import tpa_to_kisq
+from .utils import tpa_to_kisq, handle_litter_cases
 
 
 
@@ -1365,7 +1365,7 @@ def save_component_con(con_per_dt:Consumption, con_out:ConOutput, now, time):
     con_per_dt.all_con_components[now - 1][16] = con_out.smo_duration          # smoldering duration
     con_per_dt.all_con_components[now - 1][17] = con_per_dt.smo_per               # smoldering percent
     
-def save_emissions(emi_per_dt:Emission, now, time):
+def save_emissions(emi_per_dt:Emission, now, time, fire_intensity):
     emi_per_dt.all_emissions[now - 1][0] = time
     emi_per_dt.all_emissions[now - 1][1] = emi_per_dt.pm25_fla
     emi_per_dt.all_emissions[now - 1][2] = emi_per_dt.ch4_fla
@@ -1373,13 +1373,15 @@ def save_emissions(emi_per_dt:Emission, now, time):
     emi_per_dt.all_emissions[now - 1][4] = emi_per_dt.co2_fla
     emi_per_dt.all_emissions[now - 1][5] = emi_per_dt.pm10_fla
     emi_per_dt.all_emissions[now - 1][6] = emi_per_dt.nox_fla
-    emi_per_dt.all_emissions[now - 1][7] = emi_per_dt.pm25_smo
-    emi_per_dt.all_emissions[now - 1][8] = emi_per_dt.ch4_smo
-    emi_per_dt.all_emissions[now - 1][9] = emi_per_dt.co_smo
-    emi_per_dt.all_emissions[now - 1][10] = emi_per_dt.co2_smo
-    emi_per_dt.all_emissions[now - 1][11] = emi_per_dt.pm10_smo
-    emi_per_dt.all_emissions[now - 1][12] = emi_per_dt.nox_smo
-    emi_per_dt.all_emissions[now - 1][13] = emi_per_dt.so2_smo
+    emi_per_dt.all_emissions[now - 1][7] = emi_per_dt.so2_fla
+    emi_per_dt.all_emissions[now - 1][8] = emi_per_dt.pm25_smo
+    emi_per_dt.all_emissions[now - 1][9] = emi_per_dt.ch4_smo
+    emi_per_dt.all_emissions[now - 1][10] = emi_per_dt.co_smo
+    emi_per_dt.all_emissions[now - 1][11] = emi_per_dt.co2_smo
+    emi_per_dt.all_emissions[now - 1][12] = emi_per_dt.pm10_smo
+    emi_per_dt.all_emissions[now - 1][13] = emi_per_dt.nox_smo
+    emi_per_dt.all_emissions[now - 1][14] = emi_per_dt.so2_smo
+    emi_per_dt.all_emissions[now - 1][15] = fire_intensity
     
     
 def brn_run(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConOutput, con_per_dt:Consumption, env_var:PointDynamic, interactions:ComponentInteraction, sim_params:GlobalStatic, dufftype:e_DuffType, emi_per_dt: Emission, ef: EmissionFactor, emi_out: EmiOutput):
@@ -1461,6 +1463,7 @@ def brn_run(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConOutp
     duff_con_dt, duff_burn_duration, duff_fireintensity = duff_burn(flinput.duff, env_var.fmois_duff, con_out.duff_per, dufftype) #fire intensity due to duff burning is used to up the fire intensity for fuel pieces that are burning without interacting with others (alone)
     available_duff = flinput.duff * con_out.duff_per / 100
     available_hershr = con_out.herb_con + con_out.shrub_con #total herbaceous and shrub load available for consumption
+    flinput.litter = handle_litter_cases(flinput.litter, flinput.covergroup, flinput.region, env_var.fmois_lit)
 
     component_arrays_tocsv(brn_comp_py, 0, all_fuel) # save initial conditions to debugging csv
     #save_con_per_dt(1, 0, all_fuel, interactions, con)
@@ -1493,7 +1496,7 @@ def brn_run(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConOutp
     for i in range (len(all_fuel)): 
         con_per_dt.all_consumption[0][i] = round(max(con_per_dt.current_loads[i], 0), 5) #now is 1-indexed
     save_component_con(con_per_dt, con_out, now, time)
-    save_emissions(emi_per_dt, now, time)
+    save_emissions(emi_per_dt, now, time, env_var.fire_intensity)
     
     # do timesteps (15s default)
     while now <= sim_params.ntimes:  # max time steps to do
@@ -1519,7 +1522,7 @@ def brn_run(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConOutp
         for i in range (len(all_fuel)): #loop through fuel components
             con_per_dt.all_consumption[now - 1][i] = round(max(con_per_dt.current_loads[i], 0), 5) #now is 1-indexed
         save_component_con(con_per_dt, con_out, now, time)
-        save_emissions(emi_per_dt, now, time)
+        save_emissions(emi_per_dt, now, time, env_var.fire_intensity)
         
         
         # save things for debugging
@@ -1533,11 +1536,10 @@ def brn_run(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConOutp
     #total dw consumed
     con_out.dw_con = con_out.dw1_con + con_out.dw10_con + con_out.dw100_con + con_out.dw1k_con + con_out.lit_con
     dw_pre = con_out.dw100_pre + con_out.dw10_pre + con_out.dw1_pre + con_out.dw1k_pre + con_out.lit_pre
-    con_out.percent_dw_con = (con_out.dw_con / dw_pre) * 100
+    if dw_pre > 0:
+        con_out.percent_dw_con = (con_out.dw_con / dw_pre) * 100
            
     interactions_csv.close()
     components_csv.close()
     
     return 0
-
-    

@@ -7,12 +7,11 @@ import glob
 import os
 from py_fofem.run_fofem import main
 import py_fofem.utils as utils
-import pkg_resources
 #run multiple cases in fofem 
 
 #define paths
 base_dir = "/Users/jessica/Documents/fofem/fofem_python"
-input_csv_path = os.path.join(base_dir, "scripts", "daily_emissions_fofem_runs.csv")
+input_csv_path = os.path.join(base_dir, "src/py_fofem/data", "daily_emissions_fofem_runs.csv")
 config_json_path = os.path.join(base_dir, "config", "model_inputs.json")
 output_folder_path = os.path.join(base_dir, "config/")
 fccs_fuelbeds_path =  os.path.join(base_dir, "src/py_fofem/data", "fof_fccs.csv")
@@ -37,7 +36,7 @@ input_combinations['fuelbed_name'] = input_combinations['fuelbed_name'].apply(la
 input_combinations['date_time'] = pd.to_datetime(input_combinations['date_time'].astype(str), format='%Y%m%d')
 input_combinations['date_time'] = input_combinations['date_time'].dt.strftime('%Y-%m-%d_%H:%M:%S')
 
-'''        
+        
 # Create all the necessary config files
 with open(config_json_path, 'r') as file:
     config_json = json.load(file)
@@ -58,7 +57,7 @@ config_files = glob.glob("/Users/jessica/Documents/fofem/fofem_python/config/con
 
 emi_headers = ["time", "pm25_flaming", "ch4_flaming", "co_flaming", "co2_flaming", "pm10_flaming", "nox_flaming", "pm25_smoldering", "ch4_smoldering", "co_smoldering", "co2_smoldering", "pm10_smoldering", "nox_smoldering", "so2_smoldering"]
 
-con_headers = ["date_time", "fuelbed_name", "consumed_flaming", "consumed_smoldering"]
+con_headers = ["date_time", "fuelbed_name", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox"]
 
 all_con_out_path = "/Users/jessica/Documents/fofem/fofem_python/out_files/all_con_out.csv"
 with open(all_con_out_path, 'w') as con_f:
@@ -89,12 +88,23 @@ with open(all_con_out_path, 'w') as con_f:
         for time_index, row in enumerate(all_consumption):
             consumed_flaming = consumed_flaming + all_consumption[time_index][13]
             consumed_smoldering = consumed_smoldering + all_consumption[time_index][15]
+         
+        pm25 = 0 
+        pm10 = 0
+        co = 0
+        co2 = 0
+        ch4 = 0
+        nox = 0  
+        for time_index, row in enumerate (all_emissions):
+            pm25   = pm25 + all_emissions[time_index][1] + all_emissions[time_index][7]
+            pm10  = pm10 + all_emissions[time_index][5] + all_emissions[time_index][11]
+            co     = co  + all_emissions[time_index][3] + all_emissions[time_index][9]
+            co2    = co2 + all_emissions[time_index][4] + all_emissions[time_index][10] 
+            ch4    = ch4 + all_emissions[time_index][8] + all_emissions[time_index][2] 
+            nox    = nox + all_emissions[time_index][6] + all_emissions[time_index][12] 
+            
 
-        writer.writerow([simulation['date_time'], simulation['fuelbed_name'], consumed_flaming, consumed_smoldering])
+        writer.writerow([simulation['date_time'], simulation['fuelbed_name'], consumed_flaming, consumed_smoldering, pm25, pm10, co, co2, ch4, nox])
+        
 
-        #emi_out_path = f"out_files/emi_out_{index}.csv"
-        #with open(emi_out_path, 'w') as f:
-        #    writer = csv.writer(f)
-        #    writer.writerow(emi_headers)  # Write headers
-        #    writer.writerows(all_emissions)
-        '''
+    

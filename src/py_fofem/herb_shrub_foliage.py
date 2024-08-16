@@ -37,39 +37,7 @@ def hsf_manager(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic
     if con_out.lit_eq == 30: #Special case for coastal plains, normally litter is handled in burnup
         con_out.lit_con = (con_out.lit_per * flinput.litter) / 100
         con_out.lit_post = con_out.lit_pre - con_out.lit_con
-
-
-#lists, array and dict required for shrub and herb consumption
-list_all_covertypes = e_Covergroup.list()
-list_all_regions = e_Region.list()
-list_all_seasons = e_Season.list()
-    
-shrub_case_array = [
-    #(equ, season, region, covergroup), 
-    [233, e_Season.Fall.name, list_all_regions, e_Covergroup.SageBrush.name],
-    [232, [e_Season.Spring.name, e_Season.Summer.name, e_Season.Winter.name], list_all_regions, e_Covergroup.SageBrush.name],
-    [233, [e_Season.Spring.name, e_Season.Winter.name], e_Region.SouthEast.value, e_Covergroup.Pocosin.name],
-    [235, [e_Season.Summer.name, e_Season.Fall.name], e_Region.SouthEast.value, e_Covergroup.Pocosin.name],
-    [236, list_all_seasons, list_all_regions, e_Covergroup.PinFlaWoo.name],
-    [231, list_all_seasons, list_all_regions, e_Covergroup.ShrubGroup.name],
-    [234, list_all_seasons, e_Region.SouthEast.value, list_all_covertypes]
-    ]
-
-shrub_equation_dict = {
-    #eq num, mulitiplication factor
-     23 : 0.60,
-     231 : 0.80,
-     232 : 0.50,
-     233 : 0.90,
-     235 : 0.80,
-     }
-
-herb_equation_dict = { 
-    #equ_num:  factor,
-    223 : 0.9944,
-    221 : 0.9,
-    22 : 1  
-}
+        
 
 def select_shrub_equ(flinput: FuelloadInput, con_out: ConOutput):
     """
@@ -82,6 +50,23 @@ def select_shrub_equ(flinput: FuelloadInput, con_out: ConOutput):
     con_out : ConOutput
         An instance of the ConOutput class, containing the pre and post burn fuel loads.
     """
+    
+    #lists, array and dict required for shrub and herb consumption
+    list_all_covertypes = e_Covergroup.list()
+    list_all_regions = e_Region.list()
+    list_all_seasons = e_Season.list()
+        
+    shrub_case_array = [
+        #(equ, season, region, covergroup), 
+        [233, e_Season.Fall.name, list_all_regions, e_Covergroup.SageBrush.name],
+        [232, [e_Season.Spring.name, e_Season.Summer.name, e_Season.Winter.name], list_all_regions, e_Covergroup.SageBrush.name],
+        [233, [e_Season.Spring.name, e_Season.Winter.name], e_Region.SouthEast.value, e_Covergroup.Pocosin.name],
+        [235, [e_Season.Summer.name, e_Season.Fall.name], e_Region.SouthEast.value, e_Covergroup.Pocosin.name],
+        [236, list_all_seasons, list_all_regions, e_Covergroup.PinFlaWoo.name],
+        [231, list_all_seasons, list_all_regions, e_Covergroup.ShrubGroup.name],
+        [234, list_all_seasons, e_Region.SouthEast.value, list_all_covertypes]
+    ]
+    
     con_out.shrub_eq = 23 #default
     keys = [flinput.season, flinput.region, flinput.covergroup]
     for case in shrub_case_array: #loop through cases that determine which shrub equation number to use
@@ -115,6 +100,15 @@ def apply_shrub_equ(flinput: FuelloadInput, con_out: ConOutput, env_var: PointDy
     float
         The amount of shrub consumed.
     """
+    
+    shrub_equation_dict = {
+        #eq num, mulitiplication factor
+        23 : 0.60,
+        231 : 0.80,
+        232 : 0.50,
+        233 : 0.90,
+        235 : 0.80,
+    }
     
     for shrub_equ in shrub_equation_dict: #apply consumption factors
         if con_out.shrub_eq == shrub_equ:        
@@ -251,6 +245,14 @@ def apply_herb_equ(flinput: FuelloadInput, con_out: ConOutput):
     float
         The amount of herb consumed.
     """
+    
+    herb_equation_dict = { 
+        #equ_num:  factor,
+        223 : 0.9944,
+        221 : 0.9,
+        22 : 1  
+    }
+
     if con_out.herb_eq == 222:
         return Herb_Eq222(flinput)
 

@@ -5,6 +5,7 @@ import csv
 import pkg_resources
 import math
 import csv
+import numpy as np
 
 from py_fofem.run_fofem import main
 from py_fofem import utils
@@ -50,18 +51,17 @@ fuel_moistures3 = [0.4,  0.22,  0.2,  0.18, 0.18, 0.80]
                           (39.0284634, -115.0822209, "2023-04-15_00:00:00", 25, "Natural", "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80, 21, 0.3),#interiorwest
                           (33.1781212, -86.8722401, "2023-04-15_00:00:00", 25, "Natural",  "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80, 18, 2.1), #southeast
                                                                                              ])
-   
+
 def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, tamb, windspeed):
     
     fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
     all_fuelbednames = utils.get_fuelbed_names()    
-    all_fuelbednames = ["007 Douglas-fir -- sugar pine -- tanoak forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
+    #all_fuelbednames = ["003 Douglas-fir forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
 
-    
     timestep = 15
-    for fuelbed_name in all_fuelbednames: #get rid of indexed range to run all fuelbeds, this is to save time
+    for fuelbed_name in all_fuelbednames[:10]: #get rid of indexed range to run all fuelbeds, this is to save time
         logging.info(f"fuelbed = {fuelbed_name}")
-        
+
         #run py_fofem
         met_data_array = utils.generate_met_data_array(windspeed, tamb)
         allcon_py, allemi_py, season, region = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array)
@@ -74,7 +74,7 @@ def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois10
             for i, row in enumerate(fuelload_reader):
                 if row[4] == fuelbed_name:
                     logging.debug(f'setting c loads: {i}, {row[4]}')
-                    errmess_cchar= ffi.new('char [100]')  
+                    errmess_cchar= ffi.new('char [100]')
                     cons_cstruct = ffi.new('d_CI *')
                     conout_cstruct = ffi.new("d_CO *")
                     
@@ -114,6 +114,7 @@ def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois10
             cons_cstruct.cr_EmiFN =  b""
             cons_cstruct.cr_FirIntFil =  b""
             cons_cstruct.cr_BatchEqu =  b"No"
+            cons_cstruct.f_LitMoi = 10
 
             #set sim params
             cons_cstruct.l_MAX_TIMES =        3000 
@@ -130,28 +131,19 @@ def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois10
             #run cpp SpatialFOFEM
             c_fofem_lib.do_BRN_Init()
             c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
-            c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
+            c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar)
 
             logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
             es_cstruct = c_fofem_lib.get_ES_struct()
             allcon_c = es_cstruct.all_con_components  
             allemi_c = es_cstruct.all_emissions 
+            
+            array = np.genfromtxt('data.txt', delimiter=None)
 
             #asserts     
-            for time in range(1, 30):
+            for time in range(1, 300):
                 for component_index in range(1, 18):
-                    assert allcon_py[timestep][component_index] == pytest.approx(allcon_c[timestep][component_index], abs = 1e-5), f"failed at timestep: {timestep}, index: {component_index}, python = {allcon_py[timestep][component_index]}, c = {allcon_c[timestep][component_index]}, fuelbed = {fuelbed_name}"  
+                    assert allcon_py[time][component_index] == pytest.approx(allcon_c[time][component_index], abs = 1e-5), f"failed at time: {time}, index: {component_index}, python = {allcon_py[time][component_index]}, c = {allcon_c[time][component_index]}, fuelbed = {fuelbed_name}"  
                 
-                for chem_index in range(0,13):
-                    assert allemi_py[timestep][chem_index] ==pytest.approx(allemi_c[timestep][chem_index], abs = 1e-2), f"failed at timestep: {timestep}, index: {chem_index}, python = {allemi_py[timestep][chem_index]}, c = {allemi_c[timestep][chem_index]}, fuelbed = {fuelbed_name}"
-
-
-
-
-
-                
-        
-
-    
-
-          
+                for chem_index in range(1,14):
+                    assert allemi_py[time][chem_index] == pytest.approx(allemi_c[time][chem_index], abs = 1e-2), f"failed at time: {time}, index: {chem_index}, python = {allemi_py[time][chem_index]}, c = {allemi_c[time][chem_index]}, fuelbed = {fuelbed_name}"

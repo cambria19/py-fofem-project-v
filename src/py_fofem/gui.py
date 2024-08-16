@@ -25,7 +25,7 @@ with open(fccs_data_path, newline="") as fccs_csv:
         fccs_fuelbeds_list.append(row[4])
         
 # Configure the logger to write to the Text widget
-class TextHandler(logging.Handler):
+class TextHandler(logging.Handler):    
     def __init__(self, text_widget):
         logging.Handler.__init__(self)
         self.text_widget = text_widget

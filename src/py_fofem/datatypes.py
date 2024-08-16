@@ -274,32 +274,31 @@ class PointDynamic:
 
     
 class GlobalStatic:
-    def __init__(self):
-        #simulation parameters
-        self.ntimes = 3000                                                      # total number of timesteps to perform - default to max of 3000
-        self.maxno = 20                                                         # Max number of fuel loadings allowed           
-        self.max_interactions = (self.maxno*(self.maxno +1)//2) + self.maxno    # max size of interaction arrays
-        self.maxstep = 20                                                       # max dimension of historical sequences
-        self.dry_temp = 353.0                                                   # temperature ( all components ) start drying ( K )
-        self.fi_crit = 15                                                       # fire intensity that decides smoldering vs flaming
-        self.combustion_heat = 1.86e7                                           # low heat of combustion , J / kg
-        self.sound_density = 513.0                                              # ovendry mass density, kg/cum Sound
-        self.rot_density = 224.0                                                # ovendry mass density, kg/cum Rotten
-        self.dry_htcapacity = 2750.0                                            # specific heat capacity (J / K) / kg dry mass
-        self.dry_cond = 0.133                                                   # thermal conductivity W / m  K , ovendry
-        self.snd_ignition_temp = 600.0                                          # ignition temperature , K   Sound
-        self.rot_ignition_temp = 575.0                                          # ignition temperature , K   Rotten
-        self.char_temp = 650.0                                                  # pyrolysis temperature ( K )
-        self.ash = 0.05                                                         # mineral content , fraction dry mass
-        self.comb_effi_fla = 0.97                                               # combustion efficiency, flaming
-        self.comb_effi_smo = 0.67                                               # combustion efficiency, smoldering
-        self.h2o_htcapacity = 4186.0                                            # specific heat capacity of water , J / kg K 
-        self.vap_heat = 2.177e06                                                # heat of vaporization of water , J / kg
-        self.hs_maxload60 = 10                                                  # max herb and shrub consumed in 60 seconds
-        self.hs_maxload15 = self.hs_maxload60/4                                 # max herb and shrub consumed in 15 seconds
-        self.fi_min = 0.1                                                       # minimum fire intensity required for burning
-        self.rindef = 1e30    
-        self.cri_int = -1                                                       # negative value indicates emissions calculated by es_calc, positive es_calc_new                                          
+    #simulation parameters
+    ntimes = 3000                                                      # total number of timesteps to perform - default to max of 3000
+    maxno = 20                                                         # Max number of fuel loadings allowed           
+    max_interactions = (maxno*(maxno +1)//2) + maxno                   # max size of interaction arrays
+    maxstep = 20                                                       # max dimension of historical sequences
+    dry_temp = 353.0                                                   # temperature ( all components ) start drying ( K )
+    fi_crit = 15                                                       # fire intensity that decides smoldering vs flaming
+    combustion_heat = 1.86e7                                           # low heat of combustion , J / kg
+    sound_density = 513.0                                              # ovendry mass density, kg/cum Sound
+    rot_density = 224.0                                                # ovendry mass density, kg/cum Rotten
+    dry_htcapacity = 2750.0                                            # specific heat capacity (J / K) / kg dry mass
+    dry_cond = 0.133                                                   # thermal conductivity W / m  K , ovendry
+    snd_ignition_temp = 600.0                                          # ignition temperature , K   Sound
+    rot_ignition_temp = 575.0                                          # ignition temperature , K   Rotten
+    char_temp = 650.0                                                  # pyrolysis temperature ( K )
+    ash = 0.05                                                         # mineral content , fraction dry mass
+    comb_effi_fla = 0.97                                               # combustion efficiency, flaming
+    comb_effi_smo = 0.67                                               # combustion efficiency, smoldering
+    h2o_htcapacity = 4186.0                                            # specific heat capacity of water , J / kg K 
+    vap_heat = 2.177e06                                                # heat of vaporization of water , J / kg
+    hs_maxload60 = 10                                                  # max herb and shrub consumed in 60 seconds
+    hs_maxload15 = hs_maxload60/4                                      # max herb and shrub consumed in 15 seconds
+    fi_min = 0.1                                                       # minimum fire intensity required for burning
+    rindef = 1e30    
+    cri_int = -1                                                       # negative value indicates emissions calculated by es_calc, positive es_calc_new                                          
         
         
         
@@ -320,23 +319,22 @@ class FuelComponent:
         self.work =   0.0                  # factor of heat transfer rate hbar * (Tfire - Tchar) that yields ddot( component )                               
 
                
-sim_params = GlobalStatic()
 #data associated with a fuel pairing
 class ComponentInteraction:
     def __init__(self):
         
-        self.xmat   = np.zeros(sim_params.max_interactions)                                 # Interaction matrix
-        self.tdry   = np.full(sim_params.max_interactions, 1.0e30)                          # time of drying start of the larger of each fuel component pair
-        self.tign   = np.full(sim_params.max_interactions, 1.0e30)                          # ignition time for the larger of each fuel component pair
-        self.tout   = np.full(sim_params.max_interactions, 1.0e30)                          # burnout time of larger component of pairs
-        self.WOO    = np.zeros(sim_params.max_interactions)                                 # initial dry loading by interaction pairs
-        self.wodot  = np.zeros(sim_params.max_interactions)                                 # dry loading loss rate for larger of pair
-        self.diam   = np.zeros(sim_params.max_interactions)                                 # initial diameter , m [ by interaction pairs ]
-        self.ddot   = np.zeros(sim_params.max_interactions)                                 # diameter reduction rate , larger of pair , m / s
-        self.qcum   = np.zeros(sim_params.max_interactions)                                 # cumulative heat input to larger of pair , J / sq m
-        self.tcum   = np.zeros(sim_params.max_interactions)                                 # cumulative temp integral for qcum ( drying )
-        self.acum   = np.zeros(sim_params.max_interactions)                                 # heat pulse area for historical rate averaging
-        self.qdot   = np.zeros((sim_params.max_interactions, sim_params.maxstep))           # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
+        self.xmat   = np.zeros(GlobalStatic.max_interactions)                                 # Interaction matrix
+        self.tdry   = np.full(GlobalStatic.max_interactions, 1.0e30)                          # time of drying start of the larger of each fuel component pair
+        self.tign   = np.full(GlobalStatic.max_interactions, 1.0e30)                          # ignition time for the larger of each fuel component pair
+        self.tout   = np.full(GlobalStatic.max_interactions, 1.0e30)                          # burnout time of larger component of pairs
+        self.WOO    = np.zeros(GlobalStatic.max_interactions)                                 # initial dry loading by interaction pairs
+        self.wodot  = np.zeros(GlobalStatic.max_interactions)                                 # dry loading loss rate for larger of pair
+        self.diam   = np.zeros(GlobalStatic.max_interactions)                                 # initial diameter , m [ by interaction pairs ]
+        self.ddot   = np.zeros(GlobalStatic.max_interactions)                                 # diameter reduction rate , larger of pair , m / s
+        self.qcum   = np.zeros(GlobalStatic.max_interactions)                                 # cumulative heat input to larger of pair , J / sq m
+        self.tcum   = np.zeros(GlobalStatic.max_interactions)                                 # cumulative temp integral for qcum ( drying )
+        self.acum   = np.zeros(GlobalStatic.max_interactions)                                 # heat pulse area for historical rate averaging
+        self.qdot   = np.zeros((GlobalStatic.max_interactions, GlobalStatic.maxstep))           # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
 
     def __str__(self):
         return f'xmat:{str(self.xmat):s}\ntdry:{str(self.tdry):s}tign{str(self.tign):s}\ntout:{str(self.tout):s}\nWOO:{str(self.WOO):s}:\nwodot:{str(self.con_rate):s}\ndiam:{str(self.diam):s}\nddot:{str(self.ddot):s}\nqcum:{str(self.qcum):s}\ntcum:{str(self.tcum):s}\nacum:{str(self.acum):s}\nqdot:{str(self.qdot):s}'
@@ -386,12 +384,12 @@ class Consumption:
         self.smo_per = 0               # smoldering percent
         self.tot_con_tpa = 0           # all consumption this timestep in Tons ac-1
         
-        self.last_loads = np.zeros(sim_params.maxno)                    
-        self.current_loads = np.zeros(sim_params.maxno)
-        self.current_cons = np.zeros(sim_params.maxno)
-        self.time_out = np.zeros(sim_params.maxno)
+        self.last_loads = np.zeros(GlobalStatic.maxno)                    
+        self.current_loads = np.zeros(GlobalStatic.maxno)
+        self.current_cons = np.zeros(GlobalStatic.maxno)
+        self.time_out = np.zeros(GlobalStatic.maxno)
         
-        self.all_consumption = np.zeros((3001,sim_params.maxno))
+        self.all_consumption = np.zeros((3001,GlobalStatic.maxno))
         self.all_con_components = np.zeros((3001,18))
         
         self.reset_con_per_dt()
@@ -543,10 +541,6 @@ class ConOutput:
         self.fla_con = 0  # Total Flame Consumed
         self.smo_con = 0  # Total Smold Consumed
         self.percent_dw_con = 0  # Fraction of down woody consumed
-        
-     
-    
-        
 
 
 # data struct for emmission outputs
@@ -571,20 +565,19 @@ class EmiOutput:
 class EmissionFactor:
     # emission factors
     def __init__(self):
-        fuel_component = GlobalStatic()
         self.d_duff_ef = 0
         self.d_flame_ef = 0
         self.d_smolder1k_ef = 0
-        self.pm25f = 67.4 - fuel_component.comb_effi_fla * 66.8
-        self.pm25s = 67.4 - fuel_component.comb_effi_smo * 66.8  
-        self.ch4f = 42.7 - fuel_component.comb_effi_fla * 43.2  
-        self.ch4s = 42.7 - fuel_component.comb_effi_smo * 43.2
-        self.cof = 961 - fuel_component.comb_effi_fla * 984.0
-        self.cos = 961 - fuel_component.comb_effi_smo * 984.0
-        self.co2f = fuel_component.comb_effi_fla * 1833.0
-        self.co2s = fuel_component.comb_effi_smo * 1833.0
-        self.pm10f = (67.4 - fuel_component.comb_effi_fla * 66.8 )  * 1.18
-        self.pm10s = (67.4 - fuel_component.comb_effi_smo * 66.8 ) * 1.18
+        self.pm25f = 67.4 - GlobalStatic.comb_effi_fla * 66.8
+        self.pm25s = 67.4 - GlobalStatic.comb_effi_smo * 66.8  
+        self.ch4f = 42.7 - GlobalStatic.comb_effi_fla * 43.2  
+        self.ch4s = 42.7 - GlobalStatic.comb_effi_smo * 43.2
+        self.cof = 961 - GlobalStatic.comb_effi_fla * 984.0
+        self.cos = 961 - GlobalStatic.comb_effi_smo * 984.0
+        self.co2f = GlobalStatic.comb_effi_fla * 1833.0
+        self.co2s = GlobalStatic.comb_effi_smo * 1833.0
+        self.pm10f = (67.4 - GlobalStatic.comb_effi_fla * 66.8 )  * 1.18
+        self.pm10s = (67.4 - GlobalStatic.comb_effi_smo * 66.8 ) * 1.18
         self.noxf = 3.2
         self.noxs = 0
         self.so2f = 1.0

@@ -58,7 +58,7 @@ def row_to_flinput(input:FuelloadInput, row: list, covergroup:e_Covergroup, regi
         A FuelloadInput object with the data from the row in fccs csv file.
     """
     input.set_fuelbed_id(row[4])
-    input.set_litter(handle_litter_cases(float(row[6]), covergroup, region, fuel_moistures))
+    input.set_litter(utils.tpa_to_kisq(float(row[6])))
     input.set_dw1(utils.tpa_to_kisq(float(row[11])))
     input.set_dw10(utils.tpa_to_kisq(float(row[12])))
     input.set_dw100(utils.tpa_to_kisq(float(row[13])))
@@ -122,38 +122,7 @@ def load_fuel_data(lat:float, lon:float, date_time:str, fuelcat:e_FuelCat, dufft
                 logging.info(f'{row[4]}')
                 row_to_flinput(flinput, row, flinput.covergroup, flinput.region, fuel_moistures) # populate fuel loads
                 break
-        
-
-def handle_litter_cases(load:float, covergroup:e_Covergroup, region:e_Region, fuel_moistures:list):
-    """
-    Handle special cases where litter loads are modified.
-
-    Parameters
-    ----------
-    load : float
-        The load value.
-    covergroup : e_Covergroup
-        The covergroup of the fuel, enum.
-    region : e_Region
-        The region of the fuel, enum
-    fuel_moistures : list
-        A list of fuel moisture values.
-
-    Returns
-    -------
-    float
-        The adjusted load value.
-    """
-    if covergroup == e_Covergroup.PinFlaWoo:
-        load_mgperha =  utils.Ton_To_Mega(load)    # Megagrams per hectare 
-        adjusted_load = (0.2871 + (0.914 * np.sqrt(load_mgperha)) - (0.0101 * fuel_moistures[4]))**2
-        new_load = max(utils.Mega_To_Ton(adjusted_load), load) # back to Tons per acre  
-
-    elif region == e_Region.SouthEast:
-        new_load = load * 0.8
-    else:
-        new_load = load
-    return utils.tpa_to_kisq(new_load) # kg m-2
+    
 
             
 def set_env_var(env_var:PointDynamic, fuel_moistures:list, ambient_temp:float, windspeed:float, percent_crown_burn:float):

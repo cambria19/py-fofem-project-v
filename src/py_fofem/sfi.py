@@ -1,6 +1,4 @@
-
-from .datatypes import ConOutput, Consumption, GlobalStatic
-import numpy as np
+from .datatypes import GlobalStatic
 
 
 
