@@ -10,11 +10,10 @@ import py_fofem.utils as utils
 #run multiple cases in fofem 
 
 #define paths
-base_dir = "/Users/jessica/Documents/fofem/fofem_python"
-input_csv_path = os.path.join(base_dir, "src/py_fofem/data", "daily_emissions_fofem_runs.csv")
-config_json_path = os.path.join(base_dir, "config", "model_inputs.json")
-output_folder_path = os.path.join(base_dir, "config/")
-fccs_fuelbeds_path =  os.path.join(base_dir, "src/py_fofem/data", "fof_fccs.csv")
+input_csv_path = os.path.join(os.path.dirname(__file__), "src/py_fofem/data", "daily_emissions_fofem_runs.csv")
+config_json_path = os.path.join(os.path.dirname(__file__), "config", "model_inputs.json")
+output_folder_path = os.path.join(os.path.dirname(__file__), "config/")
+fccs_fuelbeds_path =  os.path.join(os.path.dirname(__file__), "src/py_fofem/data", "fof_fccs.csv")
 
 
 #read in data
