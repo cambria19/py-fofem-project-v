@@ -205,19 +205,18 @@ def duff_eq30per(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynami
     Source: Geoff Wang, Clemson Univ. South Carolina.
     """
     
-    lit_load_tpa = kgsq_to_tpa(flinput.litter) #undo modifications made for burnup
+    lit_load_tpa = kgsq_to_tpa(flinput.litter) 
     duff_load_tpa = kgsq_to_tpa(flinput.duff)
     con_out.duff_eq = 30  #the equations number 
+    con_out.lit_eq = 30
 
     if lit_load_tpa + flinput.duff <= 0:
         return
     lit_load = tpa_to_mtph(lit_load_tpa)    # Get to Metric Tons
     duff_load = tpa_to_mtph(duff_load_tpa)  # Lit Load and Duff Load
-
-    X1_Load = lit_load + duff_load
-    X2_LitMoi = env_var.fmois_lit
+    dufflit_load = lit_load + duff_load
                           
-    tot_con = min(max(-3.893 + ( (0.944*X1_Load) - (0.078*X2_LitMoi)), 0), X1_Load) # Total amount consumed, includes litter and duff 
+    tot_con = min(max(-3.893 + ( (0.944*dufflit_load) - (0.078*env_var.fmois_lit)), 0), dufflit_load) # Total amount consumed, includes litter and duff 
     duff_con = max(tot_con - lit_load, 0)    # Tot consmd minus pre-fire Lit load 
     litter_con = tot_con - duff_con    # Litter consumed
     
@@ -231,7 +230,7 @@ def duff_eq30per(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynami
     if lit_load <= 0:
         con_out.lit_per = 0
     else:
-        con_out.lit_per = min(100.0 * (litter_con / lit_load), 100)
+        con_out.lit_per = min((litter_con / lit_load), 100) * 100
 
 
 def calc_duff_consumed(con_out: ConOutput, flinput: FuelloadInput):

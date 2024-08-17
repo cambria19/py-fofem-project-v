@@ -32,10 +32,10 @@ a_DUF = ffi.new('d_DUF *')
 #test PFW_Shrub_Eq236
 
 @pytest.mark.parametrize("season, f_Shrub",[
-    (e_Season.Fall.name, 0.2),
-    (e_Season.Summer.name, 5),
-    (e_Season.Winter.name, 20),
-    (e_Season.Spring.name, 8.8)
+    (e_Season.Fall, 0.2),
+    (e_Season.Summer, 5),
+    (e_Season.Winter, 20),
+    (e_Season.Spring, 8.8)
 ])
 
 def test_shrub_eq236(season, f_Shrub):
@@ -44,7 +44,7 @@ def test_shrub_eq236(season, f_Shrub):
     
     flinput.season = season
     flinput.shrub = f_Shrub
-    cons_input_cstruct.cr_Season = str(season).encode('ascii')
+    cons_input_cstruct.cr_Season = str(season)[9:].encode('ascii')
     
     py_out = hf.PFW_Shrub_Eq236(flinput)
     c_out = c_fofem_lib.PFW_Shrub_Eq236 (f_Shrub, cons_input_cstruct)
@@ -54,14 +54,15 @@ def test_shrub_eq236(season, f_Shrub):
     
 #test hsf manager with c
 @pytest.mark.parametrize("cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture, lit_moi, f_DW1, f_DW10", [
-                  (e_Covergroup.SageBrush.name, e_Region.InteriorWest, e_Season.Fall.name, e_FuelCat.Piles.name, 0.50, 1.0, 1.0, 1.0, 4.0, 0.100, 1.2, 0.20, 0.80),
-                  (e_Covergroup.SageBrush.name, e_Region.InteriorWest, e_Season.Summer.name, e_FuelCat.Piles.name, 0.50, 1.0, 1.0, 1.0, 4.0, 0.100, 1.2, 0.20, 0.80),  
-                  (e_Covergroup.PinFlaWoo.name, e_Region.InteriorWest, e_Season.Fall.name, e_FuelCat.Piles.name, 0.50, 1.0, 1.0, 1.0, 4.0, 0.100, 0.80, 0.20, 0.80),
-                  (e_Covergroup.Pocosin.name, e_Region.SouthEast, e_Season.Spring.name, e_FuelCat.Piles.name, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
-                  (e_Covergroup.Pocosin.name, e_Region.SouthEast, e_Season.Fall.name, e_FuelCat.Piles.name, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
-                  (e_Covergroup.RedJacPin.name, e_Region.SouthEast, e_Season.Spring.name, e_FuelCat.Piles.name, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
-                  (e_Covergroup.CoastPlain.name, e_Region.SouthEast, e_Season.Spring.name, e_FuelCat.Piles.name, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
-                  (e_Covergroup.ShrubGroup.name, e_Region.NorthEast, e_Season.Spring.name, e_FuelCat.Piles.name, 0.50, 0.70, 0.70, 0.50, 100, 0.50, 1.2, 0.20, 0.80)
+                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Natural, 0.50, 1.0, 1.0, 1.0, 4.0, 0.100, 1.2, 0.20, 0.80),
+                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Summer, e_FuelCat.Natural, 0.50, 1.0, 1.0, 1.0, 4.0, 0.100, 1.2, 0.20, 0.80),  
+                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, e_FuelCat.Natural, 0.50, 1.0, 1.0, 1.0, 4.0, 0.100, 0.80, 0.20, 0.80),
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Natural, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Fall, e_FuelCat.Natural, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.RedJacPin, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Natural, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.CoastPlain, e_Region.SouthEast, e_Season.Spring, e_FuelCat.Natural, 0.50, 0.70, 0.70, 0.50, 10.0, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.ShrubGroup, e_Region.NorthEast, e_Season.Spring, e_FuelCat.Natural, 0.50, 0.70, 0.70, 0.50, 100, 0.50, 1.2, 0.20, 0.80),
+                  (e_Covergroup.ShrubGroup, e_Region.NorthEast, e_Season.Spring, e_FuelCat.Piles, 0.50, 0.70, 0.70, 0.50, 100, 0.50, 1.2, 0.20, 0.80)
                   ])
 def test_hsf_manager(cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Lit, f_Duff, f_DuffDepth, duff_moisture, lit_moi, f_DW1, f_DW10):
     #add cases that test lines 118, 125, 184, 216, 349
@@ -73,7 +74,7 @@ def test_hsf_manager(cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Li
     errmes_cchar = ffi.new('char *')
     
     flinput.covergroup = cover_group
-    flinput.region = region.value
+    flinput.region = region
     flinput.season = season
     flinput.fuelcat = fuelcat
     flinput.shrub = f_Shrub
@@ -86,16 +87,16 @@ def test_hsf_manager(cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Li
     flinput.dw10 = f_DW10
     env_var.fmois_duff = duff_moisture
     
-    lit_load_tpa = utils.kgsq_to_tpa(flinput.litter)/0.8 #undue modifications made for burnup
+    lit_load_tpa = utils.kgsq_to_tpa(flinput.litter)
     duff_load_tpa = utils.kgsq_to_tpa(flinput.duff)
     dw10_tpa = utils.kgsq_to_tpa(flinput.dw10)
     dw1_tpa = utils.kgsq_to_tpa(flinput.dw1)
     
     
-    cons_input_cstruct.cr_CoverGroup = str(cover_group).encode('ascii')
-    cons_input_cstruct.cr_Region = str(region.name).encode('ascii')
-    cons_input_cstruct.cr_Season = str(season).encode('ascii')
-    cons_input_cstruct.cr_FuelCategory = str(fuelcat).encode('ascii')
+    cons_input_cstruct.cr_CoverGroup = str(cover_group)[13:].encode('ascii')
+    cons_input_cstruct.cr_Region = str(region)[9:].encode('ascii')
+    cons_input_cstruct.cr_Season = str(season)[9:].encode('ascii')
+    cons_input_cstruct.cr_FuelCategory = str(fuelcat)[10:].encode('ascii')
     cons_input_cstruct.f_Shrub = f_Shrub
     cons_input_cstruct.f_Herb = f_Herb
     cons_input_cstruct.f_Lit = lit_load_tpa
@@ -136,15 +137,15 @@ def test_hsf_manager(cover_group, region, season, fuelcat, f_Shrub, f_Herb, f_Li
 
 #Calc_Shrub and herb Test
 @pytest.mark.parametrize("cg, region, season, f_Shrub", [
-                  (e_Covergroup.PinFlaWoo.name, e_Region.InteriorWest, e_Season.Fall.name, 1.0), 
-                  (e_Covergroup.PinFlaWoo.name, e_Region.SouthEast, e_Season.Summer.name, .80), 
-                  (e_Covergroup.Pocosin.name, e_Region.SouthEast, e_Season.Spring.name, 0.8), 
-                  (e_Covergroup.SageBrush.name, e_Region.InteriorWest, e_Season.Fall.name, 10),
-                  (e_Covergroup.SageBrush.name, e_Region.PacificWest, e_Season.Summer.name, 10),
-                  (e_Covergroup.ShrubGroup.name, e_Region.PacificWest, e_Season.Summer.name, 4.4),
-                  (e_Covergroup.WhiPinHem.name, e_Region.SouthEast, e_Season.Spring.name, 0.8),
-                  (e_Covergroup.WhiPinHem.name, e_Region.No_Region, e_Season.Spring.name, 4.5),
-                  (e_Covergroup.WhiPinHem.name, e_Region.No_Region, e_Season.Spring.name, 0)
+                  (e_Covergroup.PinFlaWoo, e_Region.InteriorWest, e_Season.Fall, 1.0), 
+                  (e_Covergroup.PinFlaWoo, e_Region.SouthEast, e_Season.Summer, .80), 
+                  (e_Covergroup.Pocosin, e_Region.SouthEast, e_Season.Spring, 0.8), 
+                  (e_Covergroup.SageBrush, e_Region.InteriorWest, e_Season.Fall, 10),
+                  (e_Covergroup.SageBrush, e_Region.PacificWest, e_Season.Summer, 10),
+                  (e_Covergroup.ShrubGroup, e_Region.PacificWest, e_Season.Summer, 4.4),
+                  (e_Covergroup.WhiPinHem, e_Region.SouthEast, e_Season.Spring, 0.8),
+                  (e_Covergroup.WhiPinHem, e_Region.No_Region, e_Season.Spring, 4.5),
+                  (e_Covergroup.WhiPinHem, e_Region.No_Region, e_Season.Spring, 0)
                   ])
 
 def test_calcshrub_herb(cg, region, season, f_Shrub):
@@ -159,13 +160,13 @@ def test_calcshrub_herb(cg, region, season, f_Shrub):
     hsf_cstruct = ffi.new('d_CO *')
 
     flinput.covergroup = cg
-    flinput.region = region.value
+    flinput.region = region
     flinput.season = season
     flinput.shrub = f_Shrub
-    cons_cstruct.cr_Season = str(season).encode('ascii')
+    cons_cstruct.cr_Season = str(season)[9:].encode('ascii')
     cons_cstruct.f_Shrub = f_Shrub
-    cons_cstruct.cr_CoverGroup = str(cg).encode('ascii')
-    cons_cstruct.cr_Region = str(region.name).encode('ascii')
+    cons_cstruct.cr_CoverGroup = str(cg)[13:].encode('ascii')
+    cons_cstruct.cr_Region = str(region)[9:].encode('ascii')
 
     hf.calc_shrub_con(flinput, env_var, con_out)
     hf.calc_herb_con(flinput, con_out)

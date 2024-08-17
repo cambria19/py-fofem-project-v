@@ -650,12 +650,12 @@ def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
     
     met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "static_metdata1.csv"))).name
-    all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     metdat_array = utils.csv_to_array(met_data_path)
     
     logging.debug("test burn run")
     c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
     hs.hsf_manager(flinput, con_out, env_var)
+    all_fuels = build_fuelbed(flinput, sigma_vals, sim_params, env_var)
     fb.brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, emi_out)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")

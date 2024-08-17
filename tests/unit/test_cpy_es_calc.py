@@ -1,20 +1,13 @@
 from cffi import FFI
 import logging
-import math
 import pytest
 import numpy as np
-import ctypes
 import pandas as pd
-import os
-import csv
-import pkg_resources
 
-from py_fofem.datatypes import SigmaVals, FuelComponent, Emission, EmissionFactor, EmiOutput, Consumption, ConOutput, GlobalStatic, FuelloadInput, ComponentInteraction, Expanded_EmissionFactor, e_Region, e_DuffType, e_FuelCat, e_Covergroup, e_Season, PointDynamic
-import py_fofem.utils as utils
+
+from py_fofem.datatypes import SigmaVals, FuelComponent, Consumption, GlobalStatic, Expanded_EmissionFactor
 import py_fofem.es_calc as fe
-import py_fofem.burnup as fb
-from py_fofem.run_fofem import build_fuelbed, set_env_var
-import py_fofem.herb_shrub_foliage as hs
+
 
 #make an FFI object
 ffi = FFI()

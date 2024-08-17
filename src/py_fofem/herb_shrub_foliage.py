@@ -2,7 +2,7 @@
 import math
 import logging
 from .duff import duff_manager
-from .utils import Ton_To_Mega, Mega_To_Ton, kgsq_to_tpa
+from .utils import Ton_To_Mega, Mega_To_Ton, kgsq_to_tpa, tpa_to_kisq
 from .datatypes import FuelloadInput, e_Covergroup, e_Season, e_Region, ConOutput, PointDynamic, ConOutput
 
 
@@ -35,7 +35,7 @@ def hsf_manager(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic
     con_out.canopy_pre = con_out.branch_pre + con_out.foliage_per 
 
     if con_out.lit_eq == 30: #Special case for coastal plains, normally litter is handled in burnup
-        con_out.lit_con = (con_out.lit_per * flinput.litter) / 100
+        con_out.lit_con = (con_out.lit_per/100 * kgsq_to_tpa(flinput.litter))
         con_out.lit_post = con_out.lit_pre - con_out.lit_con
         
 
@@ -68,7 +68,7 @@ def select_shrub_equ(flinput: FuelloadInput, con_out: ConOutput):
     ]
     
     con_out.shrub_eq = 23 #default
-    keys = [flinput.season, flinput.region, flinput.covergroup]
+    keys = [flinput.season.name, flinput.region.value, flinput.covergroup.name]
     for case in shrub_case_array: #loop through cases that determine which shrub equation number to use
         case_found = 1
         for key, case_entry in zip(keys, case[1:]): 
@@ -172,7 +172,7 @@ def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic):
     prescribed fires in the south. USDA Forest Service Res. Pap. SE-187.
     """
     
-    lit_load_tpa = kgsq_to_tpa(flinput.litter)/0.8 #undue modifications made for burnup
+    lit_load_tpa = kgsq_to_tpa(flinput.litter) 
     duff_load_tpa = kgsq_to_tpa(flinput.duff)
     dw10_tpa = kgsq_to_tpa(flinput.dw10)
     dw1_tpa = kgsq_to_tpa(flinput.dw1)
@@ -220,11 +220,11 @@ def select_herb_equ(flinput: FuelloadInput, con_out: ConOutput):
     con_out : ConOutput
         An instance of the ConOutput class, containing the pre and post burn fuel loads.
     """
-    if flinput.covergroup == e_Covergroup.PinFlaWoo.name:  # Pine Flatwoods
+    if flinput.covergroup == e_Covergroup.PinFlaWoo:  # Pine Flatwoods
         con_out.herb_eq = 223
-    elif flinput.region == e_Region.SouthEast.value: 
+    elif flinput.region == e_Region.SouthEast: 
         con_out.herb_eq = 222
-    elif flinput.covergroup == e_Covergroup.GrassGroup.name and flinput.season == e_Season.Spring.name:
+    elif flinput.covergroup == e_Covergroup.GrassGroup and flinput.season == e_Season.Spring:
         con_out.herb_eq = 221
     else:
         con_out.herb_eq = 22
@@ -276,7 +276,7 @@ def Herb_Eq222(flinput: FuelloadInput):
     float
         The amount of herb consumed.
     """
-    lit_load_tpa = kgsq_to_tpa(flinput.litter)/0.8 #undue modifications made for burnup
+    lit_load_tpa = kgsq_to_tpa(flinput.litter)
     return -0.059 + (0.004 * lit_load_tpa) + (0.917 * flinput.herb)
 
 

@@ -203,7 +203,7 @@ def adjust_fmois_rot(fmois):
     return fmois_adj
 
     
-def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVals, sim_params:GlobalStatic):
+def build_fuelbed(flinput:FuelloadInput, sigma_vals:SigmaVals, sim_params:GlobalStatic, env_var:PointDynamic):
    
     """
     Create a list of all fuel components for burnup, type FuelComponent, where each one contains the component's load (kg m-2), moisture, surface area to volume ratio (sigma), temperature of ignition, and oveen dry density. By making the list this way the components are pre sorted by increasing size (decreasing sigma), moisture and density.
@@ -225,10 +225,11 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVa
         List of fuel components where each one is type FuelComponent and has properties (wdry, fmois, sigma, tpig, dendry). 
     """
     all_fuels = []
+    flinput.litter = utils.handle_litter_cases(flinput.litter, flinput.covergroup, flinput.region, env_var.fmois_lit)
     if(flinput.litter):
         component = FuelComponent()
         component.wdry = flinput.litter
-        component.fmois = fuel_moistures[3]
+        component.fmois = env_var.fmois_lit
         component.sigma = sigma_vals.sigma_lit
         component.tpig = sim_params.snd_ignition_temp
         component.dendry = sim_params.sound_density
@@ -236,7 +237,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVa
     if(flinput.dw1):
         component = FuelComponent()
         component.wdry = flinput.dw1
-        component.fmois = fuel_moistures[3]
+        component.fmois = env_var.fmois_dw1
         component.sigma = sigma_vals.sigma_dw1
         component.tpig = sim_params.snd_ignition_temp
         component.dendry = sim_params.sound_density
@@ -244,7 +245,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVa
     if(flinput.dw10):
         component = FuelComponent()
         component.wdry = flinput.dw10
-        component.fmois = fuel_moistures[2]
+        component.fmois = env_var.fmois_dw10
         component.sigma = sigma_vals.sigma_dw10
         component.tpig = sim_params.snd_ignition_temp
         component.dendry = sim_params.sound_density
@@ -252,7 +253,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVa
     if(flinput.dw100):
         component = FuelComponent()
         component.wdry = flinput.dw100
-        component.fmois = fuel_moistures[1]
+        component.fmois = env_var.fmois_dw100
         component.sigma = sigma_vals.sigma_dw100
         component.tpig = sim_params.snd_ignition_temp
         component.dendry = sim_params.sound_density
@@ -260,7 +261,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVa
     if(flinput.dw3_9_sound):
         component = FuelComponent()
         component.wdry = flinput.dw3_9_sound
-        component.fmois = fuel_moistures[0]
+        component.fmois = env_var.fmois_dw1k
         component.sigma = sigma_vals.sigma_dw3_6
         component.tpig = sim_params.snd_ignition_temp
         component.dendry = sim_params.sound_density
@@ -268,7 +269,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVa
     if(flinput.dw3_9_rot):
         component = FuelComponent()
         component.wdry = flinput.dw3_9_rot
-        component.fmois = adjust_fmois_rot(fuel_moistures[0])
+        component.fmois = adjust_fmois_rot(env_var.fmois_dw1k)
         component.sigma = sigma_vals.sigma_dw3_6
         component.tpig = sim_params.rot_ignition_temp
         component.dendry = sim_params.rot_density
@@ -276,7 +277,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVa
     if(flinput.dw9_20_sound):
         component = FuelComponent()
         component.wdry = flinput.dw9_20_sound
-        component.fmois = fuel_moistures[0]
+        component.fmois = env_var.fmois_dw1k
         component.sigma = sigma_vals.sigma_dw9_20
         component.tpig = sim_params.snd_ignition_temp
         component.dendry = sim_params.sound_density
@@ -284,7 +285,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVa
     if(flinput.dw9_20_rot):
         component = FuelComponent()
         component.wdry = flinput.dw9_20_rot
-        component.fmois = adjust_fmois_rot(fuel_moistures[0])
+        component.fmois = adjust_fmois_rot(env_var.fmois_dw1k)
         component.sigma = sigma_vals.sigma_dw9_20
         component.tpig = sim_params.rot_ignition_temp
         component.dendry = sim_params.rot_density
@@ -292,7 +293,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVa
     if(flinput.dw20_sound):
         component = FuelComponent()
         component.wdry = flinput.dw20_sound
-        component.fmois = fuel_moistures[0]
+        component.fmois = env_var.fmois_dw1k
         component.sigma = sigma_vals.sigma_dw20
         component.tpig = sim_params.snd_ignition_temp
         component.dendry = sim_params.sound_density
@@ -300,7 +301,7 @@ def build_fuelbed(flinput:FuelloadInput, fuel_moistures:list, sigma_vals:SigmaVa
     if(flinput.dw20_rot):
         component = FuelComponent()
         component.wdry = flinput.dw20_rot
-        component.fmois = adjust_fmois_rot(fuel_moistures[0])
+        component.fmois = adjust_fmois_rot(env_var.fmois_dw1k)
         component.sigma = sigma_vals.sigma_dw20
         component.tpig = sim_params.rot_ignition_temp
         component.dendry = sim_params.rot_density
@@ -376,11 +377,10 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
     logging.info("Starting FOFEM run")
     load_fuel_data(lat, lon, date_time, fuelcat_enum, dufftype, fuelbed_name, fuel_moistures, flinput) 
     logging.info("loaded fuel data") 
-    component_list = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
-    logging.info("built fuelbed")
+    #component_list = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     save_inital_load(con_out, flinput)
     logging.info("saved inital load")
-    set_env_var(env_var,fuel_moistures, metdat_array[0][2], metdat_array[0][1], percent_crown_burn)
+    set_env_var(env_var, fuel_moistures, metdat_array[0][2], metdat_array[0][1], percent_crown_burn)
     logging.info("set environmental variables")
     
     #check if all inputs are within the expected range
@@ -388,6 +388,10 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
         
         hf.hsf_manager(flinput, con_out, env_var) # Calculate percent consumption of all non down woody fuels (herbaceous, shrub, canopy, duff), one time calculation
         logging.info(f"hsf manager done, duff percent consumption = {con_out.duff_per}, herb shrub percent consumption = {con_out.hershr_per}")
+        
+        component_list = build_fuelbed(flinput, sigma_vals, sim_params, env_var)
+        logging.info("built fuelbed")
+        
         brn.brn_run(component_list, timestep, metdat_array, flinput, con_out, con_per_dt, env_var, interactions, sim_params, dufftype_enum, emi_per_dt, emi_factor, emi_out) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
         logging.info(f"burnup done, percent dw consumed = {con_out.percent_dw_con}")
         logging.info("FOFEM done")

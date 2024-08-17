@@ -376,6 +376,7 @@ def handle_litter_cases(load:float, covergroup:e_Covergroup, region:e_Region, fm
         The adjusted load value.
     """
     if covergroup == e_Covergroup.PinFlaWoo:
+        #TODO fix units
         load_mgperha =  Ton_To_Mega(load)    # Megagrams per hectare 
         adjusted_load = (0.2871 + (0.914 * np.sqrt(load_mgperha)) - (0.0101 * fmois_lit))**2
         new_load = max(Mega_To_Ton(adjusted_load), load) # back to Tons per acre  
@@ -384,5 +385,5 @@ def handle_litter_cases(load:float, covergroup:e_Covergroup, region:e_Region, fm
         new_load = load * 0.8
     else:
         new_load = load
-    return tpa_to_kisq(new_load) # kg m-2
+    return new_load 
   

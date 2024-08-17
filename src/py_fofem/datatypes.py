@@ -440,7 +440,7 @@ class Emission:
         self.nox_smo = 0
         self.so2_smo = 0
 
-        self.all_emissions = np.zeros((3001, 14))
+        self.all_emissions = np.zeros((3001, 16))
         self.reset_emi_per_dt()
                                       
     def reset_emi_per_dt(self):

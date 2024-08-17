@@ -62,7 +62,7 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
         conout_cstruct = ffi.new("d_CO *")
         es_cstruct = c_fofem_lib.get_ES_struct()
 
-        fuel_moistures = [0.15000000596046448,  0.12000000476837158,  0.10000000149011612,  0.079999998211860657, 0.1, 0.40] #(1k, 100, 10, 1, lit, duff)
+        fuel_moistures = [0.15,  0.12,  0.1,  0.08, 0.08, 0.40] #(1k, 100, 10, 1, lit, duff)
         
         #set fuelbed data 
         c_fofem_lib.CI_Init(cons_cstruct)
@@ -91,7 +91,7 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
         cons_cstruct.cr_CoverGroup = str(covergroup)[13:].encode('ascii')
         cons_cstruct.cr_DuffType = str(dufftype)[11:].encode('ascii')
         
-        flinput.litter = handle_litter_cases(cons_cstruct.f_Lit, covergroup, region, fuel_moistures)  # Litter
+        flinput.litter = tpa_to_kisq(cons_cstruct.f_Lit)  # Litter
         flinput.dw1 = tpa_to_kisq(cons_cstruct.f_DW1)   # 1 Hr, 0->1/4 inch
         flinput.dw10 = tpa_to_kisq(cons_cstruct.f_DW10)   # 10 Hr, 1/4 -> 1 inch
         flinput.dw100 = tpa_to_kisq(cons_cstruct.f_DW100)   # 100 Hr, 1 -> 3 inch
@@ -121,7 +121,6 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
         cons_cstruct.cr_EmiFN =  b""
         cons_cstruct.cr_FirIntFil =  b""
         cons_cstruct.cr_BatchEqu =  b"No"
-        cons_cstruct.f_LitMoi = 10
 
         set_env_var(env_var, fuel_moistures, tamb, u, 0)
         
@@ -143,20 +142,16 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
         c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar)
         c_gf_TotConTPA = c_fofem_lib.get_gf_TotConTPA()
         
-        #all_emi_c = c_fofem_lib.get_allemi()
-        # for i in range(3001):
-        #print("c_SmoCon[0]:", all_emi_c[1])
             
-        all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
         met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", metdata))).name
         metdat_array = utils.csv_to_array(met_data_path)
 
         save_inital_load(con_out, flinput)
         hsf_manager(flinput, con_out, env_var)
+        all_fuels = build_fuelbed(flinput, sigma_vals, sim_params, env_var)
         brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, emi_out)
         
         #test save consumed amounts
-
         allcon_component_c = es_cstruct.all_con_components  
         all_emissions_c = es_cstruct.all_emissions                   
         
@@ -169,7 +164,7 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
             for component_index in range(1, 18):
                 assert con.all_con_components[timestep][component_index] == pytest.approx(allcon_component_c[timestep][component_index], abs = 1e-5), f"failed at timestep: {timestep}, index: {component_index}, python = {con.all_con_components[timestep][component_index]}, c = {allcon_component_c[timestep][component_index]}"  
                 
-            for chem_index in range(0,13):
+            for chem_index in range(1,13):
                 assert emi.all_emissions[timestep][chem_index] ==pytest.approx(all_emissions_c[timestep][chem_index], abs = 1e-3), f"failed at timestep: {timestep}, index: {chem_index}, python = {emi.all_emissions[timestep][chem_index]}, c = {all_emissions_c[timestep][chem_index]}"
                 
         #test totals

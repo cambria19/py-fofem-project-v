@@ -566,7 +566,7 @@ def calc_burning_rates(dt, fire_env_temp, rindef, amount_consumed, all_fuels:lis
                     df = interactions.xmat[interaction_index] # consolidated interaction matrix
                     if interaction_index == 0:
                         con_per_dt.fi_fudgefac1 = interactions.wodot[interaction_index]
-                    elif interaction_index == 1:
+                    elif interaction_index != 0:
                         con_per_dt.fi_fudgefac2 = interactions.wodot[interaction_index]
                     interactions.wodot[interaction_index] = 0
                     interactions.ddot[interaction_index] = 0
@@ -1463,7 +1463,6 @@ def brn_run(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConOutp
     duff_con_dt, duff_burn_duration, duff_fireintensity = duff_burn(flinput.duff, env_var.fmois_duff, con_out.duff_per, dufftype) #fire intensity due to duff burning is used to up the fire intensity for fuel pieces that are burning without interacting with others (alone)
     available_duff = flinput.duff * con_out.duff_per / 100
     available_hershr = con_out.herb_con + con_out.shrub_con #total herbaceous and shrub load available for consumption
-    flinput.litter = handle_litter_cases(flinput.litter, flinput.covergroup, flinput.region, env_var.fmois_lit)
 
     component_arrays_tocsv(brn_comp_py, 0, all_fuel) # save initial conditions to debugging csv
     #save_con_per_dt(1, 0, all_fuel, interactions, con)
