@@ -1,9 +1,11 @@
 import logging
 import numpy as np
 import pandas as pd
+import csv
+import os
 
-from .datatypes import SigmaVals, GlobalStatic, Consumption, Emission, EmiOutput, ConOutput, ComponentInteraction, FuelloadInput, EmissionFactor, Expanded_EmissionFactor, e_expEF
-from .utils import kgsq_to_tpa
+from .datatypes import SigmaVals, GlobalStatic, Consumption, Emission, EmiOutput, ConOutput, ComponentInteraction, FuelloadInput, EmissionFactor, Expanded_EmissionFactor, e_Covergroup, e_Region
+from .utils import kgsq_to_tpa, csv_to_array
 
 
 # sigma input parameters used by burnup
@@ -199,7 +201,6 @@ def save_consumed_amounts(all_fuels:list, interactions:ComponentInteraction, con
     sigma_vals = SigmaVals()
     interaction_index = 0
     amount_consumed_1k = 0
-    tot_con_1k_tpa = 0
     
     con_per_dt.reset_con_per_dt()
     
@@ -319,7 +320,7 @@ def calc_running_totals(con:Consumption, con_out:ConOutput, emi_per_dt:Emission,
     emi_out.total_so2_smo  +=  emi_per_dt.so2_smo
     
     
-def apply_emission_factors(emi_factor:EmissionFactor, con_per_dt:Consumption, emi_per_dt:Emission):
+def apply_emission_factors(emi_factor:EmissionFactor, con_per_dt:Consumption, emi_per_dt:Emission, which_efs:int):
     """
     Apply emission factors to consumption data to compute emissions for various species during flaming and smoldering phases.
 
@@ -341,16 +342,25 @@ def apply_emission_factors(emi_factor:EmissionFactor, con_per_dt:Consumption, em
 
     #select_emission_factors()
     species_list = ['pm25', 'ch4', 'co', 'co2', 'pm10', 'nox', 'so2']
-    
     for species in species_list:
-       flaming_factor = getattr(emi_factor, f"{species}f", 0)
-       smoldering_factor = getattr(emi_factor, f"{species}s", 0)
-       
-       setattr(emi_per_dt, f"{species}_fla", flaming_factor * con_per_dt.con_fla)
-       setattr(emi_per_dt, f"{species}_smo", smoldering_factor * con_per_dt.con_smo)    
+        flaming_factor = getattr(emi_factor, f"{species}f", 0)
+        smoldering_factor = getattr(emi_factor, f"{species}s", 0)
+        duff_smo_factor = getattr(emi_factor, f"{species}d", 0)
+
+        setattr(emi_per_dt, f"{species}_fla", flaming_factor * con_per_dt.con_fla)
+        
+        if which_efs == 1: #Urbanski 
+           duff_smo_factor = getattr(emi_factor, f"{species}d", 0)
+           duff_emi = duff_smo_factor * con_per_dt.duff_con
+           dw_smo_emi = smoldering_factor * con_per_dt.con_smo_dw
+           setattr(emi_per_dt, f"{species}_duff", duff_emi)
+           setattr(emi_per_dt, f"{species}_smo", dw_smo_emi + duff_emi)
+        else: 
+            setattr(emi_per_dt, f"{species}_smo", smoldering_factor * con_per_dt.con_smo) #includes duff
+      
 
 
-def calc_emissions(con_per_dt:Consumption, emi_per_dt:Emission, emi_out:EmiOutput, emi_factor: EmissionFactor, interactions: ComponentInteraction, flinput: FuelloadInput, con_out:ConOutput, all_fuels, s_FIC, duff_con, hsfb_con, time):
+def calc_emissions(con_per_dt:Consumption, emi_per_dt:Emission, emi_out:EmiOutput, emi_factor: EmissionFactor, interactions: ComponentInteraction, flinput: FuelloadInput, con_out:ConOutput, all_fuels:list, s_FIC:FireIntensityClass, duff_con:float, hsfb_con:float, time:int, which_efs:int):
     """
     Calculate emissions based on consumption data and update output objects accordingly.
 
@@ -393,6 +403,7 @@ def calc_emissions(con_per_dt:Consumption, emi_per_dt:Emission, emi_out:EmiOutpu
     -------
     None
     """
+
     save_consumed_amounts(all_fuels, interactions, con_per_dt, flinput, s_FIC, time)
     con_per_dt.duff_con = duff_con
     con_per_dt.hsfb_con = hsfb_con
@@ -406,101 +417,75 @@ def calc_emissions(con_per_dt:Consumption, emi_per_dt:Emission, emi_out:EmiOutpu
 
     #Emissions each time step 
     emi_per_dt.reset_emi_per_dt()
-    apply_emission_factors(emi_factor, con_per_dt, emi_per_dt)
+    apply_emission_factors(emi_factor, con_per_dt, emi_per_dt, which_efs)
     calc_running_totals(con_per_dt, con_out, emi_per_dt, emi_out)
- 
-
-def GetUrbanski_EFs(expEF: Expanded_EmissionFactor, x, Covtype):
-    """
-    Retrieve and assign emission factors from the Urbanski dataset to an Expanded_EmissionFactor instance.
-
-    This function reads emission factors from a CSV file, cleans and processes the data, and assigns relevant emission factors to an instance of the `Expanded_EmissionFactor` class based on the specified cover type and emission type.
-
-    Steps:
-    1. Read the emission factors from a CSV file, skipping the header row and selecting relevant columns.
-    2. Clean the dataset by removing unnecessary rows and columns, and handle any special cases for column names.
-    3. Assign 'F' or 'S' to a new column 'TypeLetter' based on the type of emission (flaming or smoldering).
-    4. For the default Western Forest - Rx (flaming type), filter the dataset and extract the emission factors for CO2, CO, CH4, NOx, SO2, PM2.5, and PM10.
-    5. For other cover types, filter the dataset according to the specified `Covtype` and extract the relevant emission factors.
-    6. Retrieve emission factors for duff and coarse/woody smoldering cover types, and assign these factors to the respective attributes of the `Expanded_EmissionFactor` instance.
-
-    Parameters
-    ----------
-    expEF : Expanded_EmissionFactor
-        An instance of the `Expanded_EmissionFactor` class where emission factors will be assigned.
-    x : int
-        An integer flag indicating whether to use the default Western Forest - Rx emission factors (x = 0) or another cover type (x != 0).
-    Covtype : str
-        A string representing the cover type to filter the emission factors for, used when x != 0.
-
-    Returns
-    -------
-    None
-        This function updates the `expEF` instance in place with the emission factors and does not return any value.
-    """
-    #Read in Urbanski Emission Factor File
-    UrbanskiEFs = pd.read_csv('src/py_fofem/data/Emission_Factors.csv', sep = ",", skiprows= 1)
-    #Clean up file, remove rows, isolate specific emissions
-    UrbanskiEFs = UrbanskiEFs.iloc[:, :10] 
-    UrbanskiEFs = UrbanskiEFs.iloc[:-9]
-    #Add new column that copies PM2.5 column, get rid of issues indexing "." containing column name
-    UrbanskiEFs['PM25'] = UrbanskiEFs.iloc[:, 8]
-
-    #Assign "F" for flaming type emissions and "S" for smoldering type emissions
-    UrbanskiEFs['TypeLetter'] = UrbanskiEFs['Type'].apply(lambda x: 'F' if x == 'STFS' else 'S' if 'RSC' in x else 'Unknown')
-
-
-    #For STFS/Flaiming EFs
-    if x == 0: #default Western Forest - Rx EFs
-        # Filter the DataFrame for "Western Forest - Rx", these are EFs for STFS
-        Fla_Urb = UrbanskiEFs[UrbanskiEFs['# Cover Type'] == 'Western Forest - Rx'].iloc[0]
-        Fla_Urb = pd.Series(Fla_Urb)
-        Fla_Urb = pd.DataFrame([Fla_Urb], columns= ['CO2', 'CO', 'CH4', 'NOx as NO', 'SO2', 'PM25', 'PM10', 'TypeLetter'])
-        expEF.gf_fCO2 = Fla_Urb['CO2'].values[0]
-        expEF.gf_fCO = Fla_Urb['CO'].values[0]
-        expEF.gf_fCH4 = Fla_Urb['CH4'].values[0]
-        expEF.gf_fNOX = Fla_Urb['NOx as NO'].values[0]
-        expEF.gf_fSO2 = Fla_Urb['SO2'].values[0]
-        expEF.gf_fPM25 = Fla_Urb['PM25'].values[0]
-        expEF.gf_fPM10 = Fla_Urb['PM10'].values[0]
-    else:
-        # Covtype = ''
-        Filt_Urb = UrbanskiEFs[UrbanskiEFs['# Cover Type'] == Covtype].iloc[0]
-        
-        Filt_Urb = pd.Series(Filt_Urb)
-        Filt_Urb = pd.DataFrame([Filt_Urb], columns= ['CO2', 'CO', 'CH4', 'NOx as NO', 'SO2', 'PM25', 'PM10', 'TypeLetter'])
-        expEF.gf_fCO2 = Filt_Urb['CO2'].values[0]
-        expEF.gf_fCO = Filt_Urb['CO'].values[0]
-        expEF.gf_fCH4 = Filt_Urb['CH4'].values[0]
-        expEF.gf_fNOX = Filt_Urb['NOx as NO'].values[0]
-        expEF.gf_fSO2 = Filt_Urb['SO2'].values[0]
-        expEF.gf_fPM25 = Filt_Urb['PM25'].values[0]
-        expEF.gf_fPM10 = Filt_Urb['PM10'].values[0]
     
-    #For Duff EFs
-    Duff_Urb =  UrbanskiEFs[UrbanskiEFs['# Cover Type'] == 'Duff RSC'].iloc[0]
-    Duff_Urb = pd.Series(Duff_Urb)
-    Duff_Urb = pd.DataFrame([Duff_Urb], columns= ['CO2', 'CO', 'CH4', 'NOx as NO', 'SO2', 'PM25', 'PM10', 'TypeLetter'])
-    expEF.gf_dCO2 = Duff_Urb['CO2'].values[0]
-    expEF.gf_dCO = Duff_Urb['CO'].values[0]
-    expEF.gf_dCH4 = Duff_Urb['CH4'].values[0]
-    expEF.gf_dNOX = Duff_Urb['NOx as NO'].values[0]
-    expEF.gf_dSO2 = Duff_Urb['SO2'].values[0]
-    expEF.gf_dPM25 = Duff_Urb['PM25'].values[0]
-    expEF.gf_dPM10 = Duff_Urb['PM10'].values[0]
 
-    #For Coarse/Woody Smoldering EFs
-    Smo_Urb = UrbanskiEFs[UrbanskiEFs['# Cover Type'] == 'Woody RSC'].iloc[0]
-    Smo_Urb = pd.Series(Smo_Urb)
-    Smo_Urb = pd.DataFrame([Smo_Urb], columns= ['CO2', 'CO', 'CH4', 'NOx as NO', 'SO2', 'PM25', 'PM10', 'TypeLetter'])
-    expEF.gf_sCO2 = Smo_Urb['CO2'].values[0]
-    expEF.gf_sCO = Smo_Urb['CO'].values[0]
-    expEF.gf_sCH4 = Smo_Urb['CH4'].values[0]
-    expEF.gf_sNOX = Smo_Urb['NOx as NO'].values[0]
-    expEF.gf_sSO2 = Smo_Urb['SO2'].values[0]
-    expEF.gf_sPM25 = Smo_Urb['PM25'].values[0]
-    expEF.gf_sPM10 = Smo_Urb['PM10'].values[0]
+def update_efs(row_index, key, ef:EmissionFactor):
+    urbanski_efs_path = os.path.join(os.path.dirname(__file__), "data/", "urbanski_emmision_factors.csv")
+    with open(urbanski_efs_path, 'r') as f:
+        reader = csv.reader(f)
+        next(reader)  # Skip the header
+        urbanski_efs = list(reader)
 
+    # Convert the values to floats
+    urbanski_efs = [[value for value in row] for row in urbanski_efs]
+    
+    setattr(ef, f"co2{key}", float(urbanski_efs[row_index][3]))
+    setattr(ef, f"co{key}", float(urbanski_efs[row_index][4]))
+    setattr(ef, f"ch4{key}", float(urbanski_efs[row_index][5]))
+    setattr(ef, f"nox{key}", float(urbanski_efs[row_index][6]))
+    setattr(ef, f"so2{key}", float(urbanski_efs[row_index][7]))
+    setattr(ef, f"pm25{key}", float(urbanski_efs[row_index][8]))
+    setattr(ef, f"pm10{key}", float(urbanski_efs[row_index][9]))
+    
+def set_emission_factors(ef:EmissionFactor, flinput:FuelloadInput, fire_type, which_efs):
+    default_efs = {
+    "pm25f": 67.4 - GlobalStatic.flaming_efficiency * 66.8,
+    "ch4f": 42.7 - GlobalStatic.flaming_efficiency * 43.2,
+    "cof": 961 - GlobalStatic.flaming_efficiency * 984.0,
+    "co2f": GlobalStatic.flaming_efficiency * 1833.0,
+    "pm10f": (67.4 - GlobalStatic.flaming_efficiency * 66.8) * 1.18,
+    "noxf": 3.2,
+    "so2f": 1.0,
+    
+    "pm25s": 67.4 - GlobalStatic.smoldering_efficiency * 66.8,
+    "ch4s": 42.7 - GlobalStatic.smoldering_efficiency * 43.2,
+    "cos": 961 - GlobalStatic.smoldering_efficiency * 984.0,
+    "co2s": GlobalStatic.smoldering_efficiency * 1833.0,
+    "pm10s": (67.4 - GlobalStatic.smoldering_efficiency * 66.8) * 1.18,
+    "noxs": 0,
+    "so2s": 1.0
+    }
+    
+    species_list = ['pm25', 'ch4', 'co', 'co2', 'pm10', 'nox', 'so2']       
+    if which_efs == 1: #urbanski
+        #choose which emission factors to use for flaming combustion
+        if flinput.region == e_Region.SouthEast: 
+            update_efs(0, "f", ef)  
+        elif flinput.covergroup == e_Covergroup.GrassGroup:
+            update_efs(5, "f", ef)  
+        elif flinput.covergroup == e_Covergroup.ShrubGroup or flinput.covergroup == e_Covergroup.ShrubGroupChaparral:
+            update_efs(4, "f", ef)  
+        elif flinput.region == e_Region.InteriorWest or flinput.region == e_Region.PacificWest:
+            if fire_type == "rx":
+                update_efs(2, "f", ef)  
+            if fire_type == "wf":
+                update_efs(3, "f", ef)
+        else:
+            logging.info("No Urbanski emission factors found for this fire, using default emission factors instead") 
+            for species in species_list:
+                setattr(ef, f"{species}f", default_efs[f"{species}f"])
+                setattr(ef, f"{species}s", default_efs[f"{species}s"])
+    
+        update_efs(7, "d", ef)   # emission factors for duff
+        update_efs(6, "s", ef)   # emission factors for smoldering
+    else:
+        for species in species_list:
+            setattr(ef, f"{species}f", default_efs[f"{species}f"])
+            setattr(ef, f"{species}s", default_efs[f"{species}s"])
+    
+'''
 def GetUserinput_EFs(expEF: Expanded_EmissionFactor, filepath, filter_by, filter_value, Brntype, emission_mapping, skiprows):
     """
     Load and assign emission factors from a user-specified CSV file to an Expanded_EmissionFactor instance.
@@ -545,7 +530,7 @@ def GetUserinput_EFs(expEF: Expanded_EmissionFactor, filepath, filter_by, filter
             "CO2": ["Carbon Dioxide", "CO2", "carbon dioxide", "CO2", "co2"],
             "CO": ["Carbon Monoxide", "CO", "carbon monoxide", "co"],
             "CH4": ["Methane", "CH4", "methane", "ch4"],
-            "NOx": ["Nitrogen Oxides", "NOx as NO", "NOx", "nitrogen oxides", "NOx NO", "nox"],
+            "NOx": ["Nitrogen Oxides", "NOx", "NOx", "nitrogen oxides", "NOx NO", "nox"],
             "SO2": ["Sulfur Dioxide", "SO2", "sulfur dioxide", "sulphur dioxide", "SO2", "so2"],
             "PM25": ["PM2.5", "PM 2.5", "pm2.5", "PM2.5", "Particulate Matter 2.5, PM25, pm25"],
             "PM10": ["PM10", "PM 10", "pm10", "PM10", "Particulate Matter 10"]
@@ -602,7 +587,7 @@ def GetUserinput_EFs(expEF: Expanded_EmissionFactor, filepath, filter_by, filter
         expEF.gf_dSO2 = emission_values['SO2']
         expEF.gf_dPM25 = emission_values['PM25']
         expEF.gf_dPM10 = emission_values['PM10']
-
+'''
 
 
 

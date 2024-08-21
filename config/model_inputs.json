@@ -16,6 +16,8 @@
         "dufftype": "DuffLow",
         "met_dat_path": "false",
         "ambient_temp": 21.0,
-        "windspeed": 0.0
+        "windspeed": 0.0,
+        "emmision_factors": "urbanski",
+        "fire_type": "wildfire"
     }
 }

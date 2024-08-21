@@ -59,12 +59,13 @@ def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois10
     all_fuelbednames = ["003 Douglas-fir forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
 
     timestep = 15
+    which_efs = 0 #default
     for fuelbed_name in all_fuelbednames[:10]: #get rid of indexed range to run all fuelbeds, this is to save time
         logging.info(f"fuelbed = {fuelbed_name}")
 
         #run py_fofem
         met_data_array = utils.generate_met_data_array(windspeed, tamb)
-        allcon_py, allemi_py, season, region = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array)
+        allcon_py, allemi_py, season, region = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array, which_efs)
         
         #set up to run cpp SpatialFOFEM
         with open(fccs_data_path, newline="") as fccs_csv:
@@ -114,7 +115,6 @@ def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois10
             cons_cstruct.cr_EmiFN =  b""
             cons_cstruct.cr_FirIntFil =  b""
             cons_cstruct.cr_BatchEqu =  b"No"
-            #cons_cstruct.f_LitMoi = fmoislit
 
             #set sim params
             cons_cstruct.l_MAX_TIMES =        3000 
@@ -147,4 +147,4 @@ def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois10
                     assert allcon_py[time][component_index] == pytest.approx(allcon_c[time][component_index], abs = 1e-5), f"failed at time: {time}, index: {component_index}, python = {allcon_py[time][component_index]}, c = {allcon_c[time][component_index]}, fuelbed = {fuelbed_name}"  
                 
                 for chem_index in range(1,14):
-                    assert allemi_py[time][chem_index] == pytest.approx(allemi_c[time][chem_index], abs = 1e-2), f"failed at time: {time}, index: {chem_index}, python = {allemi_py[time][chem_index]}, c = {allemi_c[time][chem_index]}, fuelbed = {fuelbed_name}"
+                    assert allemi_py[time][chem_index] == pytest.approx(allemi_c[time][chem_index], abs = 1e-3), f"failed at time: {time}, index: {chem_index}, python = {allemi_py[time][chem_index]}, c = {allemi_c[time][chem_index]}, fuelbed = {fuelbed_name}"

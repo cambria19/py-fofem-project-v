@@ -345,7 +345,7 @@ def PFW_Shrub_Eq236(flinput: FuelloadInput):
     """
 
     load_mgperha = Ton_To_Mega(flinput.shrub)  # Tons per acre --> megagrams per hectare
-    if flinput.season == e_Season.Summer.name or flinput.season == e_Season.Spring.name:
+    if flinput.season == e_Season.Summer or flinput.season == e_Season.Spring:
         season = 1.0
     else:
         season = 0

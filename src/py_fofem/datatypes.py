@@ -290,8 +290,8 @@ class GlobalStatic:
     rot_ignition_temp = 575.0                                          # ignition temperature , K   Rotten
     char_temp = 650.0                                                  # pyrolysis temperature ( K )
     ash = 0.05                                                         # mineral content , fraction dry mass
-    comb_effi_fla = 0.97                                               # combustion efficiency, flaming
-    comb_effi_smo = 0.67                                               # combustion efficiency, smoldering
+    flaming_efficiency = 0.97                                               # combustion efficiency, flaming
+    smoldering_efficiency = 0.67                                               # combustion efficiency, smoldering
     h2o_htcapacity = 4186.0                                            # specific heat capacity of water , J / kg K 
     vap_heat = 2.177e06                                                # heat of vaporization of water , J / kg
     hs_maxload60 = 10                                                  # max herb and shrub consumed in 60 seconds
@@ -411,8 +411,8 @@ class Consumption:
         self.percent_dw1ksmo = 0       # percent of 1000h that was smoldering this timestep, 0 to 100)
         self.con_fla = 0               # flaming consumed this timestep
         self.con_smo = 0               # all fuel consumed by smoldering this timestep
-        self.con_smo_dw = 0            # dw fuels smaller than 1k consumed by smoldering this timestep
-        self.con_fla_dw = 0            # dw fuels smaller than 1k consumed by flaming this timestep
+        self.con_smo_dw = 0            # dw fuels consumed by smoldering this timestep
+        self.con_fla_dw = 0            # dw fuels consumed by flaming this timestep
         self.smo_per = 0               # smoldering percent
         self.tot_con_tpa = 0           # all consumption this timestep in Tons ac-1
             
@@ -439,6 +439,14 @@ class Emission:
         self.pm10_smo = 0
         self.nox_smo = 0
         self.so2_smo = 0
+        
+        self.pm25_duff = 0  # Duff Emissions at each time step
+        self.ch4_duff = 0  
+        self.co_duff = 0
+        self.co2_duff = 0
+        self.pm10_duff = 0
+        self.nox_duff = 0
+        self.so2_duff = 0
 
         self.all_emissions = np.zeros((3001, 16))
         self.reset_emi_per_dt()
@@ -459,6 +467,14 @@ class Emission:
         self.pm10_smo = 0
         self.nox_smo = 0
         self.so2_smo = 0
+        
+        self.pm25_duff = 0  # Duff Emissions at each time step
+        self.ch4_duff = 0  
+        self.co_duff = 0
+        self.co2_duff = 0
+        self.pm10_duff = 0
+        self.nox_duff = 0
+        self.so2_duff = 0
         
 
 
@@ -565,23 +581,29 @@ class EmiOutput:
 class EmissionFactor:
     # emission factors
     def __init__(self):
-        self.d_duff_ef = 0
-        self.d_flame_ef = 0
-        self.d_smolder1k_ef = 0
-        self.pm25f = 67.4 - GlobalStatic.comb_effi_fla * 66.8
-        self.pm25s = 67.4 - GlobalStatic.comb_effi_smo * 66.8  
-        self.ch4f = 42.7 - GlobalStatic.comb_effi_fla * 43.2  
-        self.ch4s = 42.7 - GlobalStatic.comb_effi_smo * 43.2
-        self.cof = 961 - GlobalStatic.comb_effi_fla * 984.0
-        self.cos = 961 - GlobalStatic.comb_effi_smo * 984.0
-        self.co2f = GlobalStatic.comb_effi_fla * 1833.0
-        self.co2s = GlobalStatic.comb_effi_smo * 1833.0
-        self.pm10f = (67.4 - GlobalStatic.comb_effi_fla * 66.8 )  * 1.18
-        self.pm10s = (67.4 - GlobalStatic.comb_effi_smo * 66.8 ) * 1.18
+        self.pm25f = 67.4 - GlobalStatic.flaming_efficiency * 66.8
+        self.ch4f = 42.7 - GlobalStatic.flaming_efficiency * 43.2
+        self.cof = 961 - GlobalStatic.flaming_efficiency * 984.0 
+        self.co2f = GlobalStatic.flaming_efficiency * 1833.0
+        self.pm10f = (67.4 - GlobalStatic.flaming_efficiency * 66.8 )  * 1.18
         self.noxf = 3.2
-        self.noxs = 0
         self.so2f = 1.0
+        
+        self.pm25s = 67.4 - GlobalStatic.smoldering_efficiency * 66.8  
+        self.ch4s = 42.7 - GlobalStatic.smoldering_efficiency * 43.2
+        self.cos = 961 - GlobalStatic.smoldering_efficiency * 984.0
+        self.co2s = GlobalStatic.smoldering_efficiency * 1833.0
+        self.pm10s = (67.4 - GlobalStatic.smoldering_efficiency * 66.8 ) * 1.18
+        self.noxs = 0
         self.so2s = 1.0
+        
+        self.pm25d = 0
+        self.ch4d = 0
+        self.cod = 0
+        self.co2d = 0
+        self.pm10d = 0
+        self.noxd = 0
+        self.so2d = 0
 
 class Expanded_EmissionFactor:
     # emission factors
@@ -636,9 +658,9 @@ class Expanded_EmissionFactor:
 class e_expEF(Enum):
     RSC = "RSC"  #residual smoldering
     Woody = "Woody"
-    STFS = "STFS" #Short-term flaming and smoldering emissions
+    STFS = "STFS"        # Short-term flaming and smoldering emissions
     DuffRSC = "DuffRSC"  # duff residual smoldering component emissions
-    CWDRSC = "CWDRSC"   #coarse woody debris residual smoldering component emissions 
+    CWDRSC = "CWDRSC"    # coarse woody debris residual smoldering component emissions 
     DefFlaGrp = "3"
     DefDufGrp = "8"
     DefSmoGrp = "7"

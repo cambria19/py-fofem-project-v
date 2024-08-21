@@ -310,7 +310,7 @@ def build_fuelbed(flinput:FuelloadInput, sigma_vals:SigmaVals, sim_params:Global
 
     
             
-def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, percent_crown_burn:float, fuelcat:str, dufftype:str, metdat_array:list):
+def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, percent_crown_burn:float, fuelcat:str, dufftype:str, metdat_array:list, which_efs:int):
     """
     Main function to run FOFEM.
 
@@ -392,7 +392,7 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
         component_list = build_fuelbed(flinput, sigma_vals, sim_params, env_var)
         logging.info("built fuelbed")
         
-        brn.brn_run(component_list, timestep, metdat_array, flinput, con_out, con_per_dt, env_var, interactions, sim_params, dufftype_enum, emi_per_dt, emi_factor, emi_out) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
+        brn.brn_run(component_list, timestep, metdat_array, flinput, con_out, con_per_dt, env_var, interactions, sim_params, dufftype_enum, emi_per_dt, emi_factor, emi_out, which_efs) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
         logging.info(f"burnup done, percent dw consumed = {con_out.percent_dw_con}")
         logging.info("FOFEM done")
         

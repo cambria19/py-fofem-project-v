@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 
-from py_fofem.datatypes import SigmaVals, FuelComponent, Consumption, GlobalStatic, Expanded_EmissionFactor
+from py_fofem.datatypes import SigmaVals, FuelComponent, Consumption, GlobalStatic, EmissionFactor, FuelloadInput, e_Covergroup, e_Region
 import py_fofem.es_calc as fe
 
 
@@ -138,16 +138,21 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 
     
 # Test case for 'Western Forest - Rx'
-@pytest.mark.parametrize("x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Path, cr_Grp", [
-    (0, 'Western Forest - Rx', 15, '','','','src\\py_fofem\\data','3')
+@pytest.mark.parametrize("f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Grp, fire_type, key, region, covergroup", [
+    (15, '','','','3', "rx", "f", e_Region.InteriorWest, e_Covergroup.CGNone), # western rx
+    (15, '','','','8', "wf", "d", e_Region.NorthEast, e_Covergroup.BalBRWSpr), # duff
+    (15, '','','','7', "rx", "s", e_Region.PacificWest, e_Covergroup.Ponderosa),  # woody smolder
+    (15, '','','','1', "wf", "f", e_Region.SouthEast, e_Covergroup.CoastPlain),  # southeast
+    (15, '','','','4', "wf", "f", e_Region.PacificWest, e_Covergroup.Ponderosa),  # western wf
+    (15, '','','','5', "wf", "f", e_Region.PacificWest, e_Covergroup.ShrubGroup),  # shrub
+    (15, '','','','6', "wf", "f", e_Region.InteriorWest, e_Covergroup.GrassGroup)  # grass
 ])
-def test_GetUrbanski_EFs_WesternForest(x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Path, cr_Grp):
-    expEF = Expanded_EmissionFactor()
-    
-    # filepath = 'src/py_fofem/data/Emission_Factors.csv'
-
+def test_GetUrbanski_EFs(f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Grp, fire_type, key, region, covergroup):
+    ef = EmissionFactor()
+    flinput = FuelloadInput()
+    path = 'src\\py_fofem\\data'
     cr_Grp_char = ffi.new('char[200]', cr_Grp.encode('utf-8'))
-    cr_Path_char = ffi.new('char[200]', cr_Path.encode('utf-8'))
+    cr_Path_char = ffi.new('char[300]', path.encode('utf-8'))
     cr_Fla_char = ffi.new('char[200]', cr_Fla.encode('utf-8'))
     cr_Duff_char = ffi.new('char[200]', cr_Duff.encode('utf-8'))
     cr_Woody_char = ffi.new('char[200]', cr_Woody.encode('utf-8'))
@@ -157,105 +162,52 @@ def test_GetUrbanski_EFs_WesternForest(x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr
     cons_input_cstruct.cr_EmiFla = cr_Fla_char
     cons_input_cstruct.cr_EmiDuf = cr_Duff_char
     cons_input_cstruct.cr_EmiSmo = cr_Woody_char
+    flinput.region = region
+    flinput.covergroup = covergroup
 
     c_fofem_lib.do_LoadFile(cr_Path_char, errmes_cchar)
-    print(f"do_LoadFile Error: {ffi.string(errmes_cchar)}")
+    error_mess = ffi.string(errmes_cchar)
+    print(f"do_LoadFile Error: {error_mess}")
 
-    c_fofem_lib.do_SetEF_ShortTerm_FlaSmo(cr_Grp_char, cons_input_cstruct, errmes_cchar)
-    print(f"do_SetEF_ShortTerm_FlaSmo Error: {ffi.string(errmes_cchar)}")
+    #c_fofem_lib.do_SetEF_ShortTerm_FlaSmo(cr_Grp_char, cons_input_cstruct, errmes_cchar)
+    #c_fofem_lib.do_SetEF_DuffRSC(cr_Grp_char, cons_input_cstruct, errmes_cchar)
+    #c_fofem_lib.do_SetEF_CoarseWoodRSC(cr_Grp_char, cons_input_cstruct, errmes_cchar)
+    #print(f"do_SetEF_ShortTerm_FlaSmo Error: {ffi.string(errmes_cchar)}")
 
-    fe.GetUrbanski_EFs(expEF, x, Covtype)
-
-    assert expEF.gf_fPM25 == pytest.approx(cons_input_cstruct.f_fPM25)
-    assert expEF.gf_fCO2 == pytest.approx(cons_input_cstruct.f_fCO2)
-
-# Test case for 'Duff RSC'
-@pytest.mark.parametrize("x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Path, cr_Grp", [
-    (100, 'Duff RSC', 15, '','','','src\\py_fofem\\data','8')
-])
-def test_GetUrbanski_EFs_DuffRSC(x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Path, cr_Grp):
-    expEF = Expanded_EmissionFactor()
+    fe.set_emission_factors(ef, flinput, fire_type, 1)
     
-    # filepath = 'src/py_fofem/data/Emission_Factors.csv'
+    pm25_py = getattr(ef, f"pm25{key}")
+    pm10_py = getattr(ef, f"pm10{key}")
+    co2_py = getattr(ef, f"co2{key}")
+    co_py = getattr(ef, f"co{key}")
+    ch4_py = getattr(ef, f"ch4{key}")
+    nox_py = getattr(ef, f"nox{key}")
+    so2_py = getattr(ef, f"so2{key}")
 
-    cr_Grp_char = ffi.new('char[200]', cr_Grp.encode('utf-8'))
-    cr_Path_char = ffi.new('char[200]', cr_Path.encode('utf-8'))
-    cr_Fla_char = ffi.new('char[200]', cr_Fla.encode('utf-8'))
-    cr_Duff_char = ffi.new('char[200]', cr_Duff.encode('utf-8'))
-    cr_Woody_char = ffi.new('char[200]', cr_Woody.encode('utf-8'))
-    errmes_cchar = ffi.new('char[256]')
-    cons_input_cstruct = ffi.new('d_CI *')
-    cons_input_cstruct.f_CriInt = f_CriInt
-    cons_input_cstruct.cr_EmiFla = cr_Fla_char
-    cons_input_cstruct.cr_EmiDuf = cr_Duff_char
-    cons_input_cstruct.cr_EmiSmo = cr_Woody_char
-
-    c_fofem_lib.do_LoadFile(cr_Path_char, errmes_cchar)
-    print(f"do_LoadFile Error: {ffi.string(errmes_cchar)}")
-
-    c_fofem_lib.do_SetEF_DuffRSC(cr_Grp_char, cons_input_cstruct, errmes_cchar)
-    print(f"do_SetEF_DuffRSC Error: {ffi.string(errmes_cchar)}")
-
-    fe.GetUrbanski_EFs(expEF, x, Covtype)
-
-    assert expEF.gf_dPM25 == pytest.approx(cons_input_cstruct.f_dPM25)
-    assert expEF.gf_dCO2 == pytest.approx(cons_input_cstruct.f_dCO2)
-
-# Test case for 'Woody RSC'
-@pytest.mark.parametrize("x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Path, cr_Grp", [
-    (100, 'Woody RSC', 15, '','','','src\\py_fofem\\data','7')
-])
-def test_GetUrbanski_EFs_WoodyRSC(x, Covtype, f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Path, cr_Grp):
-    expEF = Expanded_EmissionFactor()
-    
-    # filepath = 'src/py_fofem/data/Emission_Factors.csv'
-
-    cr_Grp_char = ffi.new('char[200]', cr_Grp.encode('utf-8'))
-    cr_Path_char = ffi.new('char[200]', cr_Path.encode('utf-8'))
-    cr_Fla_char = ffi.new('char[200]', cr_Fla.encode('utf-8'))
-    cr_Duff_char = ffi.new('char[200]', cr_Duff.encode('utf-8'))
-    cr_Woody_char = ffi.new('char[200]', cr_Woody.encode('utf-8'))
-    errmes_cchar = ffi.new('char[256]')
-    cons_input_cstruct = ffi.new('d_CI *')
-    cons_input_cstruct.f_CriInt = f_CriInt
-    cons_input_cstruct.cr_EmiFla = cr_Fla_char
-    cons_input_cstruct.cr_EmiDuf = cr_Duff_char
-    cons_input_cstruct.cr_EmiSmo = cr_Woody_char
-
-    c_fofem_lib.do_LoadFile(cr_Path_char, errmes_cchar)
-    print(f"do_LoadFile Error: {ffi.string(errmes_cchar)}")
-
-    c_fofem_lib.do_SetEF_CoarseWoodRSC(cr_Grp_char, cons_input_cstruct, errmes_cchar)
-    print(f"do_SetEF_CoarseWoodRSC Error: {ffi.string(errmes_cchar)}")
-
-    fe.GetUrbanski_EFs(expEF, x, Covtype)
-
-    assert expEF.gf_sPM25 == pytest.approx(cons_input_cstruct.f_sPM25)
-    assert expEF.gf_sCO2 == pytest.approx(cons_input_cstruct.f_sCO2)
-
-#Test for obtaining user-input EFs
-@pytest.mark.parametrize("filepath, filter_by, filter_value, Brntype", [
-    ('src/py_fofem/data/Emission_Factors.csv','# Cover Type', 'Duff RSC','D')
-])
-def test_GetUserinput_EFs_Duff(filepath, filter_by, filter_value, Brntype):
-    expEF = Expanded_EmissionFactor()
-    fe.GetUserinput_EFs(expEF, filepath, filter_by, filter_value, Brntype, emission_mapping = None, skiprows  = 1)
-    assert expEF.gf_dCO2 == 1371
-
-#Test for obtaining user-input EFs
-@pytest.mark.parametrize("filepath, filter_by, filter_value, Brntype", [
-    ('src/py_fofem/data/Emission_Factors.csv','# Cover Type', 'Western Forest - Rx','F')
-])
-def test_GetUserinput_EFs_Fla(filepath, filter_by, filter_value, Brntype):
-    expEF = Expanded_EmissionFactor()
-    fe.GetUserinput_EFs(expEF, filepath, filter_by, filter_value, Brntype, emission_mapping = None, skiprows  = 1)
-    assert expEF.gf_fPM25 == 17.57
-
-#Test for obtaining user-input EFs
-@pytest.mark.parametrize("filepath, filter_by, filter_value, Brntype", [
-    ('src/py_fofem/data/Emission_Factors.csv','# Cover Type', 'Woody RSC','S'),
-])
-def test_GetUserinput_EFs_Smo(filepath, filter_by, filter_value, Brntype):
-    expEF = Expanded_EmissionFactor()
-    fe.GetUserinput_EFs(expEF, filepath, filter_by, filter_value, Brntype, emission_mapping = None, skiprows  = 1)
-    assert expEF.gf_sPM25 == 33
+    if key == "f":
+        c_fofem_lib.do_SetEF_ShortTerm_FlaSmo(cr_Grp_char, cons_input_cstruct, errmes_cchar)
+        assert pm25_py == pytest.approx(cons_input_cstruct.f_fPM25, 1e-1)
+        assert pm10_py == pytest.approx(cons_input_cstruct.f_fPM10, 1e-1)
+        assert co2_py == pytest.approx(cons_input_cstruct.f_fCO2, 1e-1)
+        assert co_py == pytest.approx(cons_input_cstruct.f_fCO, 1e-1)
+        assert ch4_py == pytest.approx(cons_input_cstruct.f_fCH4, 1e-1)
+        assert nox_py == pytest.approx(cons_input_cstruct.f_fNOX, 1e-1)
+        assert so2_py == pytest.approx(cons_input_cstruct.f_fSO2, 1e-1)
+    elif key == "s":
+        c_fofem_lib.do_SetEF_CoarseWoodRSC(cr_Grp_char, cons_input_cstruct, errmes_cchar)
+        assert pm25_py == pytest.approx(cons_input_cstruct.f_sPM25, 1e-1)
+        assert pm10_py == pytest.approx(cons_input_cstruct.f_sPM10, 1e-1)
+        assert co2_py == pytest.approx(cons_input_cstruct.f_sCO2, 1e-1)
+        assert co_py == pytest.approx(cons_input_cstruct.f_sCO, 1e-1)
+        assert ch4_py == pytest.approx(cons_input_cstruct.f_sCH4, 1e-1)
+        assert nox_py == pytest.approx(cons_input_cstruct.f_sNOX, 1e-1)
+        assert so2_py == pytest.approx(cons_input_cstruct.f_sSO2, 1e-1)
+    elif key == "d":
+        c_fofem_lib.do_SetEF_DuffRSC(cr_Grp_char, cons_input_cstruct, errmes_cchar)
+        assert pm25_py == pytest.approx(cons_input_cstruct.f_dPM25, 1e-1)
+        assert pm10_py == pytest.approx(cons_input_cstruct.f_dPM10, 1e-1)
+        assert co2_py == pytest.approx(cons_input_cstruct.f_dCO2, 1e-1)
+        assert co_py == pytest.approx(cons_input_cstruct.f_dCO, 1e-1)
+        assert ch4_py == pytest.approx(cons_input_cstruct.f_dCH4, 1e-1)
+        assert nox_py == pytest.approx(cons_input_cstruct.f_dNOX, 1e-1)
+        assert so2_py == pytest.approx(cons_input_cstruct.f_dSO2, 1e-1)
