@@ -6,7 +6,8 @@ import pandas as pd
 
 
 from py_fofem.datatypes import SigmaVals, FuelComponent, Consumption, GlobalStatic, EmissionFactor, FuelloadInput, e_Covergroup, e_Region
-import py_fofem.es_calc as fe
+from py_fofem.es_calc import calc_fla_smo_dt, populate_fic, get_percent_smoldering, get_tot_con, FireIntensityClass
+from py_fofem.run_fofem import set_emission_factors
 
 
 #make an FFI object
@@ -56,7 +57,7 @@ def test_ES_FlaSmo(lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hu
     es_cstruct.d_cn_100HrSmoPerCent = hunper
     es_cstruct.d_cn_1kSmoPerCent = thouper
   
-    fe.calc_fla_smo_dt(con_per_dt)
+    calc_fla_smo_dt(con_per_dt)
     c_fofem_lib.do_ES_FlaSmo(es_cstruct, f_SmoWL_cfloat, f_FlaWL_cfloat, f_Smo1k_cfloat, f_Fla1k_cfloat )
     assert con_per_dt.con_fla_dw == pytest.approx(f_FlaWL_cfloat[0] + f_Fla1k_cfloat[0])
     assert con_per_dt.con_smo_dw == pytest.approx(f_SmoWL_cfloat[0] + f_Smo1k_cfloat[0])
@@ -109,28 +110,28 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
         fuel_component.dendry = dendry
         all_fuels.append(fuel_component)
         
-    s_FIC = fe.FireIntensityClass(all_fuels)
+    s_FIC = FireIntensityClass(all_fuels)
 
     for i, fuel_component in enumerate(all_fuels):
         sigma_cdouble[i] = fuel_component.sigma
         d_dendry_cdouble[i] = fuel_component.dendry
 
-    fe.populate_fic(d_SURat, d_dendry, term, test, wnoduff, cr_FS, s_FIC)
+    populate_fic(d_SURat, d_dendry, term, test, wnoduff, cr_FS, s_FIC)
     
     c_fofem_lib.do_FIC_Init()
     c_fofem_lib.do_FIC_Put(d_SURat, d_dendry, term, test, wnoduff, FS_cchar)
     
     # print("FS_cchar:", ffi.string(FS_cchar).decode('ascii'))
     
-    py_out_ficpercent, total_dw_con = fe.get_tot_con(s_FIC)
+    py_out_ficpercent, total_dw_con = get_tot_con(s_FIC)
     c_out_ficpercent = c_fofem_lib.do_FIC_Percent()
     
 
     if d_SURat >= sigma_vals.sigma_dw100:
-        py_out_ficsmopercent = fe.get_percent_smoldering(d_SURat, s_FIC)
+        py_out_ficsmopercent = get_percent_smoldering(d_SURat, s_FIC)
         c_out_ficsmopercent = c_fofem_lib.do_FIC_SmoPercent(d_SURat)
     else: 
-        py_out_ficsmopercent = fe.get_percent_smoldering(d_SURat, s_FIC)
+        py_out_ficsmopercent = get_percent_smoldering(d_SURat, s_FIC)
         c_out_ficsmopercent =c_fofem_lib.do_FIC_1kSmoPercent()
         
     assert py_out_ficsmopercent == c_out_ficsmopercent
@@ -138,30 +139,24 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 
     
 # Test case for 'Western Forest - Rx'
-@pytest.mark.parametrize("f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Grp, fire_type, key, region, covergroup", [
-    (15, '','','','3', "rx", "f", e_Region.InteriorWest, e_Covergroup.CGNone), # western rx
-    (15, '','','','8', "wf", "d", e_Region.NorthEast, e_Covergroup.BalBRWSpr), # duff
-    (15, '','','','7', "rx", "s", e_Region.PacificWest, e_Covergroup.Ponderosa),  # woody smolder
-    (15, '','','','1', "wf", "f", e_Region.SouthEast, e_Covergroup.CoastPlain),  # southeast
-    (15, '','','','4', "wf", "f", e_Region.PacificWest, e_Covergroup.Ponderosa),  # western wf
-    (15, '','','','5', "wf", "f", e_Region.PacificWest, e_Covergroup.ShrubGroup),  # shrub
-    (15, '','','','6', "wf", "f", e_Region.InteriorWest, e_Covergroup.GrassGroup)  # grass
+@pytest.mark.parametrize("cr_Grp, fire_type, key, region, covergroup", [
+    ('3', "prescribed", "f", e_Region.InteriorWest, e_Covergroup.CGNone), # western prescribed
+    ('8', "wildfire", "d", e_Region.NorthEast, e_Covergroup.BalBRWSpr), # duff
+    ('7', "prescribed", "s", e_Region.PacificWest, e_Covergroup.Ponderosa),  # woody smolder
+    ('1', "wildfire", "f", e_Region.SouthEast, e_Covergroup.CoastPlain),  # southeast
+    ('4', "wildfire", "f", e_Region.PacificWest, e_Covergroup.Ponderosa),  # western wildfire
+    ('5', "wildfire", "f", e_Region.PacificWest, e_Covergroup.ShrubGroup),  # shrub
+    ('6', "wildfire", "f", e_Region.InteriorWest, e_Covergroup.GrassGroup)  # grass
 ])
-def test_GetUrbanski_EFs(f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Grp, fire_type, key, region, covergroup):
+def test_GetUrbanski_EFs(cr_Grp, fire_type, key, region, covergroup):
     ef = EmissionFactor()
     flinput = FuelloadInput()
     path = 'src\\py_fofem\\data'
     cr_Grp_char = ffi.new('char[200]', cr_Grp.encode('utf-8'))
     cr_Path_char = ffi.new('char[300]', path.encode('utf-8'))
-    cr_Fla_char = ffi.new('char[200]', cr_Fla.encode('utf-8'))
-    cr_Duff_char = ffi.new('char[200]', cr_Duff.encode('utf-8'))
-    cr_Woody_char = ffi.new('char[200]', cr_Woody.encode('utf-8'))
     errmes_cchar = ffi.new('char[256]')
     cons_input_cstruct = ffi.new('d_CI *')
-    cons_input_cstruct.f_CriInt = f_CriInt
-    cons_input_cstruct.cr_EmiFla = cr_Fla_char
-    cons_input_cstruct.cr_EmiDuf = cr_Duff_char
-    cons_input_cstruct.cr_EmiSmo = cr_Woody_char
+    cons_input_cstruct.f_CriInt = 15
     flinput.region = region
     flinput.covergroup = covergroup
 
@@ -169,12 +164,7 @@ def test_GetUrbanski_EFs(f_CriInt, cr_Fla, cr_Duff, cr_Woody, cr_Grp, fire_type,
     error_mess = ffi.string(errmes_cchar)
     print(f"do_LoadFile Error: {error_mess}")
 
-    #c_fofem_lib.do_SetEF_ShortTerm_FlaSmo(cr_Grp_char, cons_input_cstruct, errmes_cchar)
-    #c_fofem_lib.do_SetEF_DuffRSC(cr_Grp_char, cons_input_cstruct, errmes_cchar)
-    #c_fofem_lib.do_SetEF_CoarseWoodRSC(cr_Grp_char, cons_input_cstruct, errmes_cchar)
-    #print(f"do_SetEF_ShortTerm_FlaSmo Error: {ffi.string(errmes_cchar)}")
-
-    fe.set_emission_factors(ef, flinput, fire_type, 1)
+    set_emission_factors(ef, flinput, fire_type, "urbanski")
     
     pm25_py = getattr(ef, f"pm25{key}")
     pm10_py = getattr(ef, f"pm10{key}")

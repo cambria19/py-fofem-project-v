@@ -59,13 +59,14 @@ def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois10
     all_fuelbednames = ["003 Douglas-fir forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
 
     timestep = 15
-    which_efs = 0 #default
+    which_efs = "default"
+    fire_type = "wildfire" 
     for fuelbed_name in all_fuelbednames[:10]: #get rid of indexed range to run all fuelbeds, this is to save time
         logging.info(f"fuelbed = {fuelbed_name}")
 
         #run py_fofem
         met_data_array = utils.generate_met_data_array(windspeed, tamb)
-        allcon_py, allemi_py, season, region = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array, which_efs)
+        allcon_py, allemi_py, season, region = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array, which_efs, fire_type)
         
         #set up to run cpp SpatialFOFEM
         with open(fccs_data_path, newline="") as fccs_csv:

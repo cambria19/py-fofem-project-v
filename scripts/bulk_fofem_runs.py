@@ -80,7 +80,7 @@ with open(all_con_out_path, 'w') as con_f:
         all_consumption, all_emissions, season, region = main(
                     simulation['lat'], simulation['lon'], simulation['date_time'], simulation['fuelbed_name'], simulation['timestep'],
                     simulation['fmois1kh'], simulation['fmois100h'], simulation['fmois10h'], simulation['fmois1h'], simulation['fmoislit'],
-                    simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array)
+                    simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array, simulation['which_ef'], simulation["fire_type"])
 
         consumed_flaming = 0
         consumed_smoldering = 0

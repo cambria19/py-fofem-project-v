@@ -1,15 +1,11 @@
 import csv
 import pkg_resources
-import numpy as np
-import matplotlib.pyplot as plt
 import py_fofem.herb_shrub_foliage as hf
 import logging
-import argparse
-import py_fofem.duff as fd
+import os
 import py_fofem.burnup as brn
-import py_fofem.es_calc as es
 import py_fofem.utils as utils
-from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType, e_FuelCat, Emission, Expanded_EmissionFactor, EmiOutput
+from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType, e_FuelCat, Emission, EmiOutput
 
 
 def row_to_emifactor(row: list) -> EmissionFactor:
@@ -308,9 +304,76 @@ def build_fuelbed(flinput:FuelloadInput, sigma_vals:SigmaVals, sim_params:Global
         all_fuels.append(component)
     return all_fuels
 
+def update_efs(row_index, key, ef:EmissionFactor):
+    urbanski_efs_path = os.path.join(os.path.dirname(__file__), "data/", "urbanski_emmision_factors.csv")
+    with open(urbanski_efs_path, 'r') as f:
+        reader = csv.reader(f)
+        next(reader)  # Skip the header
+        urbanski_efs = list(reader)
+
+    # Convert the values to floats
+    urbanski_efs = [[value for value in row] for row in urbanski_efs]
+    
+    setattr(ef, f"co2{key}", float(urbanski_efs[row_index][3]))
+    setattr(ef, f"co{key}", float(urbanski_efs[row_index][4]))
+    setattr(ef, f"ch4{key}", float(urbanski_efs[row_index][5]))
+    setattr(ef, f"nox{key}", float(urbanski_efs[row_index][6]))
+    setattr(ef, f"so2{key}", float(urbanski_efs[row_index][7]))
+    setattr(ef, f"pm25{key}", float(urbanski_efs[row_index][8]))
+    setattr(ef, f"pm10{key}", float(urbanski_efs[row_index][9]))
+    
+def set_emission_factors(ef:EmissionFactor, flinput:FuelloadInput, fire_type, which_efs):
+    default_efs = {
+    "pm25f": 67.4 - GlobalStatic.flaming_efficiency * 66.8,
+    "ch4f": 42.7 - GlobalStatic.flaming_efficiency * 43.2,
+    "cof": 961 - GlobalStatic.flaming_efficiency * 984.0,
+    "co2f": GlobalStatic.flaming_efficiency * 1833.0,
+    "pm10f": (67.4 - GlobalStatic.flaming_efficiency * 66.8) * 1.18,
+    "noxf": 3.2,
+    "so2f": 1.0,
+    
+    "pm25s": 67.4 - GlobalStatic.smoldering_efficiency * 66.8,
+    "ch4s": 42.7 - GlobalStatic.smoldering_efficiency * 43.2,
+    "cos": 961 - GlobalStatic.smoldering_efficiency * 984.0,
+    "co2s": GlobalStatic.smoldering_efficiency * 1833.0,
+    "pm10s": (67.4 - GlobalStatic.smoldering_efficiency * 66.8) * 1.18,
+    "noxs": 0,
+    "so2s": 1.0
+    }
+    
+    species_list = ['pm25', 'ch4', 'co', 'co2', 'pm10', 'nox', 'so2']       
+    if which_efs == "urbanski": 
+        #choose which emission factors to use for flaming combustion
+        if flinput.region == e_Region.SouthEast: 
+            update_efs(0, "f", ef)  
+        elif flinput.covergroup == e_Covergroup.GrassGroup:
+            update_efs(5, "f", ef)  
+        elif flinput.covergroup == e_Covergroup.ShrubGroup or flinput.covergroup == e_Covergroup.ShrubGroupChaparral:
+            update_efs(4, "f", ef)  
+        elif flinput.region == e_Region.InteriorWest or flinput.region == e_Region.PacificWest:
+            if fire_type == "prescribed":
+                update_efs(2, "f", ef)  
+            if fire_type == "wildfire":
+                update_efs(3, "f", ef)
+        else:
+            logging.info("No Urbanski emission factors found for this fire, using default emission factors instead") 
+            for species in species_list:
+                setattr(ef, f"{species}f", default_efs[f"{species}f"])
+                setattr(ef, f"{species}s", default_efs[f"{species}s"])
+    
+        update_efs(7, "d", ef)   # emission factors for duff
+        update_efs(6, "s", ef)   # emission factors for smoldering
+    else:
+        for species in species_list:
+            setattr(ef, f"{species}f", default_efs[f"{species}f"])
+            setattr(ef, f"{species}s", default_efs[f"{species}s"])
+
+    for species in species_list:
+        logging.debug(f"{species}f = {getattr(ef, f"{species}f")}") 
+        logging.debug(f"{species}s = {getattr(ef, f"{species}s")}")
     
             
-def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, percent_crown_burn:float, fuelcat:str, dufftype:str, metdat_array:list, which_efs:int):
+def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, percent_crown_burn:float, fuelcat:str, dufftype:str, metdat_array:list, which_efs:int, fire_type:str):
     """
     Main function to run FOFEM.
 
@@ -377,11 +440,12 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
     logging.info("Starting FOFEM run")
     load_fuel_data(lat, lon, date_time, fuelcat_enum, dufftype, fuelbed_name, fuel_moistures, flinput) 
     logging.info("loaded fuel data") 
-    #component_list = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
     save_inital_load(con_out, flinput)
     logging.info("saved inital load")
     set_env_var(env_var, fuel_moistures, metdat_array[0][2], metdat_array[0][1], percent_crown_burn)
     logging.info("set environmental variables")
+    set_emission_factors(emi_factor, flinput, fire_type, which_efs)
+    logging.info("set_emission_factors")
     
     #check if all inputs are within the expected range
     if not handler.warning_triggered and not handler.error_triggered and not handler.critical_triggered:
@@ -392,7 +456,7 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
         component_list = build_fuelbed(flinput, sigma_vals, sim_params, env_var)
         logging.info("built fuelbed")
         
-        brn.brn_run(component_list, timestep, metdat_array, flinput, con_out, con_per_dt, env_var, interactions, sim_params, dufftype_enum, emi_per_dt, emi_factor, emi_out, which_efs) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
+        brn.brn_run(component_list, timestep, metdat_array, flinput, con_out, con_per_dt, env_var, interactions, sim_params, dufftype_enum, emi_per_dt, emi_factor, emi_out, which_efs, fire_type) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
         logging.info(f"burnup done, percent dw consumed = {con_out.percent_dw_con}")
         logging.info("FOFEM done")
         

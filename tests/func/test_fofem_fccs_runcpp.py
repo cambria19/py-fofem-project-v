@@ -35,18 +35,20 @@ def run_fccs_test_cases():
             windspeed = test_case[14]
             timestep = 15
             cri_int = -10
+            which_efs = "default"
+            fire_type = "wildfire"
             
             con_outfile_name = ""
             emi_outfile_name = ""
             
-            allcon_py, allemi_py, season, region = run_pyfofem_tests(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, windspeed, tamb)
+            allcon_py, allemi_py, season, region = run_pyfofem_tests(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, windspeed, tamb, which_efs, fire_type)
             
             run_fofem_cpp_tests(fuelbed_name, region, season, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois10h, fmoisduff, tamb, windspeed, cri_int, con_outfile_name, emi_outfile_name)
 
-def run_pyfofem_tests(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, windspeed, tamb):
+def run_pyfofem_tests(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, windspeed, tamb, which_efs, fire_type):
     #run py_fofem
     met_data_array = utils.generate_met_data_array(windspeed, tamb)
-    allcon_py, allemi_py, season, region = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array)
+    allcon_py, allemi_py, season, region = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array, which_efs, fire_type)
     return allcon_py, allemi_py, season, region
     
     

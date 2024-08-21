@@ -127,7 +127,8 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
     cons_cstruct.f_TIMESTEP =         15
     cons_cstruct.f_CriInt =           -10
     
-    which_efs = 0
+    which_efs = "default"
+    fire_type = "wildfire"
 
     c_fofem_lib.do_BRN_Init()
     c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
@@ -141,7 +142,7 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
     save_inital_load(con_out, flinput)
     hsf_manager(flinput, con_out, env_var)
     all_fuels = build_fuelbed(flinput, sigma_vals, sim_params, env_var)
-    brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, emi_out, which_efs)
+    brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, emi_out, which_efs, fire_type)
     
     #test save consumed amounts
     allcon_component_c = es_cstruct.all_con_components  

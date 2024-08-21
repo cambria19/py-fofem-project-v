@@ -259,8 +259,7 @@ def apply_herb_equ(flinput: FuelloadInput, con_out: ConOutput):
     for herb_equ in herb_equation_dict:
         if con_out.herb_eq == herb_equ:
             return flinput.herb * herb_equation_dict[herb_equ]
-        else:
-            logging.warning("No herb equation found")
+
     
 def Herb_Eq222(flinput: FuelloadInput):
     """

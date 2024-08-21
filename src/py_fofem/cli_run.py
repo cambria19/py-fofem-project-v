@@ -46,6 +46,10 @@ def update_config_from_args(args, config):
         simulation['dufftype'] = args.dufftype
     if args.met_dat_path is not None:
         simulation['met_dat_path'] = args.met_dat_path
+    if args.emission_factors is not None:
+        simulation['emission_factors'] = args.emission_factors
+    if args.fire_type is not None:
+        simulation['fire_type'] = args.fire_type
     
 def cli_run():
 
@@ -72,6 +76,8 @@ def cli_run():
     parser.add_argument('--fuelcat', type=str, help='Fuel category.')
     parser.add_argument('--dufftype', type=str, help='Duff type.')
     parser.add_argument('--met_dat_path', type=str, help='Path to csv with wind and temp data')
+    parser.add_argument('--emission_factors', type=str, help='Which emission factors to use.')
+    parser.add_argument('--fire_type', type=str, help='Prescribed ("rx") or wildfire ("wf").')
     parser.add_argument('--output', type=str, help='Output CSV file.')
     # Parse the arguments
     args = parser.parse_args()
@@ -107,7 +113,7 @@ def cli_run():
         all_consumption, all_emissions, season, region = main(
                 simulation['lat'], simulation['lon'], simulation['date_time'], simulation['fuelbed_name'], simulation['timestep'],
                 simulation['fmois1kh'], simulation['fmois100h'], simulation['fmois10h'], simulation['fmois1h'], simulation['fmoislit'],
-                simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array
+                simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array, simulation['emission_factors'], simulation["fire_type"]
             )
 
         # Ask the user if they want to save the data

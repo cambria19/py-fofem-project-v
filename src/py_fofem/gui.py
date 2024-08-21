@@ -36,7 +36,7 @@ class TextHandler(logging.Handler):
         self.text_widget.see(tk.END)  # Scroll to the end
         
 
-def update_config_from_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var):
+def update_config_from_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var, emission_factors_var, fire_type_var):
     # Update the JSON configuration with the values from the GUI
     config_path = os.path.join(os.path.dirname(__file__), '../..', 'config', 'model_inputs.json')
     config = utils.load_config()
@@ -59,6 +59,8 @@ def update_config_from_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_
     simulation['fuelcat'] = fuel_category_var.get()
     simulation['dufftype'] = duff_type_var.get()
     simulation['met_dat_path'] = "false"
+    simulation['emission_factors'] = emission_factors_var.get() 
+    simulation['fire_type'] = fire_type_var.get() 
     simulation['ambient_temp'] = float(temperature_entry.get()) if temperature_entry.get() else 21
     simulation['windspeed'] = float(wind_speed_entry.get()) if wind_speed_entry.get() else 0
 
@@ -69,11 +71,11 @@ def update_config_from_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_
         
     return config, simulation
             
-def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var):
+def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var, emission_factors_var, fire_type_var):
     
     try:
         # Update the JSON configuration from the GUI
-        config, simulation = update_config_from_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var)
+        config, simulation = update_config_from_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var, emission_factors_var, fire_type_var)
         ambient_temp = simulation.get('ambient_temp')
         windspeed = simulation.get('windspeed')
         metdat_array = utils.generate_met_data_array(windspeed, ambient_temp)
@@ -82,7 +84,7 @@ def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fc
         all_consumption, all_emissions, season, region = main(
                 simulation['lat'], simulation['lon'], simulation['date_time'], simulation['fuelbed_name'], simulation['timestep'],
                 simulation['fmois1kh'], simulation['fmois100h'], simulation['fmois10h'], simulation['fmois1h'], simulation['fmoislit'],
-                simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array
+                simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array, simulation['emission_factors'], simulation["fire_type"]
             )
 
         # Write the data to the CSV file
@@ -116,7 +118,7 @@ def make_fofem_gui():
 
     # Create a Text widget for the logging output
     log_output = Text(root)
-    log_output.grid(row=17, column=0, columnspan=6, sticky='nsew')
+    log_output.grid(row=19, column=0, columnspan=6, sticky='nsew')
 
     # Create and place labels and entry widgets for each parameter
     tk.Label(root, text="lat (decimal degrees)").grid(row=0, column=0, sticky='e')
@@ -205,10 +207,20 @@ def make_fofem_gui():
     duff_type_var = tk.StringVar(value="DuffLow")
     duff_type_menu = ttk.Combobox(root, textvariable=duff_type_var, values=["DuffHigh", "DuffLow", "PeatHigh", "PeatLow"])
     duff_type_menu.grid(row=15, column=1, sticky='nsew')
+    
+    tk.Label(root, text="Emission Factors:").grid(row=16, column=0, sticky='e')
+    emission_factors_var = tk.StringVar(value="default")
+    emission_factors_menu = ttk.Combobox(root, textvariable=emission_factors_var, values=["default", "urbanski"])
+    emission_factors_menu.grid(row=16, column=1, sticky='nsew')
+    
+    tk.Label(root, text="Fire Type:").grid(row=17, column=0, sticky='e')
+    fire_type_var = tk.StringVar(value="wildfire")
+    fire_type_menu = ttk.Combobox(root, textvariable=fire_type_var, values=["wildfire", "prescribed"])
+    fire_type_menu.grid(row=17, column=1, sticky='nsew')
 
     # Create and place the run button
-    run_button = tk.Button(root, text="Run", command=lambda: run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var))
-    run_button.grid(row=16, column=0, columnspan=2)
+    run_button = tk.Button(root, text="Run", command=lambda: run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var, emission_factors_var, fire_type_var))
+    run_button.grid(row=18, column=0, columnspan=2)
     
     text_handler = TextHandler(log_output)
     text_handler.setFormatter(logging.Formatter('%(asctime)s - %(levelname)s - %(message)s'))

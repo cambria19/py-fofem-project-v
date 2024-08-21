@@ -646,7 +646,8 @@ def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     cons_cstruct.f_TIMESTEP =         15
     cons_cstruct.f_CriInt =           -10.0
     
-    is_default_ef = True
+    which_efs = "default"
+    fire_type = "wildfire"
     
     c_fofem_lib.do_BRN_Init()
     c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
@@ -658,7 +659,7 @@ def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
     hs.hsf_manager(flinput, con_out, env_var)
     all_fuels = build_fuelbed(flinput, sigma_vals, sim_params, env_var)
-    fb.brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, emi_out, is_default_ef)
+    fb.brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, emi_out, which_efs, fire_type)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
 
