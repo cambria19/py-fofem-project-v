@@ -2,15 +2,13 @@ from cffi import FFI
 import logging
 import math
 import pytest
+from pathlib import Path
 
-import py_fofem.duff as fd
 import py_fofem.burnup as fb
 from py_fofem.datatypes import *
 from py_fofem.run_fofem import build_fuelbed, set_env_var
 import py_fofem.herb_shrub_foliage as hs
 import py_fofem.utils as utils
-from py_fofem.es_calc import FireIntensityClass
-import pkg_resources
 
 def fofem_assert_equal(value_a, value_b, failure_string, abs_diff, nan_equal=1):
     assert ((value_a == pytest.approx(value_b, abs=abs_diff)) or (math.isnan(value_a) and math.isnan(value_b) and nan_equal)), failure_string
@@ -20,20 +18,16 @@ def fofem_assert_equal(value_a, value_b, failure_string, abs_diff, nan_equal=1):
 ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-headers_directory = "tests/ffi_headers"
-header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
-
+project_root = Path(__file__).resolve().parents[2]
+path_dylib_fofem = os.path.join(project_root,"tests","SpatialFOFEM", "build", "libspatialfofem_debug_c.dylib")
+header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_funcs.cffih")]
 
 for path in header_paths:
     with open(path, 'r') as myfile:
         source = myfile.read()
         ffi.cdef(source)
         
-#ffi.cdef("int myfunc(int input, int *output);")
-#TODO: make sure that dylib filenames are always correct
-#path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
-path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
-c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
+c_fofem_lib = ffi.dlopen(path_dylib_fofem)
 
 #test heat exchange
 @pytest.mark.parametrize("dia, tf, ts, cond, u, d", [
@@ -652,7 +646,7 @@ def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     c_fofem_lib.do_BRN_Init()
     c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
     
-    met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "static_metdata1.csv"))).name
+    met_data_path = os.path.join(project_root, "src", "py_fofem", "data", "static_metdata1.csv")
     metdat_array = utils.csv_to_array(met_data_path)
     
     logging.debug("test burn run")

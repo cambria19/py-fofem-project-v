@@ -1,7 +1,8 @@
 from cffi import FFI
-import logging
+import os
 import pytest
 from py_fofem import utils
+from pathlib import Path
 
 
 import py_fofem.herb_shrub_foliage as hf
@@ -12,17 +13,17 @@ from py_fofem.datatypes import e_Covergroup, e_Region, e_Season, e_FuelCat, Fuel
 #make an FFI object
 ffi = FFI()
 #FFI-style headers - these files describe functions in ffi c-like format.
-headers_directory = "tests/ffi_headers"
-header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
+project_root = Path(__file__).resolve().parents[2]
+path_dylib_fofem = os.path.join(project_root,"tests","SpatialFOFEM", "build", "libspatialfofem_debug_c.dylib")
+header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_funcs.cffih")]
+
+
 for path in header_paths:
     with open(path, 'r') as myfile:
         source = myfile.read()
         ffi.cdef(source)
       
-path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
-c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
-
-
+c_fofem_lib = ffi.dlopen(path_dylib_fofem)
 
 # #how to create 'c' variables in python
 a_CI = ffi.new('d_CI *')

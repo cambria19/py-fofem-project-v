@@ -1,24 +1,19 @@
 import pytest
-import gc
+import os
 from cffi import FFI
+from pathlib import Path
 
 from py_fofem.datatypes import *
 from py_fofem.run_fofem import set_env_var, build_fuelbed, save_inital_load
 from py_fofem.herb_shrub_foliage import hsf_manager
 from py_fofem.burnup import brn_run
 from py_fofem.utils import tpa_to_kisq, handle_litter_cases
-import pkg_resources
 
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-headers_directory = "tests/ffi_headers"
-header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
-        
-#ffi.cdef("int myfunc(int input, int *output);")
-#TODO: make sure that dylib filenames are always correct
-#path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
-path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
-
+project_root = Path(__file__).resolve().parents[2]
+path_dylib_fofem = os.path.join(project_root,"tests","SpatialFOFEM", "build", "libspatialfofem_debug_c.dylib")
+header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_funcs.cffih")]
 
 
 @pytest.mark.parametrize("u, tamb, dufftype, region, fuelcat, covergroup, season, metdata", [
@@ -49,7 +44,7 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
             source = myfile.read()
             ffi.cdef(source)
 
-    c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
+    c_fofem_lib = ffi.dlopen(path_dylib_fofem)
         
     errmess_cchar= ffi.new('char [100]')  
     cons_cstruct = ffi.new('d_CI *')
@@ -136,7 +131,7 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
     c_gf_TotConTPA = c_fofem_lib.get_gf_TotConTPA()
         
             
-    met_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", metdata))).name
+    met_data_path = os.path.join(project_root, "src", "py_fofem", "data", metdata)
     metdat_array = utils.csv_to_array(met_data_path)
 
     save_inital_load(con_out, flinput)

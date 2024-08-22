@@ -2,10 +2,9 @@ from cffi import FFI
 import logging
 import pytest
 import csv
-import pkg_resources
-import math
-import csv
 import numpy as np
+import os
+from pathlib import Path
 
 from py_fofem.run_fofem import main
 from py_fofem import utils
@@ -16,19 +15,16 @@ from py_fofem import utils
 ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-headers_directory = "tests/ffi_headers"
-header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
-
+project_root = Path(__file__).resolve().parents[2]
+path_dylib_fofem = os.path.join(project_root,"tests","SpatialFOFEM", "build", "libspatialfofem_debug_c.dylib")
+header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_funcs.cffih")]
 
 for path in header_paths:
     with open(path, 'r') as myfile:
         source = myfile.read()
         ffi.cdef(source)
         
-#ffi.cdef("int myfunc(int input, int *output);")
-#path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
-path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
-c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
+c_fofem_lib = ffi.dlopen(path_dylib_fofem)
 
 #test burn_run
 
@@ -54,7 +50,8 @@ fuel_moistures3 = [0.4,  0.22,  0.2,  0.18, 0.18, 0.80]
 
 def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, tamb, windspeed):
     
-    fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
+    fccs_data_path =  os.path.join(project_root, "src", "py_fofem", "data", "fof_fccs.csv")
+    
     all_fuelbednames = utils.get_fuelbed_names()    
     all_fuelbednames = ["003 Douglas-fir forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
 

@@ -1,8 +1,7 @@
 from cffi import FFI
-import logging
 import pytest
-import numpy as np
-import pandas as pd
+import os
+from pathlib import Path
 
 
 from py_fofem.datatypes import SigmaVals, FuelComponent, Consumption, GlobalStatic, EmissionFactor, FuelloadInput, e_Covergroup, e_Region
@@ -13,15 +12,16 @@ from py_fofem.run_fofem import set_emission_factors
 #make an FFI object
 ffi = FFI()
 #FFI-style headers - these files describe functions in ffi c-like format.
-headers_directory = "tests/ffi_headers"
-header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
+project_root = Path(__file__).resolve().parents[2]
+path_dylib_fofem = os.path.join(project_root,"tests","SpatialFOFEM", "build", "libspatialfofem_debug_c.dylib")
+header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_funcs.cffih")]
+
 for path in header_paths:
     with open(path, 'r') as myfile:
         source = myfile.read()
         ffi.cdef(source)
       
-path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
-c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
+c_fofem_lib = ffi.dlopen(path_dylib_fofem)
 
 @pytest.mark.parametrize("lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hunper, thouper", [
     (0.50, .12, .35, 1.0, 4.0, 0.20, 0.35, 0.15,  0.40, 0.20),

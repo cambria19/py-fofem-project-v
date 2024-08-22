@@ -1,7 +1,6 @@
 import math
 import logging
 import csv
-import pkg_resources
 import json
 import csv
 import os
@@ -312,7 +311,7 @@ def get_fuelbed_names():
     list
         List containing the fuelbed names.
     """
-    fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
+    fccs_data_path =  os.path.join(os.path.dirname(__file__), "data", "fof_fccs.csv")
     
     with open(fccs_data_path, newline="") as fccs_csv:
             fuelload_reader = csv.reader(fccs_csv, delimiter=",")

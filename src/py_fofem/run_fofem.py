@@ -1,5 +1,4 @@
 import csv
-import pkg_resources
 import py_fofem.herb_shrub_foliage as hf
 import logging
 import os
@@ -102,7 +101,7 @@ def load_fuel_data(lat:float, lon:float, date_time:str, fuelcat:e_FuelCat, dufft
     None
     """
     
-    fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
+    fccs_data_path =  os.path.join(os.path.dirname(__file__), "data", "fof_fccs.csv")
     # Populate all fields in the flinput, type FuelloadInput. Region determined by lat lon, season by date, fuelcat and duff type by user. All loads come from the fccs csv file. 
     flinput.set_region(lat,lon) # set region
     flinput.set_season(date_time) # set season

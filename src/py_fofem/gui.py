@@ -5,7 +5,6 @@ import numpy as np
 from datetime import datetime
 from py_fofem import utils
 import logging
-import pkg_resources
 import csv
 from py_fofem.run_fofem import main
 import os
@@ -14,7 +13,7 @@ import json
 #TODO add plots, gui outputs
 #TODO add git actions, tests, coverage, code formatting, linting
 
-fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
+fccs_data_path =  os.path.join(os.path.dirname(__file__), "data", "fof_fccs.csv")
     
 with open(fccs_data_path, newline="") as fccs_csv:
     fuelload_reader = csv.reader(fccs_csv, delimiter=",")

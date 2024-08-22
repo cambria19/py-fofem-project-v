@@ -1,6 +1,8 @@
 from cffi import FFI
 import pytest
 import logging
+import os
+from pathlib import Path
 
 import py_fofem.duff as fd
 from py_fofem.utils import kgsq_to_tpa
@@ -9,17 +11,17 @@ from py_fofem.datatypes import PointDynamic, FuelloadInput, e_Covergroup, e_Regi
 
 #make an FFI object
 ffi = FFI()
-
 #FFI-style headers - these files describe functions in ffi c-like format.
-header_paths = ['tests/ffi_headers/spatial_cffi_structs.cffih', 'tests/ffi_headers/spatial_cffi_funcs.cffih']
+project_root = Path(__file__).resolve().parents[2]
+path_dylib_fofem = os.path.join(project_root,"tests","SpatialFOFEM", "build", "libspatialfofem_debug_c.dylib")
+header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_funcs.cffih")]
 
 for path in header_paths:
     with open(path, 'r') as myfile:
         source = myfile.read()
         ffi.cdef(source)
-        
-#ffi.cdef("int myfunc(int input, int *output);")
-fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
+      
+c_fofem_lib = ffi.dlopen(path_dylib_fofem)
 
 #how to create 'c' variables in python
 a_CI = ffi.new('d_CI *')
@@ -28,7 +30,7 @@ a_DUF = ffi.new('d_DUF *')
 a_CI.f_DW1000 = 10.8
 
 
-fofem_lib.Equ_2_Per(a_CI, a_DUF)
+c_fofem_lib.Equ_2_Per(a_CI, a_DUF)
 
 print(a_CI.f_DW1000)
 
@@ -70,7 +72,7 @@ def test_duffeq15(duff_moisture, duff_depth, covergroup):
     logging.debug(cons_cstruct.cr_CoverGroup)
     
     fd.duff_eq15(con_out, fl_input, env_var)
-    fofem_lib.Equ_15_RedPer(cons_cstruct, duff_cstruct, cr_pine)
+    c_fofem_lib.Equ_15_RedPer(cons_cstruct, duff_cstruct, cr_pine)
     
     assert con_out.duff_per == pytest.approx(duff_cstruct.f_Per)
     
@@ -99,7 +101,7 @@ def test_duffeq16(test_lit, test_duff, test_dfm):
     cons_cstruct.f_Duff = kgsq_to_tpa(test_duff)
 
     fd.duff_eq16(con_out, fl_input, env_var)
-    fofem_lib.Equ_16_Per (cons_cstruct, duff_cstruct)
+    c_fofem_lib.Equ_16_Per (cons_cstruct, duff_cstruct)
     
     assert con_out.duff_per == pytest.approx(duff_cstruct.f_Per)
 
@@ -118,7 +120,7 @@ def test_duffeq2(test_dfm):
     cons_cstruct.f_MoistDuff = test_dfm*100
     
     fd.duff_eq2(con_out, env_var)
-    fofem_lib.Equ_2_Per(cons_cstruct, duff_cstruct)
+    c_fofem_lib.Equ_2_Per(cons_cstruct, duff_cstruct)
     assert con_out.duff_per == pytest.approx(duff_cstruct.f_Per)
  
 #test eq 20
@@ -158,7 +160,7 @@ def test_duffeq20(dfm, duff_depth, duff_load):
     cons_cstruct.f_Duff = duff_load
     
     py_out = fd.duff_eq20(con_out, fl_input, env_var)
-    c_out = fofem_lib.Equ_20_PerRed_Pocosin (cons_cstruct, duff_cstruct)
+    c_out = c_fofem_lib.Equ_20_PerRed_Pocosin (cons_cstruct, duff_cstruct)
     assert con_out.duff_per == pytest.approx(duff_cstruct.f_Per)
     
     #test coastal plain (CP) reduction
@@ -181,7 +183,7 @@ def test_Equ_CP_Red(duff_depth, lit):
     cons_cstruct.f_Lit = kgsq_to_tpa(lit)
 
     py_out = fd.duff_eq30red(fl_input, con_out)
-    c_out = fofem_lib.Equ_CP_Red (cons_cstruct, duff_cstruct)
+    c_out = c_fofem_lib.Equ_CP_Red (cons_cstruct, duff_cstruct)
     assert con_out.duff_red == pytest.approx(duff_cstruct.f_Red)
 
 #test coastal plain (CP) percent reduction
@@ -209,7 +211,7 @@ def test_Equ_CP_Per(duff_depth, lit, litmoi, test_duff):
     cons_cstruct.f_LitMoi = litmoi
 
     py_out = fd.duff_eq30per(fl_input, con_out, env_var)
-    c_out = fofem_lib.Equ_CP_Per (cons_cstruct, duff_cstruct)
+    c_out = c_fofem_lib.Equ_CP_Per (cons_cstruct, duff_cstruct)
     assert con_out.duff_per == pytest.approx(duff_cstruct.f_Per)
 
 #test duff manager
@@ -263,7 +265,7 @@ def test_duff_manager(cg, region, fuelcat, duff_load, dfm, duff_depth, test_lit,
     logging.debug("fuel cat = " + str(str(fuelcat)[10:].encode('ascii')))
     
     fd.duff_manager(con_out, fl_input, env_var)
-    fofem_lib.DUF_Mngr(cons_cstruct, duff_cstruct)
+    c_fofem_lib.DUF_Mngr(cons_cstruct, duff_cstruct)
     
     assert con_out.duff_eq == duff_cstruct.i_PerEqu
     assert con_out.duff_per == pytest.approx(duff_cstruct.f_Per)
