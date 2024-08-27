@@ -3,9 +3,10 @@ import logging
 import math
 import pytest
 from pathlib import Path
+import os
 
 import py_fofem.burnup as fb
-from py_fofem.datatypes import *
+from py_fofem.datatypes import e_Season, e_DuffType, e_Region, e_FuelCat, e_Covergroup, ComponentInteraction, ConOutput, Consumption, EmiOutput, Emission, EmissionFactor, PointDynamic, FuelloadInput, SigmaVals, FuelComponent
 from py_fofem.run_fofem import build_fuelbed, set_env_var
 import py_fofem.herb_shrub_foliage as hs
 import py_fofem.utils as utils
@@ -192,7 +193,6 @@ sigmavals = SigmaVals()
 
 def test_arrays():
     interactions = ComponentInteraction()
-    fuel_component = FuelComponent()
 
     fuelbed_def = [
         #(wdry, dendry, fmois, sigma,)
@@ -269,7 +269,6 @@ wodot2 = [0, 0,
 def test_fireintensity(wodot):
     interactions = ComponentInteraction()
     con = Consumption()
-    sim_params = GlobalStatic()
     fuel_component = FuelComponent()
 
     fuelbed_def = [3, 15.3, 20,  9, 1e-50, 50.1] #area
@@ -292,8 +291,8 @@ def test_fireintensity(wodot):
                 
     for fuel_component in all_fuels:
         area_cdouble[index] = fuel_component.area
-        htval_cdouble[index] = sim_params.combustion_heat
-        ash_cdouble[index] = sim_params.ash
+        htval_cdouble[index] = GlobalStatic.combustion_heat
+        ash_cdouble[index] = GlobalStatic.ash
         index = index + 1
 
     wodot_cdouble = interactions.wodot
@@ -306,7 +305,7 @@ def test_fireintensity(wodot):
 
         
     c_output = c_fofem_lib.do_FireIntensity(pcSmoCon_cdouble)
-    py_output, fic = fb.calc_fire_intensity(all_fuels, interactions, con, sim_params)
+    py_output, fic = fb.calc_fire_intensity(all_fuels, interactions, con)
    
     assert py_output == c_output
     
@@ -324,7 +323,7 @@ def test_fireintensity(wodot):
 def test_start(dt, tamb, u, d, fi):
     interactions = ComponentInteraction()
     env_var = PointDynamic()
-    sim_params = GlobalStatic()
+    
     sigmavals = SigmaVals()
     con = Consumption()
     
@@ -369,10 +368,10 @@ def test_start(dt, tamb, u, d, fi):
         moisture_cdouble[index] = fuel_component.fmois
         dendry_cdouble[index] = fuel_component.dendry
         tpig_cdouble[index] = fuel_component.tpig
-        tchar_cdouble[index] = sim_params.char_temp
-        condry_cdouble[index] = sim_params.dry_cond
-        ash_cdouble[index] = sim_params.ash
-        cheat_cdouble[index] = sim_params.dry_htcapacity
+        tchar_cdouble[index] = GlobalStatic.char_temp
+        condry_cdouble[index] = GlobalStatic.dry_cond
+        ash_cdouble[index] = GlobalStatic.ash
+        cheat_cdouble[index] = GlobalStatic.dry_htcapacity
         index = index + 1
 
     
@@ -397,7 +396,7 @@ def test_start(dt, tamb, u, d, fi):
     c_fofem_lib.do_Arrays()
     fb.init_burnup_arrays(all_fuels, interactions)
     c_out = c_fofem_lib.do_Start(env_var.ti, 1, ncalls_clong, ad_Con_cdouble)
-    py_out = fb.start(all_fuels, env_var.ti, interactions, env_var, sim_params, con)
+    py_out = fb.start(all_fuels, env_var.ti, interactions, env_var, con)
     
     #logging.debug(interactions)
     index = 0
@@ -438,7 +437,7 @@ def test_start(dt, tamb, u, d, fi):
 def test_step(dt, tamb, u, d, fi, tin, fid):
     interactions = ComponentInteraction()
     env_var = PointDynamic()
-    sim_params = GlobalStatic()
+    
     sigmavals = SigmaVals()
     con = Consumption()
     
@@ -485,10 +484,10 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
         moisture_cdouble[index] = fuel_component.fmois
         dendry_cdouble[index] = fuel_component.dendry
         tpig_cdouble[index] = fuel_component.tpig
-        tchar_cdouble[index] = sim_params.char_temp
-        condry_cdouble[index] = sim_params.dry_cond
-        ash_cdouble[index] = sim_params.ash
-        cheat_cdouble[index] = sim_params.dry_htcapacity
+        tchar_cdouble[index] = GlobalStatic.char_temp
+        condry_cdouble[index] = GlobalStatic.dry_cond
+        ash_cdouble[index] = GlobalStatic.ash
+        cheat_cdouble[index] = GlobalStatic.dry_htcapacity
         index = index + 1
 
     
@@ -514,11 +513,11 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
     c_fofem_lib.do_Arrays()
     fb.init_burnup_arrays(all_fuels, interactions)
     c_fofem_lib.do_Start(env_var.ti, 1, ncalls_clong, ad_Con_cdouble)
-    ad_Con = fb.start(all_fuels, env_var.ti, interactions, env_var, sim_params, con)
+    ad_Con = fb.start(all_fuels, env_var.ti, interactions, env_var, con)
     ad_Con_cdouble = [ad_Con]
     
     c_fofem_lib.do_Step(dt, tin, fid, ncalls_clong, ad_Con_cdouble)
-    fb.step(all_fuels, dt, 1, tin, fid, interactions, env_var, sim_params)
+    fb.step(all_fuels, dt, 1, tin, fid, interactions, env_var)
     
     max_index = (len(fuelbed_def)**2)/2 + len(fuelbed_def)#math.factorial(len(fuelbed_def)) + len(fuelbed_def)
     print(max_index)
@@ -560,7 +559,7 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
 def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     interactions = ComponentInteraction()
     env_var = PointDynamic()
-    sim_params = GlobalStatic()
+    
     flinput = FuelloadInput()
     con_out = ConOutput()
     con = Consumption()
@@ -652,8 +651,8 @@ def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     logging.debug("test burn run")
     c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
     hs.hsf_manager(flinput, con_out, env_var)
-    all_fuels = build_fuelbed(flinput, sigma_vals, sim_params, env_var)
-    fb.brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, emi_out, which_efs, fire_type)
+    all_fuels = build_fuelbed(flinput, sigma_vals, env_var)
+    fb.brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, dufftype, emi, ef, emi_out, which_efs, fire_type)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
 

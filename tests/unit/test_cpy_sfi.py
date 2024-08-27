@@ -44,21 +44,19 @@ def test_x_BRN_Intensity(f_Con, f_Seconds):
                   (290, 75,)
                    ])
 def test_HSBI_FirstMinute(f_HS, f_LWFI):
-      Con = Consumption()
-      sim_params = GlobalStatic()
       
       af_Con_cdouble = ffi.new('double *')
       af_FI_cdouble = ffi.new('double *')
 
      
-      first_sfi, f_hs, totcon = consume_hershr_firstmin(f_HS, sim_params)
+      first_sfi, f_hs, totcon = consume_hershr_firstmin(f_HS)
 
       c_fofem_lib.do_HSBI_FirstMinute(f_HS, f_LWFI, af_Con_cdouble, af_FI_cdouble)
 
       assert first_sfi == pytest.approx(af_FI_cdouble[0])
       
       load_rem = f_HS - totcon
-      next_sfi, f_hs, con = consume_hershr(load_rem, sim_params)
+      next_sfi, f_hs, con = consume_hershr(load_rem)
       c_fofem_lib.do_HSBI_Next(f_LWFI, af_Con_cdouble, af_FI_cdouble)
 
       assert next_sfi == pytest.approx(af_FI_cdouble[0])

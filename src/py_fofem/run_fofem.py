@@ -4,6 +4,8 @@ import logging
 import os
 import py_fofem.burnup as brn
 import py_fofem.utils as utils
+import numpy as np
+from py_fofem.__init__ import ureg, Q_
 from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType, e_FuelCat, Emission, EmiOutput
 
 
@@ -52,6 +54,44 @@ def row_to_flinput(input:FuelloadInput, row: list, covergroup:e_Covergroup, regi
     FuelloadInput
         A FuelloadInput object with the data from the row in fccs csv file.
     """
+    #litter_quantity = Q_(float(row[6]), ureg.ton / ureg.acre)
+    #dw1_quantity = Q_(float(row[11]), ureg.ton / ureg.acre)
+    #dw10_quantity = Q_(float(row[12]), ureg.ton / ureg.acre)
+    #dw100_quantity = Q_(float(row[13]), ureg.ton / ureg.acre)
+    #dw3_9_sound_quantity = Q_(float(row[14]), ureg.ton / ureg.acre)
+    #dw3_9_rot_quantity = Q_(float(row[17]), ureg.ton / ureg.acre)
+    #dw9_20_sound_quantity = Q_(float(row[15]), ureg.ton / ureg.acre)
+    #dw9_20_rot_quantity = Q_(float(row[18]), ureg.ton / ureg.acre)
+    #dw20_sound_quantity = Q_(float(row[16]), ureg.ton / ureg.acre)
+    #dw20_rot_quantity = Q_(float(row[19]), ureg.ton / ureg.acre)
+    #crofol_quantity = Q_(float(row[20]), ureg.ton / ureg.acre)
+    #crobra_quantity = Q_(float(row[21]), ureg.ton / ureg.acre)
+    #herb_quantity = Q_(float(row[10]), ureg.ton / ureg.acre)
+    #shrub_quantity = Q_(float(row[9]), ureg.ton / ureg.acre)
+    #duff_quantity = Q_(float(row[7]), ureg.ton / ureg.acre)
+    #duffdepth_quantity = Q_(float(row[8]), ureg.inches)
+    #covergroup = row[22]
+    #fuelbed_id = row[4]
+    
+    #input.set_fuelbed_id(fuelbed_id)
+    #input.set_litter(litter_quantity.to(ureg.kilogram / ureg.meter**2)) 
+    #input.set_dw1(dw1_quantity.to(ureg.kilogram / ureg.meter**2))
+    #input.set_dw10(dw10_quantity.to(ureg.kilogram / ureg.meter**2))
+    #input.set_dw100(dw100_quantity.to(ureg.kilogram / ureg.meter**2))
+    #input.set_dw3_9_sound(dw3_9_sound_quantity.to(ureg.kilogram / ureg.meter**2))
+    #input.set_dw3_9_rot(dw3_9_rot_quantity.to(ureg.kilogram / ureg.meter**2))
+    #input.set_dw9_20_sound(dw9_20_sound_quantity.to(ureg.kilogram / ureg.meter**2))
+    #input.set_dw9_20_rot(dw9_20_rot_quantity.to(ureg.kilogram / ureg.meter**2))
+    #input.set_dw20_sound(dw20_sound_quantity.to(ureg.kilogram / ureg.meter**2))
+    #input.set_dw20_rot(dw20_rot_quantity.to(ureg.kilogram / ureg.meter**2))
+    #input.set_crofol(crofol_quantity)
+    #input.set_crobra(crobra_quantity)
+    #input.set_herb(herb_quantity)
+    #input.set_shrub(shrub_quantity)
+    #input.set_duff(duff_quantity.to(ureg.kilogram / ureg.meter**2))
+    #input.set_duffdepth(duffdepth_quantity)
+    #input.set_covergroup(covergroup)
+    
     input.set_fuelbed_id(row[4])
     input.set_litter(utils.tpa_to_kisq(float(row[6])))
     input.set_dw1(utils.tpa_to_kisq(float(row[11])))
@@ -197,8 +237,39 @@ def adjust_fmois_rot(fmois):
      fmois_adj = 3                          
     return fmois_adj
 
+def handle_litter_cases(load:float, covergroup:e_Covergroup, region:e_Region, fmois_lit):
+    """
+    Handle special cases where litter loads are modified.
+
+    Parameters
+    ----------
+    load : float
+        The load value.
+    covergroup : e_Covergroup
+        The covergroup of the fuel, enum.
+    region : e_Region
+        The region of the fuel, enum
+    fuel_moistures : list
+        A list of fuel moisture values.
+
+    Returns
+    -------
+    float
+        The adjusted load value.
+    """
+    if covergroup == e_Covergroup.PinFlaWoo:
+        load_tonha = load * 10 # kg m-2 to ton ha-1
+        adjusted_load = (0.2871 + (0.914 * np.sqrt(load_tonha)) - (0.0101 * fmois_lit))**2
+        new_load = max(utils.Mega_To_Ton(adjusted_load), load_tonha) # back to Tons per acre  
+
+    elif region == e_Region.SouthEast:
+        new_load = load * 0.8
+    else:
+        new_load = load
+    return new_load 
+
     
-def build_fuelbed(flinput:FuelloadInput, sigma_vals:SigmaVals, sim_params:GlobalStatic, env_var:PointDynamic):
+def build_fuelbed(flinput:FuelloadInput, sigma_vals:SigmaVals, env_var:PointDynamic):
    
     """
     Create a list of all fuel components for burnup, type FuelComponent, where each one contains the component's load (kg m-2), moisture, surface area to volume ratio (sigma), temperature of ignition, and oveen dry density. By making the list this way the components are pre sorted by increasing size (decreasing sigma), moisture and density.
@@ -211,8 +282,6 @@ def build_fuelbed(flinput:FuelloadInput, sigma_vals:SigmaVals, sim_params:Global
         The fuel moisture values of the fuel components.
     sigma_vals : SigmaVals
         The surface area to volume ratios of the fuel components.
-    sim_params : GlobalStatic
-        The GlobalStatic object to use in building the fuel bed.
 
     Returns
     -------
@@ -220,86 +289,86 @@ def build_fuelbed(flinput:FuelloadInput, sigma_vals:SigmaVals, sim_params:Global
         List of fuel components where each one is type FuelComponent and has properties (wdry, fmois, sigma, tpig, dendry). 
     """
     all_fuels = []
-    flinput.litter = utils.handle_litter_cases(flinput.litter, flinput.covergroup, flinput.region, env_var.fmois_lit)
+    flinput.litter = handle_litter_cases(flinput.litter, flinput.covergroup, flinput.region, env_var.fmois_lit)
     if(flinput.litter):
         component = FuelComponent()
         component.wdry = flinput.litter
         component.fmois = env_var.fmois_lit
         component.sigma = sigma_vals.sigma_lit
-        component.tpig = sim_params.snd_ignition_temp
-        component.dendry = sim_params.sound_density
+        component.tpig = GlobalStatic.snd_ignition_temp
+        component.dendry = GlobalStatic.sound_density
         all_fuels.append(component)        
     if(flinput.dw1):
         component = FuelComponent()
         component.wdry = flinput.dw1
         component.fmois = env_var.fmois_dw1
         component.sigma = sigma_vals.sigma_dw1
-        component.tpig = sim_params.snd_ignition_temp
-        component.dendry = sim_params.sound_density
+        component.tpig = GlobalStatic.snd_ignition_temp
+        component.dendry = GlobalStatic.sound_density
         all_fuels.append(component)
     if(flinput.dw10):
         component = FuelComponent()
         component.wdry = flinput.dw10
         component.fmois = env_var.fmois_dw10
         component.sigma = sigma_vals.sigma_dw10
-        component.tpig = sim_params.snd_ignition_temp
-        component.dendry = sim_params.sound_density
+        component.tpig = GlobalStatic.snd_ignition_temp
+        component.dendry = GlobalStatic.sound_density
         all_fuels.append(component)
     if(flinput.dw100):
         component = FuelComponent()
         component.wdry = flinput.dw100
         component.fmois = env_var.fmois_dw100
         component.sigma = sigma_vals.sigma_dw100
-        component.tpig = sim_params.snd_ignition_temp
-        component.dendry = sim_params.sound_density
+        component.tpig = GlobalStatic.snd_ignition_temp
+        component.dendry = GlobalStatic.sound_density
         all_fuels.append(component)
     if(flinput.dw3_9_sound):
         component = FuelComponent()
         component.wdry = flinput.dw3_9_sound
         component.fmois = env_var.fmois_dw1k
         component.sigma = sigma_vals.sigma_dw3_6
-        component.tpig = sim_params.snd_ignition_temp
-        component.dendry = sim_params.sound_density
+        component.tpig = GlobalStatic.snd_ignition_temp
+        component.dendry = GlobalStatic.sound_density
         all_fuels.append(component)
     if(flinput.dw3_9_rot):
         component = FuelComponent()
         component.wdry = flinput.dw3_9_rot
         component.fmois = adjust_fmois_rot(env_var.fmois_dw1k)
         component.sigma = sigma_vals.sigma_dw3_6
-        component.tpig = sim_params.rot_ignition_temp
-        component.dendry = sim_params.rot_density
+        component.tpig = GlobalStatic.rot_ignition_temp
+        component.dendry = GlobalStatic.rot_density
         all_fuels.append(component)
     if(flinput.dw9_20_sound):
         component = FuelComponent()
         component.wdry = flinput.dw9_20_sound
         component.fmois = env_var.fmois_dw1k
         component.sigma = sigma_vals.sigma_dw9_20
-        component.tpig = sim_params.snd_ignition_temp
-        component.dendry = sim_params.sound_density
+        component.tpig = GlobalStatic.snd_ignition_temp
+        component.dendry = GlobalStatic.sound_density
         all_fuels.append(component)
     if(flinput.dw9_20_rot):
         component = FuelComponent()
         component.wdry = flinput.dw9_20_rot
         component.fmois = adjust_fmois_rot(env_var.fmois_dw1k)
         component.sigma = sigma_vals.sigma_dw9_20
-        component.tpig = sim_params.rot_ignition_temp
-        component.dendry = sim_params.rot_density
+        component.tpig = GlobalStatic.rot_ignition_temp
+        component.dendry = GlobalStatic.rot_density
         all_fuels.append(component)
     if(flinput.dw20_sound):
         component = FuelComponent()
         component.wdry = flinput.dw20_sound
         component.fmois = env_var.fmois_dw1k
         component.sigma = sigma_vals.sigma_dw20
-        component.tpig = sim_params.snd_ignition_temp
-        component.dendry = sim_params.sound_density
+        component.tpig = GlobalStatic.snd_ignition_temp
+        component.dendry = GlobalStatic.sound_density
         all_fuels.append(component)
     if(flinput.dw20_rot):
         component = FuelComponent()
         component.wdry = flinput.dw20_rot
         component.fmois = adjust_fmois_rot(env_var.fmois_dw1k)
         component.sigma = sigma_vals.sigma_dw20
-        component.tpig = sim_params.rot_ignition_temp
-        component.dendry = sim_params.rot_density
+        component.tpig = GlobalStatic.rot_ignition_temp
+        component.dendry = GlobalStatic.rot_density
         all_fuels.append(component)
     return all_fuels
 
@@ -425,7 +494,6 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
     env_var = PointDynamic()
     con_per_dt = Consumption()
     interactions = ComponentInteraction()
-    sim_params = GlobalStatic()
     sigma_vals = SigmaVals()
     emi_out = EmiOutput()
     emi_per_dt = Emission()
@@ -452,10 +520,10 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
         hf.hsf_manager(flinput, con_out, env_var) # Calculate percent consumption of all non down woody fuels (herbaceous, shrub, canopy, duff), one time calculation
         logging.info(f"hsf manager done, duff percent consumption = {con_out.duff_per}, herb shrub percent consumption = {con_out.hershr_per}")
         
-        component_list = build_fuelbed(flinput, sigma_vals, sim_params, env_var)
+        component_list = build_fuelbed(flinput, sigma_vals, env_var)
         logging.info("built fuelbed")
         
-        brn.brn_run(component_list, timestep, metdat_array, flinput, con_out, con_per_dt, env_var, interactions, sim_params, dufftype_enum, emi_per_dt, emi_factor, emi_out, which_efs, fire_type) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
+        brn.brn_run(component_list, timestep, metdat_array, flinput, con_out, con_per_dt, env_var, interactions, dufftype_enum, emi_per_dt, emi_factor, emi_out, which_efs, fire_type) # Run burnup, this loops calculates fire intensity, all loads (including duff, herb, shr), and diameter reduction of down woody fuels each timestep. 
         logging.info(f"burnup done, percent dw consumed = {con_out.percent_dw_con}")
         logging.info("FOFEM done")
         

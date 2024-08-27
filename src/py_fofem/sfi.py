@@ -2,7 +2,7 @@ from .datatypes import GlobalStatic
 
 
 
-def consume_hershr(current_load, sim_params:GlobalStatic):
+def consume_hershr(current_load):
     """
     Calculate fire intensity from herbs and shrubs, and update amount left for consumption.
 
@@ -10,20 +10,18 @@ def consume_hershr(current_load, sim_params:GlobalStatic):
     ----------
     load_rm : float
         The remaining load of herbs and shrubs.
-    sim_params : GlobalStatic
-        An instance of the GlobalStatic class, containing the global static parameters.
     """
-    if current_load < sim_params.hs_maxload15:
+    if current_load < GlobalStatic.hs_maxload15:
         amount_consumed = current_load
         current_load = 0
     else:
-        amount_consumed = sim_params.hs_maxload15
+        amount_consumed = GlobalStatic.hs_maxload15
         current_load = current_load - amount_consumed
     
     hershr_fireintensity = calc_hershr_fi(amount_consumed, 15.0)
     return hershr_fireintensity, current_load, amount_consumed
 
-def consume_hershr_firstmin(hershr_load, sim_params:GlobalStatic):
+def consume_hershr_firstmin(hershr_load):
     """
     Special consumption for the first minute, need to ramp up the intensity.
     Cannot consume more than one half of the specified maximum consumed amount.
@@ -32,11 +30,10 @@ def consume_hershr_firstmin(hershr_load, sim_params:GlobalStatic):
     ----------
     hershr_load : float
         The load of herbs and shrubs.
-    sim_params : GlobalStatic
-        An instance of the GlobalStatic class, containing the global static parameters.
+
     """
   
-    half_maxload60 = sim_params.hs_maxload60 / 2.0
+    half_maxload60 = GlobalStatic.hs_maxload60 / 2.0
     smallload_factors = {
             'A': 0.10, 
             'B': 0.20, 
@@ -58,7 +55,7 @@ def consume_hershr_firstmin(hershr_load, sim_params:GlobalStatic):
     else:
         load_sum = 0
         for factor in bigload_factors:
-            load_sum += sim_params.hs_maxload15 * bigload_factors[factor]
+            load_sum += GlobalStatic.hs_maxload15 * bigload_factors[factor]
         A = half_maxload60 - load_sum
         amount_consumed = load_sum + A
         

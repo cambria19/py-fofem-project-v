@@ -64,20 +64,19 @@ def test_ES_FlaSmo(lit, onehr , tenhr, hunhr, thouhr, litper, oneper, tenper, hu
 
 
 sigma_vals = SigmaVals()
-sim_params = GlobalStatic()
 @pytest.mark.parametrize("d_SURat, d_dendry, term, test, wnoduff, cr_FS", [
                 (sigma_vals.sigma_lit,     1,              2, 0.5, 1,  "F" ),
                 (sigma_vals.sigma_dw1,     2,              5, 0.4, 10,  "F" ),
                 (sigma_vals.sigma_dw10,     3,              6, 0.3, 20,  "S" ),
                 (sigma_vals.sigma_dw100,    4,              8, 0.2, 100,  "S" ),  
-                (sigma_vals.sigma_dw3_6 , sim_params.sound_density, 1, 5, 2, "F"),
-                (sigma_vals.sigma_dw6_9 , sim_params.sound_density,   1, 2, 3,  "F"),
-                (sigma_vals.sigma_dw9_20, sim_params.sound_density,   2, 5, 6,  "S"),
-                (sigma_vals.sigma_dw20  , sim_params.sound_density,   1, 100, 40,  "F"),
-                (sigma_vals.sigma_dw3_6 , sim_params.rot_density,   2, 0.5, 20,  "S"),
-                (sigma_vals.sigma_dw6_9 , sim_params.rot_density,   3, 0.1, 0.5,  "S"),
-                (sigma_vals.sigma_dw9_20, sim_params.rot_density,   4, -2, -1,  "S"),
-                (sigma_vals.sigma_dw20,   sim_params.rot_density,   6, 8.4, 100,  "S"),
+                (sigma_vals.sigma_dw3_6 , GlobalStatic.sound_density, 1, 5, 2, "F"),
+                (sigma_vals.sigma_dw6_9 , GlobalStatic.sound_density,   1, 2, 3,  "F"),
+                (sigma_vals.sigma_dw9_20, GlobalStatic.sound_density,   2, 5, 6,  "S"),
+                (sigma_vals.sigma_dw20  , GlobalStatic.sound_density,   1, 100, 40,  "F"),
+                (sigma_vals.sigma_dw3_6 , GlobalStatic.rot_density,   2, 0.5, 20,  "S"),
+                (sigma_vals.sigma_dw6_9 , GlobalStatic.rot_density,   3, 0.1, 0.5,  "S"),
+                (sigma_vals.sigma_dw9_20, GlobalStatic.rot_density,   4, -2, -1,  "S"),
+                (sigma_vals.sigma_dw20,   GlobalStatic.rot_density,   6, 8.4, 100,  "S"),
 ])
 def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 
@@ -91,15 +90,15 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
                 (sigma_vals.sigma_dw1,     2),
                 (sigma_vals.sigma_dw10,     3),
                 (sigma_vals.sigma_dw100,    4),  
-                (sigma_vals.sigma_dw3_6     , sim_params.sound_density),
-                (sigma_vals.sigma_dw3_6 , sim_params.sound_density),
-                (sigma_vals.sigma_dw6_9 , sim_params.sound_density),
-                (sigma_vals.sigma_dw9_20, sim_params.sound_density),
-                (sigma_vals.sigma_dw20  , sim_params.sound_density),
-                (sigma_vals.sigma_dw3_6 , sim_params.rot_density),
-                (sigma_vals.sigma_dw6_9 , sim_params.rot_density),
-                (sigma_vals.sigma_dw9_20, sim_params.rot_density),
-                (sigma_vals.sigma_dw20  , sim_params.rot_density),
+                (sigma_vals.sigma_dw3_6     , GlobalStatic.sound_density),
+                (sigma_vals.sigma_dw3_6 , GlobalStatic.sound_density),
+                (sigma_vals.sigma_dw6_9 , GlobalStatic.sound_density),
+                (sigma_vals.sigma_dw9_20, GlobalStatic.sound_density),
+                (sigma_vals.sigma_dw20  , GlobalStatic.sound_density),
+                (sigma_vals.sigma_dw3_6 , GlobalStatic.rot_density),
+                (sigma_vals.sigma_dw6_9 , GlobalStatic.rot_density),
+                (sigma_vals.sigma_dw9_20, GlobalStatic.rot_density),
+                (sigma_vals.sigma_dw20  , GlobalStatic.rot_density),
     
     ]
     #all_fuels = [FuelComponent() for _ in fuelbed_def]

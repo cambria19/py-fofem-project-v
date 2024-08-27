@@ -7,13 +7,15 @@ import glob
 import os
 from py_fofem.run_fofem import main
 import py_fofem.utils as utils
+from pathlib import Path
 #run multiple cases in fofem 
 
 #define paths
-input_csv_path = os.path.join(os.path.dirname(__file__), "src/py_fofem/data", "daily_emissions_fofem_runs.csv")
-config_json_path = os.path.join(os.path.dirname(__file__), "config", "model_inputs.json")
-output_folder_path = os.path.join(os.path.dirname(__file__), "config/")
-fccs_fuelbeds_path =  os.path.join(os.path.dirname(__file__), "src/py_fofem/data", "fof_fccs.csv")
+project_root = Path(__file__).resolve().parents[2]
+input_csv_path = os.path.join(project_root, "fofem_python/src/py_fofem/data", "daily_emissions_fofem_runs.csv")  
+config_json_path = os.path.join(project_root, "fofem_python/config", "model_inputs.json")
+output_folder_path = os.path.join(project_root, "fofem_python/config/")
+fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python/src/py_fofem/data", "fof_fccs.csv")
 
 
 #read in data
@@ -51,17 +53,21 @@ for index, row in input_combinations.iterrows():
     with open(output_file_path, 'w') as file:
         json.dump(updated_config, file, indent=4)
 
-#run fofem for each configuration       
-config_files = glob.glob("/Users/jessica/Documents/fofem/fofem_python/config/config_*.json")
+#run fofem for each configuration 
+config_file_path_pattern =  os.path.join(project_root, "fofem_python/config", "config_*.json")      
+config_files = glob.glob(config_file_path_pattern)
 
-emi_headers = ["time", "pm25_flaming", "ch4_flaming", "co_flaming", "co2_flaming", "pm10_flaming", "nox_flaming", "pm25_smoldering", "ch4_smoldering", "co_smoldering", "co2_smoldering", "pm10_smoldering", "nox_smoldering", "so2_smoldering"]
+emi_headers = ["time", "pm25_flaming", "ch4_flaming", "co_flaming", "co2_flaming", "pm10_flaming", "nox_flaming", "so2_flaming", "pm25_smoldering", "ch4_smoldering", "co_smoldering", "co2_smoldering", "pm10_smoldering", "nox_smoldering", "so2_smoldering", "fire_intensity"]
 
-con_headers = ["date_time", "fuelbed_name", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox"]
+con_headers = ["date_time", "fuelbed_name", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2", "fi"]
 
-all_con_out_path = "/Users/jessica/Documents/fofem/fofem_python/out_files/all_con_out.csv"
-with open(all_con_out_path, 'w') as con_f:
-    writer = csv.writer(con_f)
-    writer.writerow(con_headers)
+all_con_out_path = os.path.join(project_root, "fofem_python", "out_files", "all_con_out.csv")
+fi_out_path = os.path.join(project_root, "fofem_python", "out_files", "fi_out.csv")    
+with open(all_con_out_path, 'w') as con_f, \
+     open(fi_out_path, 'w') as fi_f:
+    total_writer = csv.writer(con_f)
+    total_writer.writerow(con_headers)
+    fi_writer = csv.writer(fi_f)
 
     for index, config in enumerate(config_files):
         # Load the JSON file
@@ -80,8 +86,9 @@ with open(all_con_out_path, 'w') as con_f:
         all_consumption, all_emissions, season, region = main(
                     simulation['lat'], simulation['lon'], simulation['date_time'], simulation['fuelbed_name'], simulation['timestep'],
                     simulation['fmois1kh'], simulation['fmois100h'], simulation['fmois10h'], simulation['fmois1h'], simulation['fmoislit'],
-                    simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array, simulation['which_ef'], simulation["fire_type"])
+                    simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array, simulation['emission_factors'], simulation["fire_type"])
 
+                               
         consumed_flaming = 0
         consumed_smoldering = 0
         for time_index, row in enumerate(all_consumption):
@@ -93,17 +100,26 @@ with open(all_con_out_path, 'w') as con_f:
         co = 0
         co2 = 0
         ch4 = 0
-        nox = 0  
+        nox = 0
+        so2 = 0 
+        fi_max = 0
+        fi_last = 0
         for time_index, row in enumerate (all_emissions):
-            pm25   = pm25 + all_emissions[time_index][1] + all_emissions[time_index][7]
-            pm10  = pm10 + all_emissions[time_index][5] + all_emissions[time_index][11]
-            co     = co  + all_emissions[time_index][3] + all_emissions[time_index][9]
-            co2    = co2 + all_emissions[time_index][4] + all_emissions[time_index][10] 
-            ch4    = ch4 + all_emissions[time_index][8] + all_emissions[time_index][2] 
-            nox    = nox + all_emissions[time_index][6] + all_emissions[time_index][12] 
+            fi_now = all_emissions[time_index][15]
+            if fi_now > fi_last:
+                fi_max = fi_now
+            fi_last = fi_now
             
-
-        writer.writerow([simulation['date_time'], simulation['fuelbed_name'], consumed_flaming, consumed_smoldering, pm25, pm10, co, co2, ch4, nox])
+            pm25   = pm25 + all_emissions[time_index][1] + all_emissions[time_index][8]
+            pm10  = pm10 + all_emissions[time_index][5] + all_emissions[time_index][12]
+            co     = co  + all_emissions[time_index][3] + all_emissions[time_index][10]
+            co2    = co2 + all_emissions[time_index][4] + all_emissions[time_index][11] 
+            ch4    = ch4 + all_emissions[time_index][9] + all_emissions[time_index][2] 
+            nox    = nox + all_emissions[time_index][6] + all_emissions[time_index][13]
+            so2    = so2 + all_emissions[time_index][7] + all_emissions[time_index][14]
+            
+            fi_writer.writerow([simulation['date_time'], simulation['fuelbed_name'], all_emissions[time_index][15]])
+        total_writer.writerow([simulation['date_time'], simulation['fuelbed_name'], consumed_flaming, consumed_smoldering, pm25, pm10, co, co2, ch4, nox, so2, fi_max])
         
 
     

@@ -3,11 +3,11 @@ import os
 from cffi import FFI
 from pathlib import Path
 
-from py_fofem.datatypes import *
+from py_fofem.datatypes import e_Season, e_DuffType, e_Region, e_FuelCat, e_Covergroup, ComponentInteraction, ConOutput, Consumption, EmiOutput, Emission, EmissionFactor, PointDynamic, FuelloadInput, SigmaVals
 from py_fofem.run_fofem import set_env_var, build_fuelbed, save_inital_load
 from py_fofem.herb_shrub_foliage import hsf_manager
 from py_fofem.burnup import brn_run
-from py_fofem.utils import tpa_to_kisq, handle_litter_cases
+from py_fofem.utils import tpa_to_kisq, csv_to_array
 
 
 #FFI-style headers - these files describe functions in ffi c-like format.
@@ -27,7 +27,6 @@ header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_s
 def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, metdata):
     interactions = ComponentInteraction()
     env_var = PointDynamic()
-    sim_params = GlobalStatic()
     flinput = FuelloadInput()
     con_out = ConOutput()
     con = Consumption()
@@ -132,12 +131,12 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
         
             
     met_data_path = os.path.join(project_root, "src", "py_fofem", "data", metdata)
-    metdat_array = utils.csv_to_array(met_data_path)
+    metdat_array = csv_to_array(met_data_path)
 
     save_inital_load(con_out, flinput)
     hsf_manager(flinput, con_out, env_var)
-    all_fuels = build_fuelbed(flinput, sigma_vals, sim_params, env_var)
-    brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, emi_out, which_efs, fire_type)
+    all_fuels = build_fuelbed(flinput, sigma_vals, env_var)
+    brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, dufftype, emi, ef, emi_out, which_efs, fire_type)
     
     #test save consumed amounts
     allcon_component_c = es_cstruct.all_con_components  

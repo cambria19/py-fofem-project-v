@@ -4,8 +4,6 @@ import csv
 import json
 import csv
 import os
-from py_fofem.datatypes import e_Covergroup, e_Region, PointDynamic
-import numpy as np
 
 def Ton_To_Mega(T):
     """
@@ -354,34 +352,4 @@ def generate_met_data_array(wind_speed, ambient_temp):
     #met_data_array = np.array(data)
     return met_data_array
   
-def handle_litter_cases(load:float, covergroup:e_Covergroup, region:e_Region, fmois_lit):
-    """
-    Handle special cases where litter loads are modified.
-
-    Parameters
-    ----------
-    load : float
-        The load value.
-    covergroup : e_Covergroup
-        The covergroup of the fuel, enum.
-    region : e_Region
-        The region of the fuel, enum
-    fuel_moistures : list
-        A list of fuel moisture values.
-
-    Returns
-    -------
-    float
-        The adjusted load value.
-    """
-    if covergroup == e_Covergroup.PinFlaWoo:
-        load_tonha = load * 10 # kg m-2 to ton ha-1
-        adjusted_load = (0.2871 + (0.914 * np.sqrt(load_tonha)) - (0.0101 * fmois_lit))**2
-        new_load = max(Mega_To_Ton(adjusted_load), load_tonha) # back to Tons per acre  
-
-    elif region == e_Region.SouthEast:
-        new_load = load * 0.8
-    else:
-        new_load = load
-    return new_load 
   

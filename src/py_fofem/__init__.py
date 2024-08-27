@@ -28,4 +28,7 @@ Further Documentation in README
 How to access the documentation
 """
 
-from .cli_run import cli_run
+#from .cli_run import cli_run
+from pint import UnitRegistry
+ureg = UnitRegistry()
+Q_ = ureg.Quantity
