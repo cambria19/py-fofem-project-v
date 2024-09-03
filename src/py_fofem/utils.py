@@ -4,6 +4,7 @@ import csv
 import json
 import csv
 import os
+from pathlib import Path
 
 def Ton_To_Mega(T):
     """
@@ -327,7 +328,8 @@ def get_user_confirmation(prompt):
     return False
  
 def load_config():
-    config_path = os.path.join(os.path.dirname(__file__), '../..', 'config', 'model_inputs.json')
+    project_root = Path(__file__).resolve().parents[2]
+    config_path = os.path.join(project_root, 'config', 'model_inputs.json')
     with open(config_path, 'r') as file:
         config = json.load(file)
     # Remove comments from the configuration
@@ -336,20 +338,22 @@ def load_config():
     return config
 
 def save_config(config):
-    config_path = os.path.join(os.path.dirname(__file__), '../..', 'config', 'model_inputs.json')
+    project_root = Path(__file__).resolve().parents[2]
+    config_path = os.path.join(project_root, 'config', 'model_inputs.json')
     with open(config_path, 'w') as file:
         json.dump(config, file, indent=4)
         
 def generate_met_data_array(wind_speed, ambient_temp): 
     met_data_array = []
     time = 0  # Start at 0 seconds
-    while time <= 30000:
+    ntimes = 0
+    while ntimes <= 30000:
         met_data_array.append([time, wind_speed, ambient_temp])
         if time == 0:
             time = 60  # First increment to 60 seconds
         else:
             time += 15  # Increment by 15 seconds thereafter
-    #met_data_array = np.array(data)
+        ntimes += 1
     return met_data_array
   
   

@@ -6,7 +6,7 @@ from pathlib import Path
 import os
 
 import py_fofem.burnup as fb
-from py_fofem.datatypes import e_Season, e_DuffType, e_Region, e_FuelCat, e_Covergroup, ComponentInteraction, ConOutput, Consumption, EmiOutput, Emission, EmissionFactor, PointDynamic, FuelloadInput, SigmaVals, FuelComponent
+from py_fofem.datatypes import e_Season, e_DuffType, e_Region, e_FuelCat, e_Covergroup, ComponentInteraction, ConOutput, Consumption, EmiOutput, Emission, EmissionFactor, PointDynamic, FuelloadInput, SigmaVals, FuelComponent, GlobalStatic
 from py_fofem.run_fofem import build_fuelbed, set_env_var
 import py_fofem.herb_shrub_foliage as hs
 import py_fofem.utils as utils
@@ -566,7 +566,6 @@ def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     sigma_vals = SigmaVals()
     emi = Emission()
     ef = EmissionFactor()
-    expef = Expanded_EmissionFactor()
     emi_out = EmiOutput()
         
     

@@ -242,7 +242,7 @@ typedef struct
    double d_so2f, d_so2s;
 
    double all_con_components[3001][21];
-   double all_emissions[3001][15];
+   double all_emissions[3001][16];
 
 } d_ES;
 

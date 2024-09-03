@@ -7,6 +7,7 @@ import os
 import csv
 from py_fofem import utils
 import logging
+from pathlib import Path
 
     
 def update_config_from_args(args, config):
@@ -81,7 +82,8 @@ def cli_run():
     parser.add_argument('--output', type=str, help='Output CSV file.')
     # Parse the arguments
     args = parser.parse_args()
-    config_path = os.path.join(os.path.dirname(__file__), '../..', 'config', 'model_inputs.json')
+    project_root = Path(__file__).resolve().parents[2]
+    config_path = os.path.join(project_root, 'config', 'model_inputs.json')
         
     logging.basicConfig(level=getattr(logging, args.log_level.upper(), logging.INFO),
                         format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
@@ -122,7 +124,7 @@ def cli_run():
             output_file = input("Enter the path for the output CSV file or press enter for default path: out_files/con_out.csv" )
             # Set default path if no input is provided
             if not output_file:
-                output_file = os.path.join(os.path.dirname(__file__), '../..', 'out_files', 'con_out.csv')
+                output_file = os.path.join(project_root, 'out_files', 'con_out.csv')
 
             # Write the data to the CSV file
             con_headers = ["time", "duff_consumed", "herb_shrub_canopy_consumed", "litter_consumed", "1hr_consumed", "10hr_consumed", "100hr_consumed", "1khr_consumed", "frac_lit_smoldering", "frac_1hr_smoldering", "frac_10smo", "frac_100hr_smoldering", "frac_1khr_smoldering", "consumed_flaming", "flaming_duration", "consumed_smoldering", "smoldering_duration", "smoldering_fraction"]
@@ -137,7 +139,7 @@ def cli_run():
             output_file = input("Enter the path for the output CSV file or press enter for default path: out_files/emi_out.csv" )
             # Set default path if no input is provided
             if not output_file:
-                output_file = os.path.join(os.path.dirname(__file__), '../..', 'out_files', 'emi_out.csv')
+                output_file = os.path.join(project_root, 'out_files', 'emi_out.csv')
             # Write the data to the CSV file
             emi_headers = ["time", "pm25_flaming", "ch4_flaming", "co_flaming", "co2_flaming", "pm10_flaming", "nox_flaming", "pm25_smoldering", "ch4_smoldering", "co_smoldering", "co2_smoldering", "pm10_smoldering", "nox_smoldering", "so2_smoldering"]
             with open(output_file, 'w') as f:

@@ -63,8 +63,8 @@ def select_shrub_equ(flinput: FuelloadInput, con_out: ConOutput):
         [233, [e_Season.Spring.name, e_Season.Winter.name], e_Region.SouthEast.value, e_Covergroup.Pocosin.name],
         [235, [e_Season.Summer.name, e_Season.Fall.name], e_Region.SouthEast.value, e_Covergroup.Pocosin.name],
         [236, list_all_seasons, list_all_regions, e_Covergroup.PinFlaWoo.name],
-        [231, list_all_seasons, list_all_regions, e_Covergroup.ShrubGroup.name],
-        [234, list_all_seasons, e_Region.SouthEast.value, list_all_covertypes]
+        [234, list_all_seasons, e_Region.SouthEast.value, list_all_covertypes],
+        [231, list_all_seasons, list_all_regions, [e_Covergroup.ShrubGroup.name, e_Covergroup.ShrubGroupChaparral.name]]
     ]
     
     con_out.shrub_eq = 23 #default
@@ -114,7 +114,7 @@ def apply_shrub_equ(flinput: FuelloadInput, con_out: ConOutput, env_var: PointDy
         if con_out.shrub_eq == shrub_equ:        
             return flinput.shrub * shrub_equation_dict[shrub_equ]
             
-    if con_out.shrub_eq == 234: # coastal plains special case
+    if con_out.shrub_eq == 234: # southeast, non pocosin
         percent_con = Equ_234_Per(flinput, env_var)
         return flinput.shrub * percent_con
     
@@ -176,14 +176,14 @@ def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic):
     duff_load_tpa = kgsq_to_tpa(flinput.duff)
     dw10_tpa = kgsq_to_tpa(flinput.dw10)
     dw1_tpa = kgsq_to_tpa(flinput.dw1)
-    
-    non_shrub_load = max(lit_load_tpa + duff_load_tpa + dw1_tpa + dw10_tpa, 0)
-    if non_shrub_load != 0:
-        ajd_non_shrub_load = max(3.4958 + (.3833 * non_shrub_load) - (.0237 * env_var.fmois_duff*100) - (5.6075 / non_shrub_load), 0)
+    non_shrub_load = lit_load_tpa + duff_load_tpa + dw1_tpa + dw10_tpa
+    if non_shrub_load < 0.00001:
+        return 0
+    else:
+        ajd_non_shrub_load = 3.4958 + (.3833 * non_shrub_load) - (.0237 * env_var.fmois_duff*100) - (5.6075 / non_shrub_load)
     shrub_load = flinput.shrub
-
     if non_shrub_load > 0 and shrub_load > 0: 
-        return min(max((((3.2484 + 0.4322 * non_shrub_load + 0.6765 * shrub_load - 0.0276 * env_var.fmois_duff*100 - 5.0796 / non_shrub_load) - ajd_non_shrub_load) / shrub_load), 0),100)
+        return min(max((((3.2484 + (0.4322 * non_shrub_load) + (0.6765 * shrub_load) - (0.0276 * env_var.fmois_duff*100) - (5.0796 / non_shrub_load)) - ajd_non_shrub_load) / shrub_load), 0),100)
     return 0
 
 

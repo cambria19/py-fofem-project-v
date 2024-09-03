@@ -150,7 +150,8 @@ def test_fic_funcs(d_SURat, d_dendry, term, test, wnoduff, cr_FS):
 def test_GetUrbanski_EFs(cr_Grp, fire_type, key, region, covergroup):
     ef = EmissionFactor()
     flinput = FuelloadInput()
-    path = 'src\\py_fofem\\data'
+    #path = 'src\\py_fofem\\data'
+    path = 'tests\\SpatialFOFEM'
     cr_Grp_char = ffi.new('char[200]', cr_Grp.encode('utf-8'))
     cr_Path_char = ffi.new('char[300]', path.encode('utf-8'))
     errmes_cchar = ffi.new('char[256]')

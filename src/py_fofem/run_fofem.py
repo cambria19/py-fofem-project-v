@@ -237,7 +237,7 @@ def adjust_fmois_rot(fmois):
      fmois_adj = 3                          
     return fmois_adj
 
-def handle_litter_cases(load:float, covergroup:e_Covergroup, region:e_Region, fmois_lit):
+def handle_litter_cases(load:float, covergroup:e_Covergroup, region:e_Region, fmoisdw10):
     """
     Handle special cases where litter loads are modified.
 
@@ -259,8 +259,8 @@ def handle_litter_cases(load:float, covergroup:e_Covergroup, region:e_Region, fm
     """
     if covergroup == e_Covergroup.PinFlaWoo:
         load_tonha = load * 10 # kg m-2 to ton ha-1
-        adjusted_load = (0.2871 + (0.914 * np.sqrt(load_tonha)) - (0.0101 * fmois_lit))**2
-        new_load = max(utils.Mega_To_Ton(adjusted_load), load_tonha) # back to Tons per acre  
+        adjusted_load = (0.2871 + (0.914 * np.sqrt(load_tonha)) - (0.0101 * fmoisdw10 * 100))**2
+        new_load = min(adjusted_load, load_tonha) / 10 #back to kg m-2
 
     elif region == e_Region.SouthEast:
         new_load = load * 0.8
@@ -289,7 +289,7 @@ def build_fuelbed(flinput:FuelloadInput, sigma_vals:SigmaVals, env_var:PointDyna
         List of fuel components where each one is type FuelComponent and has properties (wdry, fmois, sigma, tpig, dendry). 
     """
     all_fuels = []
-    flinput.litter = handle_litter_cases(flinput.litter, flinput.covergroup, flinput.region, env_var.fmois_lit)
+    flinput.litter = handle_litter_cases(flinput.litter, flinput.covergroup, flinput.region, env_var.fmois_dw10)
     if(flinput.litter):
         component = FuelComponent()
         component.wdry = flinput.litter
@@ -373,7 +373,7 @@ def build_fuelbed(flinput:FuelloadInput, sigma_vals:SigmaVals, env_var:PointDyna
     return all_fuels
 
 def update_efs(row_index, key, ef:EmissionFactor):
-    urbanski_efs_path = os.path.join(os.path.dirname(__file__), "data/", "urbanski_emmision_factors.csv")
+    urbanski_efs_path = os.path.join(os.path.dirname(__file__), "data", "urbanski_emmision_factors.csv")
     with open(urbanski_efs_path, 'r') as f:
         reader = csv.reader(f)
         next(reader)  # Skip the header

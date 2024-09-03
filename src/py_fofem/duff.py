@@ -73,17 +73,18 @@ def duff_eq16(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic)
     """
     lit_load_tpa = kgsq_to_tpa(flinput.litter) #undo modifications made for burnup
     duff_load_tpa = kgsq_to_tpa(flinput.duff)
-    f_WPRE = lit_load_tpa + duff_load_tpa
+    lit_duff_load = lit_load_tpa + duff_load_tpa
 
-    if f_WPRE > 0:
-        f_W = 3.4958 + (0.3833 * f_WPRE) - (0.0237 * env_var.fmois_duff*100) - (5.6075 / f_WPRE)
+    if lit_duff_load > 0:
+        new_load = 3.4958 + (0.3833 * lit_duff_load) - (0.0237 * env_var.fmois_duff*100) - (5.6075 / lit_duff_load)
     else:
-        f_W = 0
+        new_load = 0
 
-    if f_W < 0 or f_W <= lit_load_tpa or f_WPRE == 0:
+    if new_load < 0 or new_load <= lit_load_tpa or lit_duff_load == 0:
         con_out.duff_per = 0
     else:
-        con_out.duff_per = min(max(100 * ((f_W - lit_load_tpa) / (f_WPRE - lit_load_tpa)), 0), 100)
+        con_out.duff_per = min(max(100 * ((new_load - lit_load_tpa) / (lit_duff_load - lit_load_tpa)), 0), 100)
+        
 
 def duff_eq20(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
     """

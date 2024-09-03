@@ -2,82 +2,57 @@ from cffi import FFI
 import logging
 import pytest
 import csv
-import csv
 import numpy as np
 import os
-
-from py_fofem.run_fofem import main
+from pathlib import Path
+import sys
 from py_fofem import utils
-
-def run_fccs_test_cases():
-    input_data_path = os.path.join(os.path.dirname(__file__), "tests/func/", "test_fofem_fccs_inputdata.csv")
-
-    input_data = utils.csv_to_array(input_data_path)
-    all_fuelbednames = utils.get_fuelbed_names() 
-    #all_fuelbednames = ["003 Douglas-fir forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
-
-    for fuelbed_name in all_fuelbednames:
-        for test_case in input_data:
-            case_num = test_case[0]
-            lat = test_case[1]
-            lon = test_case[2]
-            date = test_case[3]
-            per_cro_brn = test_case[4]
-            fuelcat = test_case[5]
-            dufftype = test_case[6]
-            fmois1kh = test_case[7]
-            fmois100h = test_case[8]
-            fmois10h = test_case[9]
-            fmois1h = test_case[10]
-            fmoislit = test_case[11]
-            fmoisduff = test_case[12]
-            tamb = test_case[13]
-            windspeed = test_case[14]
-            timestep = 15
-            cri_int = -10
-            which_efs = "default"
-            fire_type = "wildfire"
-            
-            con_outfile_name = ""
-            emi_outfile_name = ""
-            
-            allcon_py, allemi_py, season, region = run_pyfofem_tests(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, windspeed, tamb, which_efs, fire_type)
-            
-            run_fofem_cpp_tests(fuelbed_name, region, season, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois10h, fmoisduff, tamb, windspeed, cri_int, con_outfile_name, emi_outfile_name)
-
-def run_pyfofem_tests(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, windspeed, tamb, which_efs, fire_type):
-    #run py_fofem
-    met_data_array = utils.generate_met_data_array(windspeed, tamb)
-    allcon_py, allemi_py, season, region = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array, which_efs, fire_type)
-    return allcon_py, allemi_py, season, region
     
+def write_output_tocsv(fuelbed_name, headers, model_out_array, filename):  
     
-def run_fofem_cpp_tests(fuelbed_name, region, season, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois10h, fmoisduff, tamb, windspeed, cri_int, con_outfile_name, emi_outfile_name):
-    fccs_data_path =  os.path.join(os.path.dirname(__file__), "src/py_fofem/data", "fof_fccs.csv")
-    path_dylib_fofem = os.path.join(os.path.dirname(__file__), "tests/SpatialFOFEM/build/", "libspatialfofem_debug_c.dylib")
-    header_paths = [os.path.join(os.path.dirname(__file__), "tests/ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(os.path.dirname(__file__), "tests/ffi_headers", "spatial_cffi_funcs.cffih")] #FFI-style headers - these files describe functions in ffi c-like format.
-
-    #read cffi header files, initialize ffi object and open the cpp as a python library
-    for path in header_paths:
-        with open(path, 'r') as myfile:
-            source = myfile.read()
-            ffi.cdef(source)
-           
-    ffi = FFI()
-    c_fofem_lib = ffi.dlopen(path_dylib_fofem)
-
-
+    test_fofem_cpp_path = os.path.join(os.path.dirname(__file__), "cpp_outfiles", filename)
+    row_length = len(headers)
+        
+    with open(test_fofem_cpp_path, 'a') as file: 
+        writer = csv.writer(file)
+        writer.writerow([f"simulation_start: {fuelbed_name}"]) # mark end of simulation
+        writer.writerow(headers)  # Write consumption headers
+        for row in model_out_array:
+            valid_row = row[0:row_length]
+            if(all(x == 0 for x in valid_row)):
+                break
+            else:
+                writer.writerow(valid_row)
+  
+    
+def run_fofem_cpp_test(ffi_object, c_fofem_lib, testcase_num, fuelbed_name, input_data):
+    project_root = Path(__file__).resolve().parents[2]
+    fccs_data_path =  os.path.join(project_root, "src/py_fofem/data", "fof_fccs.csv")
+    
+    per_cro_brn = float(input_data[testcase_num][4])
+    fuelcat = input_data[testcase_num][5]
+    dufftype = input_data[testcase_num][6] 
+    fmois1kh = float(input_data[testcase_num][7])
+    fmois10h = float(input_data[testcase_num][8])
+    fmoisduff = float(input_data[testcase_num][9])
+    tamb = float(input_data[testcase_num][10])
+    windspeed = float(input_data[testcase_num][11])
+    region = input_data[testcase_num][12]
+    season = input_data[testcase_num][13]
+    cri_int = -10
+                
     #set up to run cpp SpatialFOFEM
     with open(fccs_data_path, newline="") as fccs_csv:
         fuelload_reader = csv.reader(fccs_csv, delimiter=",")
         next(fuelload_reader)  # skip header row
         
+        errmess_cchar= ffi_object.new('char [100]')
+        cons_cstruct = ffi_object.new('d_CI *')
+        conout_cstruct = ffi_object.new("d_CO *")
+        
         for i, row in enumerate(fuelload_reader):
             if row[4] == fuelbed_name:
                 logging.debug(f'setting c loads: {i}, {row[4]}')
-                errmess_cchar= ffi.new('char [100]')
-                cons_cstruct = ffi.new('d_CI *')
-                conout_cstruct = ffi.new("d_CO *")
                 
                 covergroup = (row[22])
                 #set fuelbed data in c
@@ -98,8 +73,8 @@ def run_fofem_cpp_tests(fuelbed_name, region, season, per_cro_brn, fuelcat, duff
                 cons_cstruct.f_Rot_DW20 = float(row[19])
                 cons_cstruct.f_Herb = float(row[10])
                 cons_cstruct.f_Shrub = float(row[9])
-                cons_cstruct.cr_Region =  str(region)[9:].encode('ascii')
-                cons_cstruct.cr_Season =  str(season)[9:].encode('ascii')
+                cons_cstruct.cr_Region =  str(region).encode('ascii')
+                cons_cstruct.cr_Season =  str(season).encode('ascii')
                 cons_cstruct.cr_FuelCategory =  str(fuelcat).encode('ascii')
                 cons_cstruct.cr_DufMoiMet =  b'Entire'
                 cons_cstruct.cr_CoverGroup = str(covergroup).encode('ascii')
@@ -132,25 +107,72 @@ def run_fofem_cpp_tests(fuelbed_name, region, season, per_cro_brn, fuelcat, duff
         c_fofem_lib.do_BRN_Init()
         c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
         c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar)
-        #logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
+        error_message = {b''.join([errmess_cchar[x] for x in range(100)]).decode()}
+        if(len(error_message) > 1):
+            print(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
+            exit(5)
         
         es_cstruct = c_fofem_lib.get_ES_struct()
-        allcon_c = es_cstruct.all_con_components  
-        allemi_c = es_cstruct.all_emissions 
+        allcon_c = es_cstruct.all_con_components
+        allemi_c = es_cstruct.all_emissions
         
-        emi_out_path = os.path.join(os.path.dirname(__file__), "tests/func/cpp_outfiles", emi_outfile_name)
-        con_out_path = os.path.join(os.path.dirname(__file__), "tests/func/cpp_outfiles", con_outfile_name)
-        
-        con_headers = ["time", "duff_consumed", "herb_shrub_canopy_consumed", "litter_consumed", "1hr_consumed", "10hr_consumed", "100hr_consumed", "1khr_consumed", "frac_lit_smoldering", "frac_1hr_smoldering", "frac_10smo", "frac_100hr_smoldering", "frac_1khr_smoldering", "consumed_flaming", "flaming_duration", "consumed_smoldering", "smoldering_duration", "smoldering_fraction"]
-        with open(con_out_path, 'w') as f:
-            writer = csv.writer(f)
-            writer.writerow(con_headers)  # Write headers
-            writer.writerows(allcon_c)
-        
-        emi_headers = ["time", "pm25_flaming", "ch4_flaming", "co_flaming", "co2_flaming", "pm10_flaming", "nox_flaming", "so2_flaming" "pm25_smoldering", "ch4_smoldering", "co_smoldering", "co2_smoldering", "pm10_smoldering", "nox_smoldering", "so2_smoldering", "fire_intensity"]
-        with open(emi_out_path, 'w') as f:
-            writer = csv.writer(f)
-            writer.writerow(emi_headers)  # Write headers
-            writer.writerows(allemi_c)
-        
-        
+    return allcon_c, allemi_c
+
+# Consumption data headers
+con_headers = [
+    "time", "duff_consumed", "herb_shrub_canopy_consumed", "litter_consumed",
+    "1hr_consumed", "10hr_consumed", "100hr_consumed", "1khr_consumed",
+    "frac_lit_smoldering", "frac_1hr_smoldering", "frac_10smo", 
+    "frac_100hr_smoldering", "frac_1khr_smoldering", "consumed_flaming",
+    "flaming_duration", "consumed_smoldering", "smoldering_duration", "smoldering_fraction"
+]
+#    Emission data headers
+emi_headers = [
+    "time", "pm25_flaming", "ch4_flaming", "co_flaming", "co2_flaming", 
+    "pm10_flaming", "nox_flaming", "so2_flaming", "pm25_smoldering", 
+    "ch4_smoldering", "co_smoldering", "co2_smoldering", "pm10_smoldering", 
+    "nox_smoldering", "so2_smoldering", "fire_intensity"
+] 
+    
+# call the tests      
+input_data_path = os.path.join(os.path.dirname(__file__), "test_fofem_fccs_inputdata.csv")
+project_root = Path(__file__).resolve().parents[2]
+path_dylib_fofem = os.path.join(project_root,"tests","SpatialFOFEM", "build", "libspatialfofem_debug_c.dylib")
+header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_funcs.cffih")]
+
+#read cffi header files, initialize ffi object and open the cpp as a python library
+ffi = FFI()
+
+for path in header_paths:
+    with open(path, 'r') as myfile:
+        source = myfile.read()
+        ffi.cdef(source)
+       
+c_fofem_lib = ffi.dlopen(path_dylib_fofem)
+
+#read in input data
+with open(input_data_path, 'r') as f:
+    reader = csv.reader(f)
+    next(reader)  # Skip the header
+    array = list(reader)
+input_data = [[value for value in row] for row in array]
+
+all_fuelbednames = utils.get_fuelbed_names() 
+#all_fuelbednames = ["003 Douglas-fir forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
+fuelbed_num = int(sys.argv[1])
+testcase_num = int(sys.argv[2])
+
+#fuelbed_num = 3
+#testcase_num = 0
+
+if fuelbed_num < 0 or fuelbed_num >= len(all_fuelbednames):
+    print("invalid fuelbed name index")
+    exit(1)
+elif testcase_num < 0 or testcase_num >= len(input_data):
+    print("invalid test case index")
+    exit(2)
+else:
+    fuelbed_name = all_fuelbednames[fuelbed_num]
+    allcon_c, allemi_c = run_fofem_cpp_test(ffi, c_fofem_lib, testcase_num, fuelbed_name, input_data)
+    write_output_tocsv(fuelbed_name, con_headers, allcon_c, f"con_out_cpp{testcase_num}.csv")
+    write_output_tocsv(fuelbed_name, emi_headers, allemi_c, f"emi_out_cpp{testcase_num}.csv")

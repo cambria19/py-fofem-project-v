@@ -151,7 +151,7 @@ class FuelloadInput:
 
     def set_duffdepth(self, value):  # 0-999
         if 0 <= float(value) <= 999:
-            self.f_duffdepth = float(value)
+            self.duffdepth = float(value)
         else:
             logging.error("Depth must be between 0 and 999")
         
@@ -171,7 +171,7 @@ class FuelloadInput:
         self.fuelcat = e_FuelCat(value)
 
     def set_region(self, lat, lon):
-        fofem_regions_shp = os.path.join(os.path.dirname(__file__), 'data/FOFEMregions', 'FOFEM_regions-polygon.shp')
+        fofem_regions_shp = os.path.join(os.path.dirname(__file__), 'data', 'FOFEMregions', 'FOFEM_regions-polygon.shp')
         regions = gpd.read_file(fofem_regions_shp)
 
         def identify_region(lat,lon, regions):

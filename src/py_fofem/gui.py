@@ -10,6 +10,9 @@ from py_fofem.run_fofem import main
 import os
 import json
 from PIL import Image, ImageTk
+import pandas as pd
+import matplotlib.pyplot as plt
+import pathlib as Path
 
 #TODO add plots, gui outputs
 #TODO add git actions, tests, coverage, code formatting, linting
@@ -89,13 +92,16 @@ def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fc
 
         # Write the data to the CSV file
         print("Saving Results to CSV")
+        project_root = Path(__file__).resolve().parents[2]
+        con_out_filepath = os.path.join(project_root, 'out_files', 'con_out.csv')
+        emi_out_filepath = os.path.join(project_root, 'out_files', 'emi_out.csv')
         con_headers = ["time", "duff_consumed", "herb_shrub_canopy_consumed", "litter_consumed", "1hr_consumed", "10hr_consumed", "100hr_consumed", "1khr_consumed", "frac_lit_smoldering", "frac_1hr_smoldering", "frac_10smo", "frac_100hr_smoldering", "frac_1khr_smoldering", "consumed_flaming", "flaming_duration", "consumed_smoldering", "smoldering_duration", "smoldering_fraction"]
-        with open("out_files/con_out.csv", 'w') as f:
+        with open("con_out_filepath", 'w') as f:
             writer = csv.writer(f)
             writer.writerow(con_headers)  # Write headers
             writer.writerows(all_consumption)
         emi_headers = ["time", "pm25_flaming", "ch4_flaming", "co_flaming", "co2_flaming", "pm10_flaming", "nox_flaming", "pm25_smoldering", "ch4_smoldering", "co_smoldering", "co2_smoldering", "pm10_smoldering", "nox_smoldering", "so2_smoldering"]
-        with open("out_files/emi_out.csv", 'w') as f:
+        with open(emi_out_filepath, 'w') as f:
             writer = csv.writer(f)
             writer.writerow(emi_headers)  # Write headers
             writer.writerows(all_emissions)
@@ -103,6 +109,26 @@ def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fc
             messagebox.showinfo("Success", "Results saved to {}".format("out_files/emi_out.csv and out_files/con_out.csv"))
     except Exception as e:
         messagebox.showerror("Error", str(e))
+        
+def gui_plot_con():
+    con_df = pd.read_csv("con_out_filepath")
+    con_df['time_hour'] = con_df['time']/3600
+    # Plot the time series
+    plt.figure(figsize=(10, 6))
+    plt.plot(con_df["time_hour"], con_df["consumed_smoldering"], label="Amount Consumed in Smoldering")
+    plt.plot(con_df["time_hour"], con_df["consumed_flaming"], label="Amount Consumed in Flaming")
+    plt.plot(con_df["time_hour"], con_df["duff_consumed"], label="Amount Duff Consumed")
+    plt.xlabel("Time (Hours)")
+    plt.ylabel("Amount (Kg/m^2)")
+    plt.title("Time Series of Consumption")
+    plt.legend()
+    plt.grid(True)
+    plt.show()
+        
+def execute_on_run(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var, emission_factors_var, fire_type_var):
+    #functions that run when you press "run" in the GUI
+    run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var, emission_factors_var, fire_type_var)
+    gui_plot_con()
         
 def make_fofem_gui():
     # Create the main window
@@ -240,7 +266,7 @@ def make_fofem_gui():
     fire_type_menu.grid(row=19, column=1, sticky='nsew')
 
     # Create and place the run button
-    run_button = tk.Button(root, text="Run", command=lambda: run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var, emission_factors_var, fire_type_var))
+    run_button = tk.Button(root, text="Run", command = lambda: execute_on_run(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var, emission_factors_var, fire_type_var))
     run_button.grid(row=20, column=0, columnspan=2)
     
     text_handler = TextHandler(log_output)
