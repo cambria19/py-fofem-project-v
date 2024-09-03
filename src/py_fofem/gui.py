@@ -12,7 +12,8 @@ import json
 from PIL import Image, ImageTk
 import pandas as pd
 import matplotlib.pyplot as plt
-import pathlib as Path
+from pathlib import Path
+
 
 #TODO add plots, gui outputs
 #TODO add git actions, tests, coverage, code formatting, linting
@@ -96,7 +97,7 @@ def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fc
         con_out_filepath = os.path.join(project_root, 'out_files', 'con_out.csv')
         emi_out_filepath = os.path.join(project_root, 'out_files', 'emi_out.csv')
         con_headers = ["time", "duff_consumed", "herb_shrub_canopy_consumed", "litter_consumed", "1hr_consumed", "10hr_consumed", "100hr_consumed", "1khr_consumed", "frac_lit_smoldering", "frac_1hr_smoldering", "frac_10smo", "frac_100hr_smoldering", "frac_1khr_smoldering", "consumed_flaming", "flaming_duration", "consumed_smoldering", "smoldering_duration", "smoldering_fraction"]
-        with open("con_out_filepath", 'w') as f:
+        with open(con_out_filepath, 'w') as f:
             writer = csv.writer(f)
             writer.writerow(con_headers)  # Write headers
             writer.writerows(all_consumption)
@@ -111,7 +112,9 @@ def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fc
         messagebox.showerror("Error", str(e))
         
 def gui_plot_con():
-    con_df = pd.read_csv("con_out_filepath")
+    project_root = Path(__file__).resolve().parents[2]
+    con_out_filepath = os.path.join(project_root, 'out_files', 'con_out.csv')
+    con_df = pd.read_csv(con_out_filepath)
     con_df['time_hour'] = con_df['time']/3600
     # Plot the time series
     plt.figure(figsize=(10, 6))
