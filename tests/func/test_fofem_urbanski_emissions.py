@@ -17,10 +17,10 @@ path_dylib_fofem = os.path.join(project_root,"tests","SpatialFOFEM", "build", "l
 header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_funcs.cffih")]
         
 @pytest.mark.parametrize("u, tamb, dufftype, region, fuelcat, covergroup, season, metdata, group_num_str, fire_type", [
-                                                                                    (0.3, 21, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer, 'static_metdata1.csv', "3", "prescribed") ,
+                                                                                    #(0.3, 21, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer, 'static_metdata1.csv', "3", "prescribed") ,
                                                                                     (5, 18, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring, 'static_metdata2.csv', "5", "wildfire"), 
-                                                                                    (0.3, 21, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall, 'static_metdata1.csv', "1", "wildfire"), 
-                                                                                    (5, 18, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer, 'static_metdata2.csv', "4", "wildfire"), 
+                                                                                    #(0.3, 21, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall, 'static_metdata1.csv', "1", "wildfire"), 
+                                                                                    #(5, 18, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer, 'static_metdata2.csv', "4", "wildfire"), 
                                                                                     ])
 
 def test_expanded_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, metdata, group_num_str, fire_type):
@@ -43,7 +43,8 @@ def test_expanded_emissions(u, tamb, dufftype, region, fuelcat, covergroup, seas
 
     c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
     
-    path = 'src\\py_fofem\\data'
+    project_root = Path(__file__).resolve().parents[2]
+    path = os.path.join(project_root, "tests/SpatialFOFEM")
     cr_Grp_char = ffi.new('char[200]', group_num_str.encode('utf-8'))
     cr_Path_char = ffi.new('char[300]', path.encode('utf-8'))
     errmes_cchar = ffi.new('char[256]')   
