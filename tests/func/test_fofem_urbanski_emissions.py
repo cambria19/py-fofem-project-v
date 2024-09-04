@@ -34,17 +34,23 @@ def test_expanded_emissions(u, tamb, dufftype, region, fuelcat, covergroup, seas
     ef = EmissionFactor()
     emi_out = EmiOutput()
     
+    #make an FFI object
     ffi = FFI()
-        
+
+    #FFI-style headers - these files describe functions in ffi c-like format.
+    project_root = Path(__file__).resolve().parents[2]
+    path_dylib_fofem = os.path.join(project_root,"tests","SpatialFOFEM", "build", "libspatialfofem_debug_c.dylib")
+    header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_funcs.cffih")]
+
     for path in header_paths:
         with open(path, 'r') as myfile:
             source = myfile.read()
             ffi.cdef(source)
 
-    c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
+    c_fofem_lib = ffi.dlopen(path_dylib_fofem)
     
     project_root = Path(__file__).resolve().parents[2]
-    path = os.path.join(project_root, "tests/SpatialFOFEM")
+    path = os.path.join(project_root, "tests","SpatialFOFEM")
     cr_Grp_char = ffi.new('char[200]', group_num_str.encode('utf-8'))
     cr_Path_char = ffi.new('char[300]', path.encode('utf-8'))
     errmes_cchar = ffi.new('char[256]')   

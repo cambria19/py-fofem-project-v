@@ -151,7 +151,7 @@ def test_GetUrbanski_EFs(cr_Grp, fire_type, key, region, covergroup):
     ef = EmissionFactor()
     flinput = FuelloadInput()
     project_root = Path(__file__).resolve().parents[2]
-    path = os.path.join(project_root, "tests/SpatialFOFEM")
+    path = os.path.join(project_root, "tests","SpatialFOFEM")
     cr_Grp_char = ffi.new('char[200]', cr_Grp.encode('utf-8'))
     cr_Path_char = ffi.new('char[300]', path.encode('utf-8'))
     errmes_cchar = ffi.new('char[256]')

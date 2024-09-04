@@ -27,7 +27,7 @@ def write_output_tocsv(fuelbed_name, headers, model_out_array, filename):
     
 def run_fofem_cpp_test(ffi_object, c_fofem_lib, testcase_num, fuelbed_name, input_data):
     project_root = Path(__file__).resolve().parents[2]
-    fccs_data_path =  os.path.join(project_root, "src/py_fofem/data", "fof_fccs.csv")
+    fccs_data_path =  os.path.join(project_root, "src","py_fofem","data", "fof_fccs.csv")
     
     per_cro_brn = float(input_data[testcase_num][4])
     fuelcat = input_data[testcase_num][5]
