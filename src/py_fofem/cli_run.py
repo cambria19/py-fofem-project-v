@@ -82,7 +82,7 @@ def cli_run():
     parser.add_argument('--output', type=str, help='Output CSV file.')
     # Parse the arguments
     args = parser.parse_args()
-    project_root = Path(__file__).resolve().parents[2]
+    project_root = Path(__file__).resolve().parents[4]
     config_path = os.path.join(project_root, 'config', 'model_inputs.json')
         
     logging.basicConfig(level=getattr(logging, args.log_level.upper(), logging.INFO),
