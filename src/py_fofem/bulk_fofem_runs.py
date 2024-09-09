@@ -17,7 +17,7 @@ project_root = Path(__file__).resolve().parents[2]
 input_csv_path = os.path.join(project_root, "fofem_python","src","py_fofem","data", "daily_emissions_fofem_runs.csv")  
 config_json_path = os.path.join(project_root, "fofem_python","config", "model_inputs.json")
 output_folder_path = os.path.join(project_root, "fofem_python","config")
-fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python","src","py_fofem","data", "fof_fccs.csv")
+fccs_fuelbeds_path =  os.path.join(project_root, "src","py_fofem","data", "fof_fccs.csv")
 all_con_out_path = os.path.join(project_root, "fofem_python", "out_files", "all_con_out.csv")
 fi_out_path = os.path.join(project_root, "fofem_python", "out_files", "fi_out.csv") 
 
