@@ -30,6 +30,11 @@ all_con_out_path = input("Enter the path for the output CSV file or press enter 
 # Set default path if no input is provided
 if not all_con_out_path:
     all_con_out_path = os.path.join(project_root, "fofem_python", "out_files", "all_con_out.csv")
+    
+fi_out_path = input("Enter the path for the output FI CSV file or press enter for default path: out_files/fi_out.csv")
+# Set default path if no input is provided
+if not fi_out_path:
+    fi_out_path = os.path.join(project_root, "fofem_python", "out_files", "fi_out.csv")
 
 
 #read in data
