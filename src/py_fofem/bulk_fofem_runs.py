@@ -13,7 +13,7 @@ from pathlib import Path
 
 
 #define paths
-project_root = Path(__file__).resolve().parents[4]
+project_root = Path(__file__).resolve().parents[3]
 input_csv_path = os.path.join(project_root, "fofem_python","src","py_fofem","data", "daily_emissions_fofem_runs.csv")  
 config_json_path = os.path.join(project_root, "fofem_python","config", "model_inputs.json")
 output_folder_path = os.path.join(project_root, "fofem_python","config")
