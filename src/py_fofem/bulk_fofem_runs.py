@@ -48,7 +48,7 @@ input_combinations['fuelbed_name'] = input_combinations['fuelbed_name'].apply(la
 #input_combinations['fmois1h'] = input_combinations['fmois10h'] - 0.02
 #input_combinations['fmoislit'] = input_combinations['fmois1h']
 #input_combinations['fmoisduff'] = input_combinations['fmois1kh']
-input_combinations['date_time'] = pd.to_datetime(input_combinations['date_time'].astype(str), format='%Y%m%d')
+input_combinations['date_time'] = pd.to_datetime(input_combinations['date_time'].astype(str), format='%Y%m%d%H')
 input_combinations['date_time'] = input_combinations['date_time'].dt.strftime('%Y-%m-%d_%H:%M:%S')
 
 def run_bulk_fofem():
