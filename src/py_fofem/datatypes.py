@@ -239,10 +239,10 @@ class PointDynamic:
             logging.error("10h fuel moisture must be between 0.01 and 2.98")
         
     def set_fmois_dw1(self, value):
-        if 0.01 <= float(value) <= 1:
+        if 0.01 <= float(value) <= 2.98:
             self.fmois_dw1 = value
         else:
-            logging.error("1h fuel moisture must be between 0.01 and 1")
+            logging.error("1h fuel moisture must be between 0.01 and 2.98")
         
     def set_fmois_lit(self, value):
         if 0.01 <= float(value) <= 1:
