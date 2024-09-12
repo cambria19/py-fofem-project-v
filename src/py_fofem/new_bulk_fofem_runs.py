@@ -45,7 +45,7 @@ output_totals_array = []
 output_alltimes_array = []
 output_fi_array = [] 
 sim_num = 0       
-for row in model_inputs[2]: 
+for row in model_inputs: 
     
     lat = float(row[0])
     lon = float(row[1])
