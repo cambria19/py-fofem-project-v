@@ -441,7 +441,7 @@ def set_emission_factors(ef:EmissionFactor, flinput:FuelloadInput, fire_type, wh
         logging.debug(f"{species}s = {getattr(ef, str(species) + "s")}")
     
             
-def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, percent_crown_burn:float, fuelcat:str, dufftype:str, metdat_array:list, which_efs:int, fire_type:str):
+def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, percent_crown_burn:float, fuelcat:str, dufftype:str, metdat_array:list, which_efs:str, fire_type:str):
     """
     Main function to run FOFEM.
 
