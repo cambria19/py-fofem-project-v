@@ -15,7 +15,7 @@ from pathlib import Path
 logging.basicConfig( level=logging.DEBUG, format='%(asctime)s - %(levelname)s - %(message)s' )
 
 project_root = Path(__file__).resolve().parents[3]
-model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/testfofrun.csv")  #change this to your input data csv
+model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/testfof1st.csv")  #change this to your input data csv
 fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python","src","py_fofem","data", "fof_fccs.csv")
 
 
@@ -82,8 +82,8 @@ for row in model_inputs:
     consumed_smoldering = 0
     for time_index in range(len(all_consumption)):
         consumed_flaming = consumed_flaming + all_consumption[time_index][13]
-        consumed_smoldering = consumed_smoldering + all_consumption[time_index][15]
-     
+        consumed_smoldering = consumed_smoldering + all_consumption[time_index][15]   
+        
     pm25 = 0 
     pm10 = 0
     co = 0
@@ -99,31 +99,47 @@ for row in model_inputs:
             fi_max = fi_now
         fi_last = fi_now
         
-        pm25   = pm25 + all_emissions[time_index][1] + all_emissions[time_index][8]
-        pm10  = pm10 + all_emissions[time_index][5] + all_emissions[time_index][12]
-        co     = co  + all_emissions[time_index][3] + all_emissions[time_index][10]
-        co2    = co2 + all_emissions[time_index][4] + all_emissions[time_index][11] 
-        ch4    = ch4 + all_emissions[time_index][9] + all_emissions[time_index][2] 
-        nox    = nox + all_emissions[time_index][6] + all_emissions[time_index][13]
-        so2    = so2 + all_emissions[time_index][7] + all_emissions[time_index][14]
+        # pm25   = pm25 + all_emissions[time_index][1] + all_emissions[time_index][8]
+        # pm10  = pm10 + all_emissions[time_index][5] + all_emissions[time_index][12]
+        # co     = co  + all_emissions[time_index][3] + all_emissions[time_index][10]
+        # co2    = co2 + all_emissions[time_index][4] + all_emissions[time_index][11] 
+        # ch4    = ch4 + all_emissions[time_index][9] + all_emissions[time_index][2] 
+        # nox    = nox + all_emissions[time_index][6] + all_emissions[time_index][13]
+        # so2    = so2 + all_emissions[time_index][7] + all_emissions[time_index][14]
+        
+        #output emissions at each timestep instead of total
+        pm25   = all_emissions[time_index][1] + all_emissions[time_index][8]
+        pm10  = all_emissions[time_index][5] + all_emissions[time_index][12]
+        co     = all_emissions[time_index][3] + all_emissions[time_index][10]
+        co2    = all_emissions[time_index][4] + all_emissions[time_index][11] 
+        ch4    = all_emissions[time_index][9] + all_emissions[time_index][2] 
+        nox    = all_emissions[time_index][6] + all_emissions[time_index][13]
+        so2    = all_emissions[time_index][7] + all_emissions[time_index][14]
         
         #fi_row = [date_time, fuelbed_name, time_index, all_emissions[time_index][15]]
         #output_fi_array.append(fi_row)
+        
+        #get current fire intesnity for each timestep
+        fi_cur = all_emissions[time_index][15]
     
-    model_output_list = [consumed_flaming, consumed_smoldering, pm25, pm10, co, co2, ch4, nox, so2, fi_max]
-    new_row = list(row) + model_output_list
-    output_totals_array.append(new_row)
+        model_output_list = [consumed_flaming, consumed_smoldering, pm25, pm10, co, co2, ch4, nox, so2, fi_cur, time_index]
+        new_row = list(row) + model_output_list
+        output_totals_array.append(new_row)
     
 #write csvs 
 fi_out_path = os.path.join(project_root, "fofem_python", "out_files", "fi_out.csv") 
-model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/testnew.csv") 
-totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2", "fi"]
+model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/lin-group18/CW/fireint_casestudy/9_5_2020_out.csv") 
+totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2", "fi", "timeidx"]
 fi_headers = ["date_time", "fuelbed_name", "timestep", "fi"]   
        
 with open(model_totals_path, mode='w', newline='') as outfile: #write back to same file as inputs
     writer = csv.writer(outfile)
     writer.writerow(totals_headers)  # Write the header
-    writer.writerows(output_totals_array)   # Write the data rows
+    for row in output_totals_array:
+        # Check if the first six columns are all zeroes
+        if not all(value == 0 for value in row[22:29]):  # Check columns pm25 to fi (emisions and fire intensity) for when they are not all equal to zero
+            writer.writerow(row)
+    # writer.writerows(output_totals_array)   # Write the data rows
     
 #with open(fi_out_path, mode='w', newline='') as outfile: #write back to same file as inputs
 #    writer = csv.writer(outfile)
