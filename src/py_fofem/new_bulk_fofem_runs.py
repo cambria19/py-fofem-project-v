@@ -15,7 +15,7 @@ from pathlib import Path
 logging.basicConfig( level=logging.DEBUG, format='%(asctime)s - %(levelname)s - %(message)s' )
 
 project_root = Path(__file__).resolve().parents[3]
-model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/fofem_inputs/fof9_67_aggregated.csv")  #change this to your input data csv
+model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/fof9_67_aggregated.csv")  #change this to your input data csv
 fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python","src","py_fofem","data", "fof_fccs.csv")
 
 
