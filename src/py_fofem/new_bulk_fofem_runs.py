@@ -15,7 +15,7 @@ from pathlib import Path
 logging.basicConfig( level=logging.DEBUG, format='%(asctime)s - %(levelname)s - %(message)s' )
 
 project_root = Path(__file__).resolve().parents[3]
-model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/9_5fofinputs.csv")  #change this to your input data csv
+model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/fof9_5_agg_grouped10.csv")  #change this to your input data csv
 fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python","src","py_fofem","data", "fof_fccs.csv")
 
 
@@ -128,7 +128,7 @@ for row in model_inputs:
     
 #write csvs 
 fi_out_path = os.path.join(project_root, "fofem_python", "out_files", "fi_out.csv") 
-model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/lin-group18/CW/fireint_casestudy/9_5_fofcor_out.csv") 
+model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/lin-group18/CW/fireint_casestudy/fof9_5_agg_grouped10out.csv") 
 totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2", "fi", "timeidx"]
 fi_headers = ["date_time", "fuelbed_name", "timestep", "fi"]   
        
