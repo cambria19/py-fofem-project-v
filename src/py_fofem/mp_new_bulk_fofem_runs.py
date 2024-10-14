@@ -7,7 +7,6 @@ import glob
 import os
 import logging
 import multiprocessing as mp
-
 from pathlib import Path
 current_path = Path(__file__).resolve()
 print(f"Resolved path: {current_path}")
@@ -164,7 +163,7 @@ def write_output_to_csv(output_totals_array):
 if __name__ == '__main__':
     # Create the num_name_dict from fccs_path
     num_name_dict = {}
-    project_root = Path(__file__).resolve().parents[2]
+    project_root = Path(__file__).resolve().parents[3]
     fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python","src","py_fofem","data", "fof_fccs.csv")
     # model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/fof9_5_agg_grouped10.csv")  #change this to your input data csv
     model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/9_5fofinputs.csv")
