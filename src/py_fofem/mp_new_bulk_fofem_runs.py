@@ -7,6 +7,8 @@ import glob
 import os
 import logging
 import multiprocessing as mp
+import py_fofem.utils as utils
+from pathlib import Path
 current_path = Path(__file__).resolve()
 print(f"Resolved path: {current_path}")
 
@@ -14,7 +16,7 @@ for i in range(5):  # Adjust the range to the number of levels you're interested
     print(f"Parent[{i}]: {current_path.parents[i]}")
 from py_fofem.run_fofem import main
 import py_fofem.utils as utils
-from pathlib import Path
+# from pathlib import Path
 #run multiple cases in fofem 
 
 
