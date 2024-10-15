@@ -115,7 +115,7 @@ def process_chunk(chunk, num_name_dict):
     return output_totals_chunk
     
 # Main processing function
-def process_model_inputs(model_inputs, num_name_dict, chunk_size=3000):
+def process_model_inputs(model_inputs, num_name_dict, chunk_size=1000):
     pool = mp.Pool(mp.cpu_count())
     results = []
 
@@ -127,9 +127,9 @@ def process_model_inputs(model_inputs, num_name_dict, chunk_size=3000):
         result = pool.apply_async(process_chunk, (chunk, num_name_dict))
         results.append(result)
 
-    # Step 3: Close pool and wait for all processes to finish
-    pool.close()
-    pool.join()
+    # # Step 3: Close pool and wait for all processes to finish
+    # pool.close()
+    # pool.join()
 
     # Step 4: Gather all results
     output_totals_array = []
@@ -137,6 +137,10 @@ def process_model_inputs(model_inputs, num_name_dict, chunk_size=3000):
     for result in results:
         output_totals_chunk = result.get()
         output_totals_array.extend(output_totals_chunk)
+    
+    # Step 3: Close pool and wait for all processes to finish
+    pool.close()
+    pool.join()
 
     return output_totals_array
 
