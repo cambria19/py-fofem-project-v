@@ -2,7 +2,7 @@ title: "Python FOFEM (py_fofem) Project"
 description: "py_fofem is a python version of the First Order Fire Effects Model (FOFEM) and estimates fuel consumption, emissions and fire intensity of fire. It is compatible with FCCS fuelbeds and breaks down data by fuel strata (1h, 10h, 100h, 1000h classes of dead woody fuels, litter, herbaceous, shrubs, duff, and canopy) and combustion process (smoldering vs flaming). It can be used from a gui or command line interface."
 theme: "just-the-docs"
 baseurl: "" # the subpath of your site, e.g. /blog
-url: "https://github.com/wirc-sjsu/fofem_python" # the base hostname & protocol for your site
+url: "https://wirc-sjsu.github.io/fofem_python" # the base hostname & protocol for your site
 
 
 # Navigation

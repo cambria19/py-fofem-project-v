@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [ master, develop, dev-auto-test ]
+    branches: [ master, develop ]
   pull_request:
     branches: [ master ]
 
