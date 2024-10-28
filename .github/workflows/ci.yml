@@ -19,6 +19,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: true  # Initialize and update git submodules
+          token: ${{ secrets.GH_TOKEN }}  # Use token for private submodules
 
       - name: Set up Python
         uses: actions/setup-python@v5
