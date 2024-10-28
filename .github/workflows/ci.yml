@@ -38,12 +38,12 @@ jobs:
   
       - name: Build fofem
         run: |
-          cd tests/fofem
+          pwd
+          ls -l
           make fofem
 
       - name: Build SpatialFOFEM
         run: |
-          cd tests/spatialFOFEM
           make SpatialFOFEM
 
       - name: Run tests with coverage
