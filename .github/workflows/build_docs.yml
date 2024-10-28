@@ -26,6 +26,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: true  # Initialize and update git submodules
+          token: ${{ secrets.GH_TOKEN }}  # Use token for private submodules
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
