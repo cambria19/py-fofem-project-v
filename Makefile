@@ -30,7 +30,7 @@ SpatialFOFEM:
 	make
 
 clean_fofem:
-	rm -rf tests/fofem/build
+	rm -rvf tests/fofem/build
 
 clean_SpatialFOFEM:
-	rm -rf tests/SpatialFOFEM/build
+	rm -rvf tests/SpatialFOFEM/build
