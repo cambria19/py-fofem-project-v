@@ -148,7 +148,7 @@ def process_model_inputs(model_inputs, num_name_dict, chunk_size=1000):
 def write_output_to_csv(output_totals_array):
     # Paths to output files
     # model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/lin-group18/CW/fireint_casestudy/fof9_5_agg_grouped10out.csv") 
-    model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/lin-group18/CW/fireint_casestudy/9_57_fofoutMP_agg5_crown100.csv") 
+    model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/lin-group18/CW/fireint_casestudy/9_57_fofoutMP_sens3xfuel.csv") 
 
     # CSV headers
     totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2", "fi", "timeidx"]
@@ -170,7 +170,7 @@ if __name__ == '__main__':
     project_root = Path(__file__).resolve().parents[3]
     fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python","src","py_fofem","data", "fof_fccs.csv")
     # model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/fof9_5_agg_grouped10.csv")  #change this to your input data csv
-    model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/fof9_57_agg5_crown100.csv")
+    model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/fof9_57_agg_grouped5.csv")
     with open(fccs_fuelbeds_path, mode='r') as fccs_file:
         reader = csv.reader(fccs_file)
         next(reader)  # Skip header if there is one
