@@ -95,18 +95,9 @@ You will be asked whether you want to modify the model inputs. If yes, model_inp
 If the run is successful, it will prompt you to save the data.     
 If you enter y or press enter it will save the consumption and emissions data as csv files. The default location is out_files/con_out.csv and out_files/emi_out.csv respectively, but you have the option to provide different paths.  
 
-Example consumption output data:
+Consumption output data: time, duff_consumed, herb_shrub_canopy_consumed, litter_consumed , 1hr_consumed , 10hr_consumed, 100hr_consumed, 1khr_consumed, frac_lit_smoldering, frac_1hr_smoldering, frac_10smo, frac_100hr_smoldering, frac_1khr_smoldering, consumed_flaming, flaming_duration, consumed_smoldering, smoldering_duration, smoldering_fraction
 
-| time | duff_consumed | herb_shrub_canopy_consumed | litter_consumed  | 1hr_consumed  | 10hr_consumed | 100hr_consumed | 1khr_consumed | frac_lit_smoldering | frac_1hr_smoldering | frac_10smo | frac_100hr_smoldering | frac_1khr_smoldering | consumed_flaming | flaming_duration | consumed_smoldering | smoldering_duration | smoldering_fraction |
-|------|---------------|----------------------------|------------------|---------------|---------------|----------------|---------------|---------------------|---------------------|------------|-----------------------|----------------------|------------------|------------------|---------------------|---------------------|---------------------|
-| 60.0 | 0.03852       | 0.5309417040358744         | 0.2802690582959641 | 0.016788142705073242 | 0.0           | 0.0            | 0.0           | 0.0                 | 1.0                 | 1.0        | 1.0                   | 0.0                  | 0.8112107623318385 | 60.0             | 0.05530814270507324  | 60.0               | 0.05221469148906199  |
-| 75.0 | 0.00963       | 0.0                        | 0.0              | 0.004387182075757258 | 0.0           | 0.0033235797000200074 | 0.001433819296622979 | 1.0                 | 1.0                 | 1.0        | 1.0                   | 1.0                  | 0.0              | 60.0             | 0.018774581072400244 | 75.0               | 1.0                  |
-
-Example emissions output data:
-| time | pm25_flaming          | ch4_flaming          | co_flaming           | co2_flaming          | pm10_flaming         | nox_flaming         | pm25_smoldering      | ch4_smoldering      | co_smoldering       | co2_smoldering      | pm10_smoldering    | nox_smoldering     | so2_smoldering      |
-|------|-----------------------|----------------------|----------------------|----------------------|----------------------|---------------------|----------------------|---------------------|---------------------|---------------------|--------------------|--------------------|---------------------|
-| 60.0 | 2.1123928251121185     | 0.645723766816143    | 5.2890941704035725    | 1442.3408475336323    | 2.4926235336322997    | 2.5958744394618836   | 0.8112107623318385    | 1.2523975834136787   | 0.7608188110509875   | 16.687572816974694   | 67.9244831375275    | 1.477829148428141   | 0.0                 |
-| 75.0 | 0.0                   | 0.0                  | 0.0                  | 0.0                  | 0.0                  | 0.0                 | 0.0                  | 0.42513161380343123  | 0.2582631372319378   | 5.6646666011646      | 23.057250760825465  | 0.5016553042880488  | 0.0                 |
+Emissions output data: time, pm25_flaming, ch4_flaming, co_flaming,  co2_flaming, pm10_flaming, nox_flaming, pm25_smoldering, ch4_smoldering, co_smoldering,  co2_smoldering, pm10_smoldering, nox_smoldering,so2_smoldering, fire_intensity, duff_fire_intensity, crown_fire_intensity
 
 
 
@@ -127,26 +118,11 @@ Info, and potentially errors, regarding the run will appear in the text box at t
 
 ### 3.3 Run multiple py_fofem runs consecutively 
 
-py_fofem can be run consecutively by reading inputs from a csv. Each row in the csv file represents 1 fofem run and must be formatted to match src/py_fofem/data/daily_emissions_fofem_runs.csv. 
-
-Example input file with 2 runs:
-
-| lat       | lon       | date_time | fuelbed_name | timestep | fmois1kh | fmois100h | fmois10h | fmois1h | fmoislit | fmoisduff | percent_crown_burn | fuelcat  | dufftype | met_dat_path | ambient_temp | windspeed | emission_factors | fire_type |
-|-----------|-----------|-----------|--------------|----------|----------|-----------|----------|---------|----------|-----------|--------------------|----------|----------|--------------|--------------|-----------|------------------|-----------|
-| 47.09453  | -118.60299| 20190802  | 60           | 15       | 0.07     | 0.07      | 0.05     | 0.05    | 0.05     | 0.1       | 0                  | Natural  | DuffLow  | FALSE        | 24.883437    | 1.466458  | urbanski         | wildfire  |
-| 47.09453  | -118.60299| 20190802  | 52           | 15       | 0.07     | 0.07      | 0.05     | 0.05    | 0.05     | 0.1       | 0                  | Natural  | DuffLow  | FALSE        | 24.883437    | 1.466458  | urbanski         | wildfire  |
-
+py_fofem can be run consecutively by reading inputs from a csv. Edit scripts/bulk_fofem_runs.py to use the desired input and output paths. The output file format contains all the input data and output data in the same row. Each row represents a fofem run. scripts/example_bulk_fofem_run.csv is an example output file and scripts/example_bulk_fofem_inputs.csv is an example input file. 
 
 ```zsh
-python do_bulk_fofem_runs
+python scripts/bulk_fofem_runs.py
 ```
-You will be prompted to provide a path to your csv file with input data and a path to the desired output file location. If a valid path is provided the script will run fofem for all cases specified and output the date time, fuelbed name, amount consumed flaming, amount consumed smoldering, pm25 emitted, pm10  emitted, co emitted, co2 emitted, ch4 emitted, nox emitted, so2 emitted, and maximum fire intensity for each case in a single csv file at the location specified. 
 
-example output data:
-
-| date_time           | fuelbed_name                               | consumed_flaming  | consumed_smoldering | pm25             | pm10             | co               | co2              | ch4              | nox              | so2              | fi               |
-|---------------------|--------------------------------------------|-------------------|---------------------|------------------|------------------|------------------|------------------|------------------|------------------|------------------|------------------|
-| 2019-08-06_00:00:00 | 042 Quaking aspen / Engelmann spruce forest | 0.24708520179372198 | 6.3300964198292355 | 220.63856302028375 | 260.21080454301654 | 1556.1503761050196 | 9211.381140285484 | 74.37718086372001 | 2.245784753363216 | 4.863165919282507 | 121.43429315933282 |
-| 2019-08-08_00:00:00 | 056 Sagebrush shrubland                    | 0.6636771300448431 | 0.004484404932735425 | 15.54529477982063 | 18.35919671511211 | 90.62334128565024 | 1068.1974502170403 | 4.920629196690584 | 1.3273542600896862 | 0.7034977578475337 | 206.98946737481702 |
 
  

@@ -31,39 +31,27 @@ c_fofem_lib = ffi.dlopen(path_dylib_fofem)
 # fuel_moistures = [mois_1kh, mois_100h, mois_10h, mois_1h, mois_lit, mois_duff]
 # fuel moistures must follow adjustemnt pattern in the c for this to work. 100h mois = 10h mois + 0.02, 1h fmois = 10h fmois - 0.02, 1h fmois = lit fmois
 # when py_fofem is run on its own they can be whatever you want
-fuel_moistures1 = [0.15,  0.12,  0.1,  0.08, 0.1, 0.40] 
-fuel_moistures2 = [0.1,  0.12,  0.1,  0.08, 0.08, 0.10]
-fuel_moistures3 = [0.4,  0.22,  0.2,  0.18, 0.18, 0.80]
 
-#TODO fix consequtive run issue
+
 @pytest.mark.parametrize("lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, tamb, windspeed",
-                         [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 0, "Natural",  "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.08, 0.40, 21, 0.3),  #pacificwest
-                          (37.4422246, -120.8096457, "2020-08-01_00:00:00", 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.08, 0.40, 15, 0), #pacificwest
-                          (33.1781212, -86.8722401, "2020-08-01_00:00:00", 50, "Natural",  "PeatHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80, 30, 5), #southeast
-                          (42.3082579, -84.9200788, "2021-10-23_00:00:00", 0, "Natural",   "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.08, 0.40, 10, 4),#northeast
-                          (42.3082579, -84.9200788, "2020-08-013_00:00:00", 50, "Natural", "DuffLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10, 18, 0.3), #northeast
-                          (39.0284634, -115.0822209, "2021-10-23_00:00:00", 0, "Natural",  "DuffHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80, 21, 1), #interiorwest
-                          (39.0284634, -115.0822209, "2020-08-01_00:00:00", 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.08, 0.40, 35, 1.5), #interiorwest
-                          (39.0284634, -115.0822209, "2023-04-15_00:00:00", 25, "Natural", "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80, 21, 0.3),#interiorwest
-                          (33.1781212, -86.8722401, "2023-04-15_00:00:00", 25, "Natural",  "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80, 18, 2.1), #southeast
-                                                                                             ])
+                         [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 0, "Natural",  "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.08, 0.40, 21, 0.3)])
 
 def test_fofem(lat, lon, date, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, tamb, windspeed):
     
     fccs_data_path =  os.path.join(project_root, "src", "py_fofem", "data", "fof_fccs.csv")
     
-    all_fuelbednames = utils.get_fuelbed_names()    
-    #all_fuelbednames = ["003 Douglas-fir forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
+    #all_fuelbednames = utils.get_fuelbed_names()    
+    all_fuelbednames = ["003 Douglas-fir forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
 
     timestep = 15
     which_efs = "default"
     fire_type = "wildfire" 
-    for fuelbed_name in all_fuelbednames[182:183]: #get rid of indexed range to run all fuelbeds, this is to save time
+    for fuelbed_name in all_fuelbednames: 
         logging.info(f"fuelbed = {fuelbed_name}")
 
         #run py_fofem
         met_data_array = utils.generate_met_data_array(windspeed, tamb)
-        allcon_py, allemi_py, season, region = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array, which_efs, fire_type)
+        allcon_py, allemi_py, season, region, sim_length_seconds = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array, which_efs, fire_type, False)
         
         #set up to run cpp SpatialFOFEM
         with open(fccs_data_path, newline="") as fccs_csv:

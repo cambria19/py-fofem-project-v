@@ -1,15 +1,19 @@
-from cffi import FFI
 import logging
 import pytest
 import csv
 import numpy as np
 import os
-import glob
 from pathlib import Path
-
-
 from py_fofem.run_fofem import main
 from py_fofem import utils
+from py_fofem.datatypes import e_Covergroup
+import random
+
+project_root = Path(__file__).resolve().parents[2]
+fccs_fuelbeds_path =  os.path.join(project_root, "src","py_fofem","data", "fof_fccs.csv")
+
+#make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
+num_name_dict = utils.make_fuelbed_num_nume_dict()
 
 def read_input_data(path):
     #read in input data as dictionary
@@ -38,16 +42,39 @@ def read_cpp_data(path):
                 cpp_data[current_fuelbed].append(row)
     return cpp_data
 
-
+def select_random_fuelbeds():
+    # select a subset of fccs fuelbeds to test fofem, minimum is 10.
+    # randomly select at least 1 fuelbed from each of the 10 covergroups
+    number_of_fuelbeds = 15 #min 10
+    num_name_dict = utils.make_fuelbed_num_nume_dict()
+    name_num_dict = {v: k for k, v in num_name_dict.items()}
+    all_fuelbed_names = utils.get_fuelbed_names()
+    all_fuelbed_nums = [name_num_dict.get(name) for name in all_fuelbed_names]
+    fccs_fuelbed_array = utils.fccs_csv_to_array()
+    all_covertypes = ["SB","SG","SGC","PC","PN","WPH","RJP","BBS","PFL","GG",""]
+    selected_fuelbeds = []
+    
+    #select fuelbed for each covergroup
+    for covergroup in all_covertypes: 
+        covergroup_fuelbeds = [fuelbed[4] for fuelbed in fccs_fuelbed_array if fuelbed[22] == covergroup]
+        selected_fuelbed = random.choice(covergroup_fuelbeds)
+        selected_fuelbeds.append(int(name_num_dict.get(selected_fuelbed)))
+    
+    #select extra fuelbeds if needed
+    num_extra_fuelbeds = number_of_fuelbeds - len(selected_fuelbeds)
+    if num_extra_fuelbeds > 0:
+        remaining_fuelbed_nums = [num for num in all_fuelbed_nums if num not in selected_fuelbeds]
+        selected_fuelbeds.extend(random.sample(remaining_fuelbed_nums, min(num_extra_fuelbeds, len(remaining_fuelbed_nums))))
+    print(f"fuelbeds for testing = {selected_fuelbeds}")
+    return selected_fuelbeds
 
 def test_fofem():    
     project_root = Path(__file__).resolve().parents[2]
     input_data_path = os.path.join(os.path.dirname(__file__), "test_fofem_fccs_inputdata.csv")
     
-    input_data_dict = read_input_data(input_data_path)    
-    all_fuelbednames = utils.get_fuelbed_names()    
-    #all_fuelbednames = ["003 Douglas-fir forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
-
+    input_data_dict = read_input_data(input_data_path)  
+    fuelbed_numbers = select_random_fuelbeds()
+    
     timestep = 15
     which_efs = "default"
     fire_type = "wildfire" 
@@ -74,7 +101,8 @@ def test_fofem():
         fmois1h = fmois10h - 0.02
         fmoislit = fmois10h - 0.02
 
-        for fuelbed_name in all_fuelbednames: #get rid of indexed range to run all fuelbeds, this is to save time
+        for fuelbed in fuelbed_numbers: 
+            fuelbed_name = num_name_dict.get(fuelbed)
             logging.info(f"fuelbed = {fuelbed_name}")
             con_data_rows = cpp_con_dict[fuelbed_name][1:]
             cpp_con_dict[fuelbed_name] = [list(map(float, row)) for row in con_data_rows]
@@ -82,7 +110,7 @@ def test_fofem():
             cpp_emi_dict[fuelbed_name] = [list(map(float, row)) for row in emi_data_rows]
             
             met_data_array = utils.generate_met_data_array(windspeed, tamb)
-            allcon_py, allemi_py, season, region = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array, which_efs, fire_type)
+            allcon_py, allemi_py, season, region, sim_length_seconds = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array, which_efs, fire_type, False)
             
             con_current_fuelbed_cpp = cpp_con_dict[fuelbed_name]
             emi_current_fuelbed_cpp = cpp_emi_dict[fuelbed_name]

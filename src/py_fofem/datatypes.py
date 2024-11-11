@@ -7,7 +7,43 @@ from py_fofem import utils
 import os
 
 class e_Covergroup(Enum):
-    # cover groups
+    """
+    Enumeration of cover groups for vegetation types.
+
+    Each cover group represents a vegetation category. The string values represent shorthand codes.
+
+    Attributes
+    ----------
+    SageBrush : str
+        Represents the Sagebrush cover group ("SB").
+    ShrubGroup : str
+        Represents the general Shrub Group ("SG").
+    ShrubGroupChaparral : str
+        Represents Chaparral Shrub Group ("SGC").
+    Pocosin : str
+        Represents the Pocosin vegetation type ("PC").
+    Ponderosa : str
+        Represents the Ponderosa pine type ("PN").
+    WhiPinHem : str
+        Represents White Pine and Hemlock ("WPH").
+    RedJacPin : str
+        Represents Red Jack Pine ("RJP").
+    BalBRWSpr : str
+        Represents Balsam Fir, Red Spruce, White Spruce ("BBS").
+    PinFlaWoo : str
+        Represents Pine Flatwoods ("PFL").
+    GrassGroup : str
+        Represents the Grass Group ("GG").
+    CoastPlain : str
+        Represents the Coastal Plain vegetation type ("CP").
+    CGNone : str
+        No specified cover group ("" - empty string).
+    
+    Methods
+    -------
+    list()
+        Returns a list of all cover group enumeration values.
+    """
     SageBrush = "SB"
     ShrubGroup = "SG"
     ShrubGroupChaparral = "SGC"
@@ -26,7 +62,27 @@ class e_Covergroup(Enum):
 
 
 class e_Season(Enum):
-    # seasons
+    """
+    Enumeration for seasonal classifications
+
+    Attributes
+    ----------
+    No_Season : str
+        No specified season ("" - empty string).
+    Winter : str
+        Represents the winter season.
+    Spring : str
+        Represents the spring season.
+    Summer : str
+        Represents the summer season.
+    Fall : str
+        Represents the fall season.
+    
+    Methods
+    -------
+    list()
+        Returns a list of all season enumeration values.
+    """
     No_Season = ""
     Winter = "Winter"
     Spring = "Spring"
@@ -38,7 +94,27 @@ class e_Season(Enum):
 
 
 class e_Region(Enum):
-    # regions
+    """
+    Enumeration for regional classifications, identifying general geographic areas.
+
+    Attributes
+    ----------
+    No_Region : str
+        No specified region ("" - empty string).
+    SouthEast : str
+        Represents the Southeastern region.
+    InteriorWest : str
+        Represents the Interior Western region.
+    PacificWest : str
+        Represents the Pacific Western region.
+    NorthEast : str
+        Represents the Northeastern region.
+    
+    Methods
+    -------
+    list()
+        Returns a list of all region enumeration values.
+    """
     No_Region = ""
     SouthEast = "South East"
     InteriorWest = "Interior West"
@@ -50,7 +126,20 @@ class e_Region(Enum):
 
 
 class e_FuelCat(Enum):
-    # fuel catagories
+    """
+    Enumeration for fuel categories.
+
+    Attributes
+    ----------
+    No_Cat : str
+        No specified fuel category ("" - empty string).
+    Natural : str
+        Represents natural fuel sources.
+    Piles : str
+        Represents piles of fuel, such as branches or logs.
+    Slash : str
+        Represents slash or debris from land clearing or logging activities.
+    """
     No_Cat = ""
     Natural = "Natural"
     Piles = "Piles"
@@ -58,7 +147,22 @@ class e_FuelCat(Enum):
     
         
 class e_DuffType(Enum):
-    # duff types
+    """
+    Enumeration for duff types
+
+    Attributes
+    ----------
+    PeatLow : str
+        Low-density peat type.
+    PeatHigh : str
+        High-density peat type.
+    DuffLow : str
+        Low-density duff type.
+    DuffHigh : str
+        High-density duff type.
+    none : str
+        No specified duff type.
+    """
     PeatLow = "PeatLow"
     PeatHigh = "PeatHigh"
     DuffLow = "DuffLow"
@@ -67,6 +171,56 @@ class e_DuffType(Enum):
 
 
 class FuelloadInput: 
+    """
+    A class to handle fuel load input parameters for burnup modeling from FCCS fuelbed data.
+
+    Methods
+    -------
+    set_fuelbed_id(value)
+        Sets the fuelbed identifier.
+    set_litter(value)
+        Sets the litter load.
+    set_dw1(value)
+        Sets the 1-hour fuel load.
+    set_dw10(value)
+        Sets the 10-hour fuel load.
+    set_dw100(value)
+        Sets the 100-hour fuel load.
+    set_dw3_9_sound(value)
+        Sets the sound wood fuel load (3 to 9 inches).
+    set_dw9_20_sound(value)
+        Sets the sound wood fuel load (9 to 20 inches).
+    set_dw20_sound(value)
+        Sets the sound wood fuel load (20+ inches).
+    set_dw3_9_rot(value)
+        Sets the rotten wood fuel load (3 to 9 inches).
+    set_dw9_20_rot(value)
+        Sets the rotten wood fuel load (9 to 20 inches).
+    set_dw20_rot(value)
+        Sets the rotten wood fuel load (20+ inches).
+    set_crofol(value)
+        Sets the crown foliage load.
+    set_crobra(value)
+        Sets the crown branch load.
+    set_herb(value)
+        Sets the herbaceous vegetation load.
+    set_shrub(value)
+        Sets the shrub load.
+    set_duff(value)
+        Sets the duff load.
+    set_duffdepth(value)
+        Sets the depth of the duff layer, logging an error if the depth is outside 0-999 inches.
+    set_season(date)
+        Sets the season based on the input date string in format YYYY-MM-DD_HH:MM:SS.
+    set_fuelcat(value)
+        Sets the fuel category.
+    set_region(lat, lon)
+        Sets the region based on latitude and longitude, using a geographic region shapefile.
+    set_covergroup(value)
+        Sets the cover group, defaulting to CGNone if the input is invalid.
+    __str__()
+        Returns a string representation of the fuelbed's ID and attributes.
+    """
     def __init__(self):
         # fuel load inputs for burnup from the FCCS fuelbed data
         self.fuelbed_index = 0
@@ -171,7 +325,7 @@ class FuelloadInput:
         self.fuelcat = e_FuelCat(value)
 
     def set_region(self, lat, lon):
-        fofem_regions_shp = os.path.join(os.path.dirname(__file__), 'data', 'FOFEMregions', 'FOFEM_regions-polygon.shp')
+        fofem_regions_shp = os.path.join(os.path.dirname(__file__), 'data', 'region_data', 'FOFEM_regions-polygon.shp')
         regions = gpd.read_file(fofem_regions_shp)
 
         def identify_region(lat,lon, regions):
@@ -216,16 +370,12 @@ class PointDynamic:
         self.dr = 0.40000000596046448                                   # max - min value of mixing parameter
         self.percent_crownburn = 0 
 
-        
-        
     def set_fmois_dw1k(self, value):
         if 0.01 <= float(value) <= 3:
             self.fmois_dw1k = float(value)
         else:
             logging.error("1000h fuel moisture must be between 0.01 and 3")
             
-            
-        
     def set_fmois_dw100(self, value):
         if 0.01 <= float(value) <= 3:
             self.fmois_dw100 = float(value)
@@ -274,7 +424,9 @@ class PointDynamic:
 
     
 class GlobalStatic:
-    #simulation parameters
+    """
+    A static class for global simulation parameters
+    """
     ntimes = 3000                                                      # total number of timesteps to perform - default to max of 3000
     maxno = 20                                                         # Max number of fuel loadings allowed           
     max_interactions = (maxno*(maxno +1)//2) + maxno                   # max size of interaction arrays
@@ -290,8 +442,8 @@ class GlobalStatic:
     rot_ignition_temp = 575.0                                          # ignition temperature , K   Rotten
     char_temp = 650.0                                                  # pyrolysis temperature ( K )
     ash = 0.05                                                         # mineral content , fraction dry mass
-    flaming_efficiency = 0.97                                               # combustion efficiency, flaming
-    smoldering_efficiency = 0.67                                               # combustion efficiency, smoldering
+    flaming_efficiency = 0.97                                          # combustion efficiency, flaming
+    smoldering_efficiency = 0.67                                       # combustion efficiency, smoldering
     h2o_htcapacity = 4186.0                                            # specific heat capacity of water , J / kg K 
     vap_heat = 2.177e06                                                # heat of vaporization of water , J / kg
     hs_maxload60 = 10                                                  # max herb and shrub consumed in 60 seconds
@@ -303,7 +455,10 @@ class GlobalStatic:
         
         
 class FuelComponent: 
-    #fuel component properties
+    """
+    Represents a fuel component, holding properties related to its physical 
+    and combustion characteristics.
+    """
     def __init__(self):
         self.ak =     0.0                  # dimensionless parameter that scales the planform area of a particle to its area of influence
         self.wdry =   0.0                  # ovendry mass loading , kg / sq m
@@ -319,10 +474,13 @@ class FuelComponent:
         self.work =   0.0                  # factor of heat transfer rate hbar * (Tfire - Tchar) that yields ddot( component )                               
 
                
-#data associated with a fuel pairing
+
 class ComponentInteraction:
+    """
+    Represents the interactions between pairs of fuel components, tracking 
+    drying, ignition, and burning parameters for each interaction pair.
+    """
     def __init__(self):
-        
         self.xmat   = np.zeros(GlobalStatic.max_interactions)                                 # Interaction matrix
         self.tdry   = np.full(GlobalStatic.max_interactions, 1.0e30)                          # time of drying start of the larger of each fuel component pair
         self.tign   = np.full(GlobalStatic.max_interactions, 1.0e30)                          # ignition time for the larger of each fuel component pair
@@ -341,8 +499,9 @@ class ComponentInteraction:
     
                                             
 class SigmaVals:
-    # surface area to volume ratios for different woody fuel sizes and litter,
-    # default values provided
+    """
+    Surface area to volume ratios for different woody fuel sizes and litter
+    """
     def __init__(self):
         self.sigma_lit      = 8200
         self.sigma_dw1      = 1480.0
@@ -355,7 +514,15 @@ class SigmaVals:
                                                  
                                                                                              
 class Consumption:
-    # data structure for intermidiary/per time step data
+    """
+    Represents fuel consumption data over each timestep, including 
+    values for different types of fuel loads consumed and smoldering/flaming activity.
+    
+    Methods
+    -------
+    reset_con_per_dt():
+        Resets consumption values for each timestep to zero, preparing for the next timestep.
+    """
     def __init__(self):
         self.fi_fudgefac2 = 0  # fudge factors that save wodot that start trashes
         self.fi_fudgefac1 = 0  # fudge factors that save wodot that start trashes
@@ -389,7 +556,7 @@ class Consumption:
         self.current_cons = np.zeros(GlobalStatic.maxno)
         self.time_out = np.zeros(GlobalStatic.maxno)
         
-        self.all_consumption = np.zeros((3001,GlobalStatic.maxno))
+        self.all_consumption = np.zeros((3001,GlobalStatic.maxno)) 
         self.all_con_components = np.zeros((3001,18))
         
         self.reset_con_per_dt()
@@ -417,12 +584,17 @@ class Consumption:
         self.tot_con_tpa = 0           # all consumption this timestep in Tons ac-1
             
 
-# data structure for Emissions that gets updated every timestep
-# Emission are in g/sq m, Gram per Square meter
-# Kilowatts per square meter
+
 class Emission:
-    # data structure for Emissions that gets updated every timestep
-    # Emission are in g/sq m, Gram per Square meter Kilowatts per square meter
+    """
+    Represents the emissions produced by combustion processes, updated at each timestep. 
+    Emission values are measured in grams per square meter (g/m²).
+    
+    Methods
+    -------
+    reset_emi_per_dt():
+        Resets all emission values for the current timestep to zero, preparing for the next timestep.
+    """
     def __init__(self):
         self.pm25_fla = 0  # Flaming Emissions at each time step
         self.ch4_fla = 0
@@ -448,7 +620,7 @@ class Emission:
         self.nox_duff = 0
         self.so2_duff = 0
 
-        self.all_emissions = np.zeros((3001, 16))
+        self.all_emissions = np.zeros((3001, 18))
         self.reset_emi_per_dt()
                                       
     def reset_emi_per_dt(self):
@@ -479,9 +651,11 @@ class Emission:
 
 
 class ConOutput:
+    """
+    Represents the consumption running totals. 
+    """
     def __init__(self):
         #consumption totals and overview
-        #TODO check units
         self.final_dict = {}
         # litter
         self.lit_pre = 0  # Preburn loading
@@ -561,6 +735,9 @@ class ConOutput:
 
 # data struct for emmission outputs
 class EmiOutput:
+    """
+    Represents the emissions running totals
+    """
     def __init__(self):
         self.total_pm10_fla = 0  # Flaming
         self.total_pm25_fla = 0
@@ -579,7 +756,9 @@ class EmiOutput:
         self.f_PM10S_Duff = 0  # Smoldering
         
 class EmissionFactor:
-    # emission factors
+    """
+    Default Emission factors
+    """
     def __init__(self):
         self.pm25f = 67.4 - GlobalStatic.flaming_efficiency * 66.8
         self.ch4f = 42.7 - GlobalStatic.flaming_efficiency * 43.2
@@ -606,7 +785,9 @@ class EmissionFactor:
         self.so2d = 0
 
 class Expanded_EmissionFactor:
-    # emission factors
+    """
+    Represents Emissions factors loaded from a csv (ie urbanski 2014)
+    """
     def __init__(self):
         self.gf_fPM25 = 0
         self.gf_sPM25 = 0

@@ -2,7 +2,7 @@
 import math
 import logging
 from .duff import duff_manager
-from .utils import Ton_To_Mega, Mega_To_Ton, kgsq_to_tpa, tpa_to_kisq
+from .utils import Ton_To_Mega, Mega_To_Ton, kgsq_to_tpa
 from .datatypes import FuelloadInput, e_Covergroup, e_Season, e_Region, ConOutput, PointDynamic, ConOutput
 
 

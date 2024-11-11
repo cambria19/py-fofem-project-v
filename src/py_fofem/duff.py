@@ -1,7 +1,5 @@
 import logging
 import math
-import pint
-
 from .utils import InchToMilMeter, MilMeterToInch, tpa_to_mtph
 from .datatypes import ConOutput, FuelloadInput, e_Covergroup, e_FuelCat, e_Region, PointDynamic
 from .utils import kgsq_to_tpa
@@ -329,9 +327,6 @@ def call_duff_eq(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynam
 
 
 def duff_manager(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
-    #top level duff equation, duff equations will be selected based on region, fuel catagory and covertype and then percent consumed will be calculated accordingly. 
-    # Equation numbers come from FOFEM user manual /https://www.firelab.org/sites/default/files/2021-02/FOFEM_6-7_User_Guide.pdf
-    # default equation: duff_eq2
     """
     Manage the calculation of duff consumption.
     Duff equations will be selected based on region, fuel catagory and covertype and then percent consumed will be calculated accordingly. 

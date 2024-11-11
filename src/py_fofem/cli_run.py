@@ -1,8 +1,6 @@
 import argparse
 from py_fofem.run_fofem import main
 from py_fofem.gui import make_fofem_gui
-import numpy as np
-import json
 import os
 import csv
 from py_fofem import utils
@@ -11,7 +9,26 @@ from pathlib import Path
 
     
 def update_config_from_args(args, config):
-    # Update the JSON configuration with the values from the command line arguments
+    """
+    Update the simulation configuration based on command-line arguments.
+
+    This function takes the values from command-line arguments and updates the 
+    corresponding fields in the JSON configuration used for the simulation.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Parsed command-line arguments containing user-specified options for 
+        simulation settings such as location, timestep, moisture levels, temperature, 
+        and other environmental factors.
+    config : dict
+        The configuration dictionary to update. Should contain a 'simulation' key with 
+        subfields for each configurable simulation parameter.
+
+    Returns
+    -------
+    None
+    """
     simulation = config['simulation']
     if args.lat is not None:
         simulation['lat'] = args.lat
@@ -53,6 +70,22 @@ def update_config_from_args(args, config):
         simulation['fire_type'] = args.fire_type
     
 def cli_run():
+    """
+    Execute the CLI version of the FOFEM simulation.
+
+    This function sets up command-line argument parsing for various simulation 
+    parameters, configures logging, and either launches the GUI or updates and runs 
+    the simulation based on user-specified options. Outputs can be saved to specified
+    CSV files for further analysis.
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    -------
+    None
+    """
 
     # Create the parser
     parser = argparse.ArgumentParser(description='Run FOFEM.')
@@ -112,10 +145,10 @@ def cli_run():
             metdat_array =  utils.csv_to_array(met_dat_path)
 
         simulation = config['simulation']
-        all_consumption, all_emissions, season, region = main(
+        all_consumption, all_emissions, season, region, sim_length_seconds = main(
                 simulation['lat'], simulation['lon'], simulation['date_time'], simulation['fuelbed_name'], simulation['timestep'],
                 simulation['fmois1kh'], simulation['fmois100h'], simulation['fmois10h'], simulation['fmois1h'], simulation['fmoislit'],
-                simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array, simulation['emission_factors'], simulation["fire_type"]
+                simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array, simulation['emission_factors'], simulation["fire_type"], False
             )
 
         # Ask the user if they want to save the data
@@ -141,7 +174,7 @@ def cli_run():
             if not output_file:
                 output_file = os.path.join(project_root, 'out_files', 'emi_out.csv')
             # Write the data to the CSV file
-            emi_headers = ["time", "pm25_flaming", "ch4_flaming", "co_flaming", "co2_flaming", "pm10_flaming", "nox_flaming", "pm25_smoldering", "ch4_smoldering", "co_smoldering", "co2_smoldering", "pm10_smoldering", "nox_smoldering", "so2_smoldering"]
+            emi_headers = ["time", "pm25_fla", "ch4_fla", "co_fla", "co2_fla", "pm10_fla", "nox_fla", "so2_fla", "pm25_smo", "ch4_smo", "co_smo", "co2_smo", "pm10_smo", "nox_smo", "so2_smo", "fire_intensity", "duff_fire_intensity", "crown_fire_intensity"]
             with open(output_file, 'w') as f:
                 writer = csv.writer(f)
                 writer.writerow(emi_headers)  # Write headers
