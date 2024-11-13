@@ -110,7 +110,7 @@ def process_chunk(chunk, num_name_dict):
             #get current fire intesnity for each timestep
             fi_cur = all_emissions[time_index][15]
         
-            model_output_list = [consumed_flaming, consumed_smoldering, pm25, pm10, co, co2, ch4, nox, so2, fi_cur, time_index, cellfrac_burning, gf_heatflux, merge_index]
+            model_output_list = [consumed_flaming, consumed_smoldering, pm25, pm10, co, co2, ch4, nox, so2, fi_cur, time_index]
             new_row = list(chunk_row) + model_output_list
             output_totals_chunk.append(new_row)
 
