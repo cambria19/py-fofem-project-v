@@ -154,7 +154,7 @@ def write_output_to_csv(output_totals_array):
     model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/lin-group18/CW/fireint_casestudy/fofout_hf_9_57.csv") 
 
     # CSV headers
-    totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2", "fi", "timeidx"]
+    totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2", "fi", "timeidx", "cellfrac_burning", "gf_heatflux", "merge_index"]
 
     # Write output_totals_array to output CSV
     with open(model_totals_path, mode='w', newline='') as outfile:
