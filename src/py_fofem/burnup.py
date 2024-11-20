@@ -1,4 +1,5 @@
 import logging
+logger = logging.getLogger(__name__)
 import math
 import numpy as np
 from .datatypes import FuelloadInput, FuelComponent, ComponentInteraction, GlobalStatic, PointDynamic, Consumption, ConOutput, e_DuffType, Emission, EmissionFactor, EmiOutput
@@ -1393,13 +1394,14 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
    zeroes ommited. By definition the alone component can not interact with itself. 
    Therefore, "row length" = i + 2, and interaction_index = (row_length - 1)! + j - 1.  
     """
-    #### open csvs where all the data gets dumped for debugging ### uncomment if you want to debug
-    #interactions_csv = open('brn_out_py.csv', 'w', newline='')
-    #brn_out_py = csv.writer(interactions_csv, quoting=csv.QUOTE_MINIMAL)
-    #brn_out_py.writerow(['time','xmat','tdry','tign','tout','WOO','wodot','diam','ddot','qcum','tcum','acum']) #write header of csv
-    #components_csv = open('brn_comp_py.csv', 'w', newline='')
-    #brn_comp_py = csv.writer(components_csv, quoting=csv.QUOTE_MINIMAL)
-    #brn_comp_py.writerow(['time','wdry','fmois','dendry','sigma','alfa','tpig','flit','fout','fint','area','work','key']) #write header of csv
+    #### open csvs where all the data gets dumped for debugging 
+    if logger.isEnabledFor(logging.DEBUG):
+        interactions_csv = open('brn_out_py.csv', 'w', newline='')
+        brn_out_py = csv.writer(interactions_csv, quoting=csv.QUOTE_MINIMAL)
+        brn_out_py.writerow(['time','xmat','tdry','tign','tout','WOO','wodot','diam','ddot','qcum','tcum','acum']) #write header of csv
+        components_csv = open('brn_comp_py.csv', 'w', newline='')
+        brn_comp_py = csv.writer(components_csv, quoting=csv.QUOTE_MINIMAL)
+        brn_comp_py.writerow(['time','wdry','fmois','dendry','sigma','alfa','tpig','flit','fout','fint','area','work','key']) #write header of csv
     
      
     if (GlobalStatic.ntimes == 0 & len(all_fuel) == 0): #nothing to run
@@ -1413,7 +1415,8 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
     available_duff = flinput.duff * con_out.duff_per / 100
     available_hershr = con_out.herb_con + con_out.shrub_con #total herbaceous and shrub load available for consumption
 
-    #component_arrays_tocsv(brn_comp_py, 0, all_fuel) #### uncomment for debugging
+    if logger.isEnabledFor(logging.DEBUG):
+        component_arrays_tocsv(brn_comp_py, 0, all_fuel)
     
     interaction_index = 0
     for i in range(0, len(all_fuel)+1): #loop through fuel components
@@ -1435,9 +1438,11 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
     if (time > duff_burn_duration): # past time when duff is burned out
         duff_fireintensity = 0
     
-    # save things for testing and debugging
-    #burnup_arrays_tocsv(brn_out_py, time, interactions)  ### uncomment for debugging
-    #component_arrays_tocsv(brn_comp_py, time, all_fuel) ### uncomment for debugging
+    if logger.isEnabledFor(logging.DEBUG):
+        # save things for testing and debugging
+        burnup_arrays_tocsv(brn_out_py, time, interactions) 
+        component_arrays_tocsv(brn_comp_py, time, all_fuel)
+        
     for i in range (len(all_fuel)): 
         con_per_dt.all_consumption[0][i] = round(max(con_per_dt.current_loads[i], 0), 5) #now is 1-indexed
     save_component_con(con_per_dt, con_out, now, time)
@@ -1468,10 +1473,10 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
         save_component_con(con_per_dt, con_out, now, time)
         save_emissions(emi_per_dt, now, time, env_var.fire_intensity, duff_fireintensity, crown_fireintensity)
         
-        
-        # save things for debugging
-        #burnup_arrays_tocsv(brn_out_py, time, interactions)  #### uncomment for debugging
-        #component_arrays_tocsv(brn_comp_py, time, all_fuel)  #### uncomment for debugging
+        if logger.isEnabledFor(logging.DEBUG):
+            # save things for debugging
+            burnup_arrays_tocsv(brn_out_py, time, interactions) 
+            component_arrays_tocsv(brn_comp_py, time, all_fuel) 
 
         if env_var.fire_intensity <= GlobalStatic.fi_min:  # simulation ends when minumum fire intensity is reached and there is no more duff to consume
             if available_duff != 0:
@@ -1483,8 +1488,9 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
     if dw_pre > 0:
         con_out.percent_dw_con = (con_out.dw_con / dw_pre) * 100
     sim_length_seconds = sim_length_seconds + 15
-           
-    #interactions_csv.close()  #### uncomment for debugging
-    #components_csv.close()  #### uncomment for debugging
+    
+    if logger.isEnabledFor(logging.DEBUG):  
+        interactions_csv.close()  
+        components_csv.close()  
     
     return sim_length_seconds
