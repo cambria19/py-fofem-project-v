@@ -1,7 +1,4 @@
-import os
-from pathlib import Path
-import csv
-from py_fofem.datatypes import FuelloadInput, e_Region, e_Covergroup
+from py_fofem.datatypes import FuelloadInput
 from py_fofem import utils
 
 # In the case that you have fuelload observations for the fire you are modelling with FOFEM, you can use those loads as inputs with this script. FCCS fuelbeds are still used to determine what portions of the fuelload is distributed to each fuel component. 

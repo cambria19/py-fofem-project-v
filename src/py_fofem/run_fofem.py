@@ -5,7 +5,6 @@ import os
 import py_fofem.burnup as brn
 import py_fofem.utils as utils
 import numpy as np
-from py_fofem.__init__ import ureg, Q_
 from py_fofem.datatypes import FuelloadInput, EmissionFactor, GlobalStatic, ConOutput, PointDynamic, e_Region, e_Covergroup, Consumption, ComponentInteraction, FuelComponent, SigmaVals, e_DuffType, e_FuelCat, Emission, EmiOutput
 from py_fofem.use_known_fuelloads import use_known_fuelloads
 
