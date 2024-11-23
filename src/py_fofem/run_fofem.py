@@ -69,7 +69,7 @@ def row_to_flinput(input:FuelloadInput, row: list) -> FuelloadInput:
     return input
 
 
-def load_fuel_data(lat:float, lon:float, date_time:str, fuelcat:e_FuelCat, dufftype:e_DuffType, fuelbed_name:str, flinput:FuelloadInput, con_ob):
+def load_fuel_data(lat:float, lon:float, date_time:str, fuelcat:e_FuelCat, dufftype:e_DuffType, fuelbed_name:str, flinput:FuelloadInput, load_ob):
     """
     Load fuel data from a CSV file and populate a FuelloadInput object.
 
@@ -102,7 +102,7 @@ def load_fuel_data(lat:float, lon:float, date_time:str, fuelcat:e_FuelCat, dufft
     flinput.fuelcat = fuelcat 
     flinput.dufftype = dufftype
     
-    if con_ob == False: # normal fofem run
+    if load_ob == False: # normal fofem run
         fccs_data_path =  os.path.join(os.path.dirname(__file__), "data", "fof_fccs.csv")
         with open(fccs_data_path, newline="") as fccs_csv: # open csv file with fccs fuelbed data
             fuelload_reader = csv.reader(fccs_csv, delimiter=",")
@@ -113,7 +113,7 @@ def load_fuel_data(lat:float, lon:float, date_time:str, fuelcat:e_FuelCat, dufft
                     logging.info(f'{row[4]}')
                     row_to_flinput(flinput, row) # populate fuel loads
                     break
-    else: use_known_fuelloads(flinput, con_ob)
+    else: use_known_fuelloads(flinput, fuelbed_name, load_ob)
     
 
             
@@ -398,7 +398,7 @@ def set_emission_factors(ef:EmissionFactor, flinput:FuelloadInput, fire_type, wh
         logging.debug(f"{species}s = {getattr(ef, str(species) + "s")}")
     
             
-def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, percent_crown_burn:float, fuelcat:str, dufftype:str, metdat_array:list, which_efs:str, fire_type:str, con_ob):
+def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, percent_crown_burn:float, fuelcat:str, dufftype:str, metdat_array:list, which_efs:str, fire_type:str, load_ob):
     """
     Main function to run FOFEM.
 
@@ -462,7 +462,7 @@ def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fm
     dufftype_enum = e_DuffType(dufftype)   
     fuelcat_enum = e_FuelCat(fuelcat)
     logging.info("Starting FOFEM run")
-    load_fuel_data(lat, lon, date_time, fuelcat_enum, dufftype, fuelbed_name, flinput, con_ob) 
+    load_fuel_data(lat, lon, date_time, fuelcat_enum, dufftype, fuelbed_name, flinput, load_ob) 
     logging.info("loaded fuel data") 
     save_inital_load(con_out, flinput)
     logging.info("saved inital load")

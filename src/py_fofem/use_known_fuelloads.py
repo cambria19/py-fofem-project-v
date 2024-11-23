@@ -14,26 +14,47 @@ def get_new_loads(fuelbed_name, load_ob):
     #calculate new fuel loads based on total fuel load observation
     #load ob is the observed total fuelload
     for i in range(len(fuelbed_array)):
-        if fuelbed_name == fuelbed_array[4]:
-            total_fccs_load = sum(fuelbed_array[j][i] for j in [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21])
-            fccs_fuelbed_adj["fuelbed_name"] = fuelbed_array[4][i]
-            fccs_fuelbed_adj["litter"] = (fuelbed_array[6][i] / total_fccs_load) * load_ob  
-            fccs_fuelbed_adj["duff"] = (fuelbed_array[7][i] / total_fccs_load) * load_ob  
-            fccs_fuelbed_adj["duff_depth"] = fuelbed_array[8][i]
-            fccs_fuelbed_adj["shrub"] = (fuelbed_array[9][i] / total_fccs_load) * load_ob  
-            fccs_fuelbed_adj["herb"] = (fuelbed_array[10][i] / total_fccs_load) * load_ob 
-            fccs_fuelbed_adj["dw1h"] = (fuelbed_array[11][i] / total_fccs_load) * load_ob 
-            fccs_fuelbed_adj["dw10h"] = (fuelbed_array[12][i] / total_fccs_load) * load_ob 
-            fccs_fuelbed_adj["dw100h"] = (fuelbed_array[13][i] / total_fccs_load) * load_ob 
-            fccs_fuelbed_adj["dw1khsound_3_9"] = (fuelbed_array[14][i] / total_fccs_load) * load_ob 
-            fccs_fuelbed_adj["dw1khsound_9_20"] = (fuelbed_array[15][i] / total_fccs_load) * load_ob 
-            fccs_fuelbed_adj["dw1khsound_20"] = (fuelbed_array[16][i] / total_fccs_load) * load_ob 
-            fccs_fuelbed_adj["dw1khrot_3_9"] = (fuelbed_array[17][i] / total_fccs_load) * load_ob 
-            fccs_fuelbed_adj["dw1khrot_9_20"] = (fuelbed_array[18][i] / total_fccs_load) * load_ob 
-            fccs_fuelbed_adj["dw1khrot_20"] = (fuelbed_array[19][i] / total_fccs_load) * load_ob 
-            fccs_fuelbed_adj["foli"] = (fuelbed_array[20][i] / total_fccs_load) * load_ob 
-            fccs_fuelbed_adj["branch"] = (fuelbed_array[21][i] / total_fccs_load) * load_ob 
-            fccs_fuelbed_adj["covergroup"] = fuelbed_array[22][i]    
+        if fuelbed_name == fuelbed_array[i][4]:
+            total_fccs_load = sum(float(fuelbed_array[i][j]) for j in [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21])
+            if total_fccs_load > 0:
+                fccs_fuelbed_adj["fuelbed_name"] = fuelbed_array[i][4]
+                fccs_fuelbed_adj["litter"] = (float(fuelbed_array[i][6]) / total_fccs_load) * load_ob  
+                fccs_fuelbed_adj["duff"] = (float(fuelbed_array[i][7]) / total_fccs_load) * load_ob  
+                fccs_fuelbed_adj["duff_depth"] = float(fuelbed_array[i][8])
+                fccs_fuelbed_adj["shrub"] = (float(fuelbed_array[i][9]) / total_fccs_load) * load_ob  
+                fccs_fuelbed_adj["herb"] = (float(fuelbed_array[i][10]) / total_fccs_load) * load_ob 
+                fccs_fuelbed_adj["dw1h"] = (float(fuelbed_array[i][11]) / total_fccs_load) * load_ob 
+                fccs_fuelbed_adj["dw10h"] = (float(fuelbed_array[i][12]) / total_fccs_load) * load_ob 
+                fccs_fuelbed_adj["dw100h"] = (float(fuelbed_array[i][13]) / total_fccs_load) * load_ob 
+                fccs_fuelbed_adj["dw1khsound_3_9"] = (float(fuelbed_array[i][14]) / total_fccs_load) * load_ob 
+                fccs_fuelbed_adj["dw1khsound_9_20"] = (float(fuelbed_array[i][15]) / total_fccs_load) * load_ob 
+                fccs_fuelbed_adj["dw1khsound_20"] = (float(fuelbed_array[i][16]) / total_fccs_load) * load_ob 
+                fccs_fuelbed_adj["dw1khrot_3_9"] = (float(fuelbed_array[i][17]) / total_fccs_load) * load_ob 
+                fccs_fuelbed_adj["dw1khrot_9_20"] = (float(fuelbed_array[i][18]) / total_fccs_load) * load_ob 
+                fccs_fuelbed_adj["dw1khrot_20"] = (float(fuelbed_array[i][19]) / total_fccs_load) * load_ob 
+                fccs_fuelbed_adj["foli"] = (float(fuelbed_array[i][20]) / total_fccs_load) * load_ob 
+                fccs_fuelbed_adj["branch"] = (float(fuelbed_array[i][21]) / total_fccs_load) * load_ob 
+                fccs_fuelbed_adj["covergroup"] = fuelbed_array[i][22]  
+            else: 
+                fccs_fuelbed_adj["fuelbed_name"] = fuelbed_array[i][4]
+                fccs_fuelbed_adj["litter"] = float(fuelbed_array[i][6])   
+                fccs_fuelbed_adj["duff"] = float(fuelbed_array[i][7])   
+                fccs_fuelbed_adj["duff_depth"] = float(fuelbed_array[i][8])
+                fccs_fuelbed_adj["shrub"] = float(fuelbed_array[i][9])   
+                fccs_fuelbed_adj["herb"] = float(fuelbed_array[i][10])  
+                fccs_fuelbed_adj["dw1h"] = float(fuelbed_array[i][11])  
+                fccs_fuelbed_adj["dw10h"] = float(fuelbed_array[i][12])  
+                fccs_fuelbed_adj["dw100h"] = float(fuelbed_array[i][13])  
+                fccs_fuelbed_adj["dw1khsound_3_9"] = float(fuelbed_array[i][14])  
+                fccs_fuelbed_adj["dw1khsound_9_20"] = float(fuelbed_array[i][15])  
+                fccs_fuelbed_adj["dw1khsound_20"] = float(fuelbed_array[i][16]) 
+                fccs_fuelbed_adj["dw1khrot_3_9"] = float(fuelbed_array[i][17])  
+                fccs_fuelbed_adj["dw1khrot_9_20"] = float(fuelbed_array[i][18])  
+                fccs_fuelbed_adj["dw1khrot_20"] = float(fuelbed_array[i][19])  
+                fccs_fuelbed_adj["foli"] = float(fuelbed_array[i][20])  
+                fccs_fuelbed_adj["branch"] = float(fuelbed_array[i][21])  
+                fccs_fuelbed_adj["covergroup"] = fuelbed_array[i][22]  
+            break
     return fccs_fuelbed_adj
 
 def row_to_flinput_scaled(input:FuelloadInput, fccs_fuelbed_adj:dict) -> FuelloadInput:
@@ -55,6 +76,7 @@ def row_to_flinput_scaled(input:FuelloadInput, fccs_fuelbed_adj:dict) -> Fuelloa
         A FuelloadInput object with the data from the row in fccs csv file.
     """
     input.set_fuelbed_id(fccs_fuelbed_adj.get("fuelbed_name"))
+    print(fccs_fuelbed_adj.get("fuelbed_name"))
     input.set_litter(utils.tpa_to_kisq(fccs_fuelbed_adj.get("litter")))
     input.set_dw1(utils.tpa_to_kisq(fccs_fuelbed_adj.get("dw1h")))
     input.set_dw10(utils.tpa_to_kisq(fccs_fuelbed_adj.get("dw10h")))
@@ -74,9 +96,8 @@ def row_to_flinput_scaled(input:FuelloadInput, fccs_fuelbed_adj:dict) -> Fuelloa
     input.set_covergroup(fccs_fuelbed_adj.get("covergroup"))
     return input
 
-def use_known_fuelloads(flinput):
-    fccs_csv_to_array(fccs_fuelbeds_path)
-    fccs_fuelbed_adj = get_new_loads
+def use_known_fuelloads(flinput, fuelbed_name, load_ob):
+    fccs_fuelbed_adj = get_new_loads(fuelbed_name, load_ob)
     row_to_flinput_scaled(flinput, fccs_fuelbed_adj)
 
     
