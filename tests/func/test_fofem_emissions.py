@@ -6,7 +6,7 @@ from pathlib import Path
 from py_fofem.datatypes import e_Season, e_DuffType, e_Region, e_FuelCat, e_Covergroup, ComponentInteraction, ConOutput, Consumption, EmiOutput, Emission, EmissionFactor, PointDynamic, FuelloadInput, SigmaVals
 from py_fofem.run_fofem import set_env_var, build_fuelbed, save_inital_load
 from py_fofem.herb_shrub_foliage import hsf_manager
-from py_fofem.burnup import brn_run
+from py_fofem.burnup import run_burnup
 from py_fofem.utils import tpa_to_kisq, csv_to_array
 
 
@@ -18,10 +18,6 @@ header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_s
 
 @pytest.mark.parametrize("u, tamb, dufftype, region, fuelcat, covergroup, season, metdata", [
                                                                                     (0.3, 21, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer, 'static_metdata1.csv'),
-                                                                                    #(5, 18, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring, 'static_metdata2.csv'), 
-                                                                                    #(1, 35, e_DuffType.DuffLow, e_Region.NorthEast, e_FuelCat.Piles, e_Covergroup.SageBrush, e_Season.Summer, 'static_metdata3.csv'), 
-                                                                                    #(0.3, 21, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall, 'static_metdata1.csv'), 
-                                                                                    #(5, 18, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer, 'static_metdata2.csv'), 
                                                                                     ])
 
 def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, metdata):
@@ -136,7 +132,7 @@ def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, 
     save_inital_load(con_out, flinput)
     hsf_manager(flinput, con_out, env_var)
     all_fuels = build_fuelbed(flinput, sigma_vals, env_var)
-    brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, dufftype, emi, ef, emi_out, which_efs, fire_type)
+    run_burnup(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, dufftype, emi, ef, emi_out, which_efs, fire_type)
     
     #test save consumed amounts
     allcon_component_c = es_cstruct.all_con_components  

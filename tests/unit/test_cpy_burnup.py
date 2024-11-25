@@ -651,7 +651,7 @@ def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
     hs.hsf_manager(flinput, con_out, env_var)
     all_fuels = build_fuelbed(flinput, sigma_vals, env_var)
-    fb.brn_run(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, dufftype, emi, ef, emi_out, which_efs, fire_type)
+    fb.run_burnup(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, dufftype, emi, ef, emi_out, which_efs, fire_type)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
 

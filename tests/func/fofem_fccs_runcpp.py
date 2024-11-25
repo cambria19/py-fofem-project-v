@@ -1,8 +1,6 @@
 from cffi import FFI
 import logging
-import pytest
 import csv
-import numpy as np
 import os
 from pathlib import Path
 import sys
@@ -127,12 +125,7 @@ con_headers = [
     "flaming_duration", "consumed_smoldering", "smoldering_duration", "smoldering_fraction"
 ]
 #    Emission data headers
-emi_headers = [
-    "time", "pm25_flaming", "ch4_flaming", "co_flaming", "co2_flaming", 
-    "pm10_flaming", "nox_flaming", "so2_flaming", "pm25_smoldering", 
-    "ch4_smoldering", "co_smoldering", "co2_smoldering", "pm10_smoldering", 
-    "nox_smoldering", "so2_smoldering", "fire_intensity"
-] 
+emi_headers = ["time", "pm25_fla", "ch4_fla", "co_fla", "co2_fla", "pm10_fla", "nox_fla", "so2_fla", "pm25_smo", "ch4_smo", "co_smo", "co2_smo", "pm10_smo", "nox_smo", "so2_smo", "fire_intensity", "duff_fire_intensity", "crown_fire_intensity"]
     
 # call the tests      
 input_data_path = os.path.join(os.path.dirname(__file__), "test_fofem_fccs_inputdata.csv")
@@ -158,12 +151,9 @@ with open(input_data_path, 'r') as f:
 input_data = [[value for value in row] for row in array]
 
 all_fuelbednames = utils.get_fuelbed_names() 
-#all_fuelbednames = ["003 Douglas-fir forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
+
 fuelbed_num = int(sys.argv[1])
 testcase_num = int(sys.argv[2])
-
-#fuelbed_num = 3
-#testcase_num = 0
 
 if fuelbed_num < 0 or fuelbed_num >= len(all_fuelbednames):
     print("invalid fuelbed name index")

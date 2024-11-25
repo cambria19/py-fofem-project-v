@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import Spinbox, filedialog, messagebox, ttk, Text, END
+from tkinter import Spinbox, messagebox, ttk, Text, END
 from tkcalendar import DateEntry
 import numpy as np 
 from datetime import datetime
@@ -13,10 +13,9 @@ from PIL import Image, ImageTk
 import pandas as pd
 import matplotlib.pyplot as plt
 from pathlib import Path
+project_root = Path(__file__).resolve().parents[2]
 
-
-#TODO add plots, gui outputs
-#TODO add git actions, tests, coverage, code formatting, linting
+######### Script to generate GUI #############
 
 fccs_data_path =  os.path.join(os.path.dirname(__file__), "data", "fof_fccs.csv")
     
@@ -85,10 +84,10 @@ def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fc
         metdat_array = utils.generate_met_data_array(windspeed, ambient_temp)
         
         print("Running main function")
-        all_consumption, all_emissions, season, region = main(
+        all_consumption, all_emissions, season, region, sim_length_seconds = main(
                 simulation['lat'], simulation['lon'], simulation['date_time'], simulation['fuelbed_name'], simulation['timestep'],
                 simulation['fmois1kh'], simulation['fmois100h'], simulation['fmois10h'], simulation['fmois1h'], simulation['fmoislit'],
-                simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array, simulation['emission_factors'], simulation["fire_type"]
+                simulation['fmoisduff'], simulation['percent_crown_burn'], simulation['fuelcat'], simulation['dufftype'], metdat_array, simulation['emission_factors'], simulation["fire_type"], False
             )
 
         # Write the data to the CSV file
@@ -101,7 +100,7 @@ def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fc
             writer = csv.writer(f)
             writer.writerow(con_headers)  # Write headers
             writer.writerows(all_consumption)
-        emi_headers = ["time", "pm25_flaming", "ch4_flaming", "co_flaming", "co2_flaming", "pm10_flaming", "nox_flaming", "pm25_smoldering", "ch4_smoldering", "co_smoldering", "co2_smoldering", "pm10_smoldering", "nox_smoldering", "so2_smoldering"]
+        emi_headers = ["time", "pm25_fla", "ch4_fla", "co_fla", "co2_fla", "pm10_fla", "nox_fla", "so2_fla", "pm25_smo", "ch4_smo", "co_smo", "co2_smo", "pm10_smo", "nox_smo", "so2_smo", "fire_intensity", "duff_fire_intensity", "crown_fire_intensity"]
         with open(emi_out_filepath, 'w') as f:
             writer = csv.writer(f)
             writer.writerow(emi_headers)  # Write headers
@@ -112,9 +111,9 @@ def run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fc
         messagebox.showerror("Error", str(e))
         
 def gui_plot_con():
-    project_root = Path(__file__).resolve().parents[2]
     con_out_filepath = os.path.join(project_root, 'out_files', 'con_out.csv')
     con_df = pd.read_csv(con_out_filepath)
+    con_df = con_df[con_df['time'] != 0]
     con_df['time_hour'] = con_df['time']/3600
     # Plot the time series
     plt.figure(figsize=(10, 6))
@@ -127,11 +126,48 @@ def gui_plot_con():
     plt.legend()
     plt.grid(True)
     plt.show()
+    
+def gui_plot_emi():
+    emi_out_filepath = os.path.join(project_root, 'out_files', 'emi_out.csv')
+    emi_df = pd.read_csv(emi_out_filepath)
+    emi_df = emi_df[emi_df['time'] != 0]
+    emi_df['time_hour'] = emi_df['time']/3600
+    # Plot the time series
+    plt.figure(figsize=(10, 6))
+    plt.plot(emi_df["time_hour"], emi_df["pm25_fla"] + emi_df["pm25_smo"], label="PM2.5")
+    plt.plot(emi_df["time_hour"], emi_df["ch4_fla"] + emi_df["ch4_smo"], label= "CH4")
+    plt.plot(emi_df["time_hour"], emi_df["co_fla"] + emi_df["co_smo"], label="CO")
+    plt.plot(emi_df["time_hour"], emi_df["co2_fla"] + emi_df["co2_smo"], label="CO2")
+    plt.plot(emi_df["time_hour"], emi_df["pm10_fla"] + emi_df["pm10_smo"], label="PM10")
+    plt.plot(emi_df["time_hour"], emi_df["nox_fla"] + emi_df["nox_smo"], label="NOx")
+    plt.plot(emi_df["time_hour"], emi_df["so2_fla"] + emi_df["so2_smo"], label="SO2")
+    plt.xlabel("Time (Hours)")
+    plt.ylabel("Amount (g/m^2)")
+    plt.title("Time Series of Emissions")
+    plt.legend()
+    plt.grid(True)
+    plt.show()
+    
+def gui_plot_heatlux():
+    emi_out_filepath = os.path.join(project_root, 'out_files', 'emi_out.csv')
+    emi_df = pd.read_csv(emi_out_filepath)
+    emi_df = emi_df[emi_df['time'] != 0]
+    emi_df['time_hour'] = emi_df['time']/3600
+    # Plot the time series
+    plt.figure(figsize=(10, 6))
+    plt.plot(emi_df["time_hour"], emi_df["fire_intensity"] + emi_df["duff_fire_intensity"] + emi_df["crown_fire_intensity"])
+    plt.xlabel("Time (Hours)")
+    plt.ylabel("Fire Intensity (KW/m^2)")
+    plt.title("Time Series of Fire Intensity")
+    plt.grid(True)
+    plt.show()
         
 def execute_on_run(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var, emission_factors_var, fire_type_var):
     #functions that run when you press "run" in the GUI
     run_fofem_gui(lat_entry, lon_entry, date_entry, hour_entry, minute_entry, fccs_fuelbed_name_var, timestep_entry, fuel_moisture_1000h_entry, fuel_moisture_100h_entry, fuel_moisture_10h_entry, fuel_moisture_1h_entry, fuel_moisture_litter_entry, fuel_moisture_duff_entry, temperature_entry, wind_speed_entry, percent_crown_burned_entry, fuel_category_var, duff_type_var, emission_factors_var, fire_type_var)
     gui_plot_con()
+    gui_plot_emi()
+    gui_plot_heatlux()
         
 def make_fofem_gui():
     # Create the main window
@@ -150,8 +186,8 @@ def make_fofem_gui():
     log_output.grid(row=21, column=0, columnspan=6, sticky='nsew')
     
     # Load and resize the logos
-    wirc_logo_path = os.path.join(os.path.dirname(__file__), 'data', 'wirc_logo.png')
-    sjsu_logo_path = os.path.join(os.path.dirname(__file__), 'data', 'sjsu_logo.png')
+    wirc_logo_path = os.path.join(project_root, 'wirc_logo.png')
+    sjsu_logo_path = os.path.join(project_root, 'sjsu_logo.png')
 
     wirc_logo_img = Image.open(wirc_logo_path).resize((300, 120), Image.LANCZOS)
     sjsu_logo_img = Image.open(sjsu_logo_path).resize((300, 120), Image.LANCZOS)

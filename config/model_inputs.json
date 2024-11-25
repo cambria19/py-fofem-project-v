@@ -2,8 +2,8 @@
     "simulation": {
         "lat": 37.4422246,
         "lon": -120.8096457,
-        "date_time": "2024-08-21_00:00:00",
-        "fuelbed_name": "000 Bare Ground",
+        "date_time": "2024-11-06_00:00:00",
+        "fuelbed_name": "007 Douglas-fir -- sugar pine -- tanoak forest",
         "timestep": 15,
         "fmois1kh": 0.15,
         "fmois100h": 0.12,

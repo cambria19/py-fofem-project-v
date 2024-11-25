@@ -1,25 +1,63 @@
 import logging
 import numpy as np
-import pandas as pd
-import csv
-import os
+from .datatypes import SigmaVals, Consumption, Emission, EmiOutput, ConOutput, ComponentInteraction, FuelloadInput, EmissionFactor
 
-from .datatypes import SigmaVals, GlobalStatic, Consumption, Emission, EmiOutput, ConOutput, ComponentInteraction, FuelloadInput, EmissionFactor, Expanded_EmissionFactor, e_Covergroup, e_Region
-from .utils import kgsq_to_tpa, csv_to_array
-
-
-# sigma input parameters used by burnup
-# sigma is Surface Area to Volume ratio (SAV)
-# e_SURat_Lit = 8200
-# e_SURat_DW1 = 1480
-# e_SURat_DW10 = 394
-# e_SURat_DW100 = 105
-# e_SURat_DWk_3_6 = 39.4
-# e_SURat_DWk_6_9 = 21.9
-# e_SURat_DWk_9_20 = 12.7
-# e_SURat_DWk_20 = 5.91
 
 class FireIntensityClass:
+    """
+    Class to represent and initialize fire intensity of different fuel components 
+    based on surface area to volume (SAV) ratios and dry densities. 
+    This is used to for consumption and emission calculations based on burnup outputs. 
+
+    This class computes essential fire intensity parameters for each fuel component 
+    based on input fuel attributes, including the SAV ratio and dry density. It 
+    also initializes arrays to store values related to fire intensity, fuel 
+    consumption, and combustion phases.
+
+    SAV ratios (sigma) are a measure of the fuel's surface area to volume, which 
+    influences burning characteristics. Typical SAV ratios for different fuel types 
+    are as follows:
+    
+    - e_SURat_Lit : 8200 (Litter)
+    - e_SURat_DW1 : 1480 (Dead Wood, 1-hour fuel)
+    - e_SURat_DW10 : 394 (Dead Wood, 10-hour fuel)
+    - e_SURat_DW100 : 105 (Dead Wood, 100-hour fuel)
+    - e_SURat_DWk_3_6 : 39.4 (Dead Wood, 3-6 inch diameter)
+    - e_SURat_DWk_6_9 : 21.9 (Dead Wood, 6-9 inch diameter)
+    - e_SURat_DWk_9_20 : 12.7 (Dead Wood, 9-20 inch diameter)
+    - e_SURat_DWk_20 : 5.91 (Dead Wood, >20 inch diameter)
+
+    Parameters
+    ----------
+    all_fuels : list
+        List of fuel components where each component has attributes `sigma` 
+        (SAV ratio) and `dendry` (dry density).
+
+    Attributes
+    ----------
+    sigma : numpy.array
+        Array of SAV ratios for each fuel component.
+    dry_density : numpy.array
+        Array of dry densities for each fuel component.
+    component_fireintensity : numpy.array
+        Array initialized to hold fire intensity values for each component.
+    local_fireintensity : numpy.array
+        Array initialized to hold local fire intensity values for each component.
+    component_con_noduff : numpy.array
+        Array initialized to hold values for fuel consumption without duff.
+    combustion_phase : numpy.array
+        Array initialized to store the combustion phase for each component.
+
+    Methods
+    -------
+    initialize_F()
+        Initialize a list of dictionaries with default values for each fuel 
+        component's attributes related to fire intensity and combustion.
+    initialize_s_FIC()
+        Populate class arrays with initial values for fire intensity, 
+        local fire intensity, fuel consumption without duff, and combustion phase 
+        using data from initialize_F().
+    """
     def __init__(self, all_fuels):
         self.sigma = np.array([])
         self.dry_density = np.array([])
@@ -248,8 +286,6 @@ def save_consumed_amounts(all_fuels:list, interactions:ComponentInteraction, con
 
 
 def calc_fla_smo_dt(con_per_dt: Consumption):
-    smo_frac_list = [con_per_dt.percent_litsmo, con_per_dt.percent_dw1smo, con_per_dt.percent_dw10smo, con_per_dt.percent_dw100smo, con_per_dt.percent_dw1ksmo]
-    con_list = [con_per_dt.lit_con, con_per_dt.dw1_con, con_per_dt.dw10_con, con_per_dt.dw100_con, con_per_dt.dw1k_con]
     """
     Calculate the total flaming and smoldering consumption for the current timestep.
 
@@ -262,6 +298,8 @@ def calc_fla_smo_dt(con_per_dt: Consumption):
     -------
     None
     """
+    smo_frac_list = [con_per_dt.percent_litsmo, con_per_dt.percent_dw1smo, con_per_dt.percent_dw10smo, con_per_dt.percent_dw100smo, con_per_dt.percent_dw1ksmo]
+    con_list = [con_per_dt.lit_con, con_per_dt.dw1_con, con_per_dt.dw10_con, con_per_dt.dw100_con, con_per_dt.dw1k_con]
     
     smo_amount = 0
     fla_amount = 0
@@ -340,7 +378,6 @@ def apply_emission_factors(emi_factor:EmissionFactor, con_per_dt:Consumption, em
     None
     """
 
-    #select_emission_factors()
     species_list = ['pm25', 'ch4', 'co', 'co2', 'pm10', 'nox', 'so2']
     for species in species_list:
         flaming_factor = getattr(emi_factor, f"{species}f", 0)

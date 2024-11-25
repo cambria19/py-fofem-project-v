@@ -27,7 +27,3 @@ Further Documentation in README
 
 How to access the documentation
 """
-
-from pint import UnitRegistry
-ureg = UnitRegistry()
-Q_ = ureg.Quantity

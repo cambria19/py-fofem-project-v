@@ -322,12 +322,33 @@ def get_fuelbed_names():
     return all_fuelbednames
             
 def get_user_confirmation(prompt):
+    """
+    Prompt the user for confirmation and return the response as a boolean.
+
+    Parameters
+    ----------
+    prompt : str
+        The message to display to the user, asking for confirmation.
+
+    Returns
+    -------
+    bool
+        True if the user responds with an empty input or 'y', False otherwise.
+    """
     response = input(prompt).strip().lower()
     if response == '' or response == 'y':
         return True
     return False
  
 def load_config():
+    """
+    Load the configuration from a JSON file located in the project's config directory.
+
+    Returns
+    -------
+    dict
+        A dictionary containing the configuration settings, with comments removed.
+    """
     project_root = Path(__file__).resolve().parents[2]
     config_path = os.path.join(project_root, 'config', 'model_inputs.json')
     with open(config_path, 'r') as file:
@@ -338,12 +359,36 @@ def load_config():
     return config
 
 def save_config(config):
+    """
+    Save the given configuration dictionary to a JSON file in the project's config directory.
+
+    Parameters
+    ----------
+    config : dict
+        The configuration settings to save.
+    """
     project_root = Path(__file__).resolve().parents[2]
     config_path = os.path.join(project_root, 'config', 'model_inputs.json')
     with open(config_path, 'w') as file:
         json.dump(config, file, indent=4)
         
 def generate_met_data_array(wind_speed, ambient_temp): 
+    """
+    Generate an array of meteorological data over a specified time period.
+
+    Parameters
+    ----------
+    wind_speed : float
+        The wind speed to record in the meteorological data array.
+    ambient_temp : float
+        The ambient temperature to record in the meteorological data array.
+
+    Returns
+    -------
+    list
+        A list of lists, where each inner list contains the time (in seconds),
+        wind speed, and ambient temperature at that time step.
+    """
     met_data_array = []
     time = 0  # Start at 0 seconds
     ntimes = 0
@@ -355,5 +400,48 @@ def generate_met_data_array(wind_speed, ambient_temp):
             time += 15  # Increment by 15 seconds thereafter
         ntimes += 1
     return met_data_array
+
+def make_fuelbed_num_nume_dict():
+    """
+    Create a dictionary mapping FCCS fuelbed numbers to their corresponding names.
+
+    Returns
+    -------
+    dict
+        A dictionary where the keys are fuelbed numbers (int) and the values are
+        fuelbed names (str).
+    """
+    project_root = Path(__file__).resolve().parents[2]
+    fccs_fuelbeds_path =  os.path.join(project_root, "src","py_fofem","data", "fof_fccs.csv")
+
+    #make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
+    num_name_dict = {}
+    with open(fccs_fuelbeds_path, mode='r') as fccs_file:
+        reader = csv.reader(fccs_file)
+        next(reader)  # Skip header if there is one
+        for row in reader:
+            num_name = row[4]  
+            num, name = num_name.split(' ', 1)
+            num_name_dict[int(num)] = num_name
+    return num_name_dict
+
+def fccs_csv_to_array():
+    """
+    Read the FCCS CSV file and convert its contents to an array of rows.
+
+    Returns
+    -------
+    list
+        A list of lists, where each inner list represents a row from the FCCS CSV file.
+    """
+    project_root = Path(__file__).resolve().parents[2]
+    fccs_fuelbeds_path =  os.path.join(project_root, "src","py_fofem","data", "fof_fccs.csv")
+    fuelbed_array = []
+    with open(fccs_fuelbeds_path, mode='r') as fccs_file:
+        reader = csv.reader(fccs_file)
+        next(reader)  # Skip header if there is one
+        for row in reader:
+            fuelbed_array.append(row)
+    return fuelbed_array
   
   
