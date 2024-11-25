@@ -1,0 +1,24 @@
+{
+    "simulation": {
+        "lat": 37.4422246,
+        "lon": -120.8096457,
+        "date_time": "2024-11-06_00:00:00",
+        "fuelbed_name": "007 Douglas-fir -- sugar pine -- tanoak forest",
+        "timestep": 15,
+        "fmois1kh": 0.15,
+        "fmois100h": 0.12,
+        "fmois10h": 0.1,
+        "fmois1h": 0.1,
+        "fmoislit": 0.1,
+        "fmoisduff": 0.4,
+        "percent_crown_burn": 50.0,
+        "fuelcat": "Natural",
+        "dufftype": "DuffLow",
+        "met_dat_path": "false",
+        "ambient_temp": 21.0,
+        "windspeed": 0.0,
+        "emmision_factors": "default",
+        "fire_type": "wildfire",
+        "emission_factors": "default"
+    }
+}

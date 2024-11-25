@@ -27,5 +27,3 @@ Further Documentation in README
 
 How to access the documentation
 """
-
-from .cli_run import cli_run

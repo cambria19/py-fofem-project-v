@@ -53,11 +53,11 @@ pip install .
 
 ### 3.1. Run py_fofem in command line
 
-Run the python library and provide inputs.
+Run the python library and provide inputs. Model inputs are located in config/model_inputs.json.
 
 - __Coordinates__ of the fire in decimal degrees, used to determine region.
 - __Date and time__, formatted as "YYY-MM-DD_HH:MM:SS", used to determine season.
-- __FCCS fuelbed name__, as written in the fccs fuelbed csv file (see appendix).
+- __FCCS fuelbed name__, as written in the src/py_fofem/data/fof_fccs.csv Num_Name column.
 - __Timestep__, in seconds, default 15 seconds.
 - __Fuel Moisture for 1000h__ dead woody fuels (range 0.01 - 3).
 - __Fuel Moisture for 100h__ dead woody fuels (range 0.01 - 3).
@@ -65,24 +65,41 @@ Run the python library and provide inputs.
 - __Fuel Moisture for 1h__ dead woody fuels (range 0.01 - 1).
 - __Fuel Moisture for Litter__ (range 0.01 - 1).
 - __Fuel Moisture for Duff__ (range 0.01 - 1.96).
-- __Temperature__, in Celcius, default 21 C.
-- __Wind speed__ at top of fuelbed, in m/s, default 0.
 - __Percent crown burned__, default 50%.
 - __Fuel Catagory__, either Natural, Piles or Slash, default Natural.
 - __Duff type__, either “DuffHigh”, “DuffLow”, “PeatHigh”, or “PeatLow”, default “DuffLow”.
+- __Path to Wind and Temperature data__, either a path to a custom csv file with wind speeds and temperatures (formatted to match src/py_fofem/data/met_data.csv), or "false". If False, the values inputted for temperature and wind speed in the json will be used for all time steps. 
+- __Temperature__, in Celcius, default 21 C. Only used in GUI or if no path to additional data is provided. 
+- __Wind speed__ at top of fuelbed, in m/s, default 0. Only used in GUI or if no path to additional data is provided.
 
-***Example with sample values:***
+Example of wind and temperature data where a csv is used to vary the environment over time:
+
+| time | u   | tamb |
+|------|-----|------|
+| 0    | 0.3 | 21   |
+| 60   | 0.6 | 24   |
+| 75   | 0.7 | 25   |
+
+
+
+***Example:***
 ```zsh
-python -m py_fofem --lat 45.5 --lon -122.5 --date_time "2022-01-01 12:00:00" \
---fuelbed_name "432 Florida poisontree -- West Indian mahogany forest" --timestep 15 \
---fmois1kh 0.1 --fmois100h 0.1 --fmois10h 0.1 --fmois1h 0.1 --fmoislit 0.1 --fmoisduff 0.1 \
---ambient_temp 20 --windspeed 5 --percent_crown_burn 50 --fuelcat "Natural" --dufftype "DuffLow"
+python -m py_fofem 
 ```
-If the run is successful, it will prompt you to save the data   
-"Do you want to save the data? (y/n): "  
-Enter y or n.    
-If you enter y it will ask where you want to save the csv file.  
-If a valid path is provided, it will show the message "Data successfully saved"  
+Option to run with logging outputs. Logging level can be set to DEBUG, INFO, WARNING, ERROR, or CRITICAL, INFO is recommended.
+
+```zsh
+python -m py_fofem --log-level INFO
+```
+You will be asked whether you want to modify the model inputs. If yes, model_inputs.json will open and allow you to edit. You can also edit inputs before attempting to run py_fofem.
+If the run is successful, it will prompt you to save the data.     
+If you enter y or press enter it will save the consumption and emissions data as csv files. The default location is out_files/con_out.csv and out_files/emi_out.csv respectively, but you have the option to provide different paths.  
+
+Consumption output data: time, duff_consumed, herb_shrub_canopy_consumed, litter_consumed , 1hr_consumed , 10hr_consumed, 100hr_consumed, 1khr_consumed, frac_lit_smoldering, frac_1hr_smoldering, frac_10smo, frac_100hr_smoldering, frac_1khr_smoldering, consumed_flaming, flaming_duration, consumed_smoldering, smoldering_duration, smoldering_fraction
+
+Emissions output data: time, pm25_flaming, ch4_flaming, co_flaming,  co2_flaming, pm10_flaming, nox_flaming, pm25_smoldering, ch4_smoldering, co_smoldering,  co2_smoldering, pm10_smoldering, nox_smoldering,so2_smoldering, fire_intensity, duff_fire_intensity, crown_fire_intensity
+
+
 
 ### 3.2. Run py_fofem in the graphic user interface
 
@@ -92,8 +109,20 @@ Open the GUI from the command line
 python -m py_fofem --gui
 ```
 Provide inputs in the windows that appears. These are the same as if you were running it in the command line as described above. 
-Values initially in the windows will be used as defaults if you do not provide a new input. 
+Values initially in the windows will be used as defaults if you do not provide a new input. It is not possible to have variable temperatures and wind speeds when running the program from the GUI. Inputs to the GUI replace values in the configuration json file. 
 
-When you press the "Run" button, the code will execute. If the run was successful, a message box will appear and prompt you for a path to save the csv file too. 
+When you press the "Run" button, the code will execute. If the run was successful, a message box will appear and indicate that the outputs have been saved as csv files in the out_files folder. 
 
 Info, and potentially errors, regarding the run will appear in the text box at the bottom. 
+
+
+### 3.3 Run multiple py_fofem runs consecutively 
+
+py_fofem can be run consecutively by reading inputs from a csv. Edit scripts/bulk_fofem_runs.py to use the desired input and output paths. The output file format contains all the input data and output data in the same row. Each row represents a fofem run. scripts/example_bulk_fofem_run.csv is an example output file and scripts/example_bulk_fofem_inputs.csv is an example input file. 
+
+```zsh
+python scripts/bulk_fofem_runs.py
+```
+
+
+ 

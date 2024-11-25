@@ -27,47 +27,17 @@ def hsf_manager(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynamic
     calc_foliage_con(flinput, con_out, env_var)
     calc_branch_con(flinput, con_out, env_var)
     
+    if con_out.herb_pre > 0 or con_out.shrub_pre > 0:
+        con_out.hershr_per = (con_out.herb_con + con_out.shrub_con)/(con_out.herb_pre + con_out.shrub_pre) * 100
     #Canopy totals
     con_out.canopy_con = con_out.branch_con + con_out.foliage_con    
     con_out.canopy_post = con_out.branch_post + con_out.foliage_post
     con_out.canopy_pre = con_out.branch_pre + con_out.foliage_per 
 
     if con_out.lit_eq == 30: #Special case for coastal plains, normally litter is handled in burnup
-        con_out.lit_con = (con_out.lit_per * flinput.litter) / 100
+        con_out.lit_con = (con_out.lit_per/100 * kgsq_to_tpa(flinput.litter))
         con_out.lit_post = con_out.lit_pre - con_out.lit_con
-
-
-#lists, array and dict required for shrub and herb consumption
-list_all_covertypes = e_Covergroup.list()
-list_all_regions = e_Region.list()
-list_all_seasons = e_Season.list()
-    
-shrub_case_array = [
-    #(equ, season, region, covergroup), 
-    [233, e_Season.Fall, list_all_regions, e_Covergroup.SageBrush],
-    [232, [e_Season.Spring, e_Season.Summer, e_Season.Winter], list_all_regions, e_Covergroup.SageBrush],
-    [233, [e_Season.Spring, e_Season.Winter], e_Region.SouthEast, e_Covergroup.Pocosin],
-    [235, [e_Season.Summer, e_Season.Fall], e_Region.SouthEast, e_Covergroup.Pocosin],
-    [236, list_all_seasons, list_all_regions, e_Covergroup.PinFlaWoo],
-    [231, list_all_seasons, list_all_regions, e_Covergroup.ShrubGroup],
-    [234, list_all_seasons, e_Region.SouthEast, list_all_covertypes]
-    ]
-
-shrub_equation_dict = {
-    #eq num, mulitiplication factor
-     23 : 0.60,
-     231 : 0.80,
-     232 : 0.50,
-     233 : 0.90,
-     235 : 0.80,
-     }
-
-herb_equation_dict = { 
-    #equ_num:  factor,
-    223 : 0.9944,
-    221 : 0.9,
-    22 : 1  
-}
+        
 
 def select_shrub_equ(flinput: FuelloadInput, con_out: ConOutput):
     """
@@ -80,8 +50,25 @@ def select_shrub_equ(flinput: FuelloadInput, con_out: ConOutput):
     con_out : ConOutput
         An instance of the ConOutput class, containing the pre and post burn fuel loads.
     """
+    
+    #lists, array and dict required for shrub and herb consumption
+    list_all_covertypes = e_Covergroup.list()
+    list_all_regions = e_Region.list()
+    list_all_seasons = e_Season.list()
+        
+    shrub_case_array = [
+        #(equ, season, region, covergroup), 
+        [233, e_Season.Fall.name, list_all_regions, e_Covergroup.SageBrush.name],
+        [232, [e_Season.Spring.name, e_Season.Summer.name, e_Season.Winter.name], list_all_regions, e_Covergroup.SageBrush.name],
+        [233, [e_Season.Spring.name, e_Season.Winter.name], e_Region.SouthEast.value, e_Covergroup.Pocosin.name],
+        [235, [e_Season.Summer.name, e_Season.Fall.name], e_Region.SouthEast.value, e_Covergroup.Pocosin.name],
+        [236, list_all_seasons, list_all_regions, e_Covergroup.PinFlaWoo.name],
+        [234, list_all_seasons, e_Region.SouthEast.value, list_all_covertypes],
+        [231, list_all_seasons, list_all_regions, [e_Covergroup.ShrubGroup.name, e_Covergroup.ShrubGroupChaparral.name]]
+    ]
+    
     con_out.shrub_eq = 23 #default
-    keys = [flinput.season, flinput.region, flinput.covergroup]
+    keys = [flinput.season.name, flinput.region.value, flinput.covergroup.name]
     for case in shrub_case_array: #loop through cases that determine which shrub equation number to use
         case_found = 1
         for key, case_entry in zip(keys, case[1:]): 
@@ -114,11 +101,20 @@ def apply_shrub_equ(flinput: FuelloadInput, con_out: ConOutput, env_var: PointDy
         The amount of shrub consumed.
     """
     
+    shrub_equation_dict = {
+        #eq num, mulitiplication factor
+        23 : 0.60,
+        231 : 0.80,
+        232 : 0.50,
+        233 : 0.90,
+        235 : 0.80,
+    }
+    
     for shrub_equ in shrub_equation_dict: #apply consumption factors
         if con_out.shrub_eq == shrub_equ:        
             return flinput.shrub * shrub_equation_dict[shrub_equ]
             
-    if con_out.shrub_eq == 234: # coastal plains special case
+    if con_out.shrub_eq == 234: # southeast, non pocosin
         percent_con = Equ_234_Per(flinput, env_var)
         return flinput.shrub * percent_con
     
@@ -176,18 +172,18 @@ def Equ_234_Per(flinput: FuelloadInput, env_var:PointDynamic):
     prescribed fires in the south. USDA Forest Service Res. Pap. SE-187.
     """
     
-    lit_load_tpa = kgsq_to_tpa(flinput.litter)/0.8 #undue modifications made for burnup
+    lit_load_tpa = kgsq_to_tpa(flinput.litter) 
     duff_load_tpa = kgsq_to_tpa(flinput.duff)
     dw10_tpa = kgsq_to_tpa(flinput.dw10)
     dw1_tpa = kgsq_to_tpa(flinput.dw1)
-    
-    non_shrub_load = max(lit_load_tpa + duff_load_tpa + dw1_tpa + dw10_tpa, 0)
-    if non_shrub_load != 0:
-        ajd_non_shrub_load = max(3.4958 + (.3833 * non_shrub_load) - (.0237 * env_var.fmois_duff*100) - (5.6075 / non_shrub_load), 0)
+    non_shrub_load = lit_load_tpa + duff_load_tpa + dw1_tpa + dw10_tpa
+    if non_shrub_load < 0.00001:
+        return 0
+    else:
+        ajd_non_shrub_load = 3.4958 + (.3833 * non_shrub_load) - (.0237 * env_var.fmois_duff*100) - (5.6075 / non_shrub_load)
     shrub_load = flinput.shrub
-
     if non_shrub_load > 0 and shrub_load > 0: 
-        return min(max((((3.2484 + 0.4322 * non_shrub_load + 0.6765 * shrub_load - 0.0276 * env_var.fmois_duff*100 - 5.0796 / non_shrub_load) - ajd_non_shrub_load) / shrub_load), 0),100)
+        return min(max((((3.2484 + (0.4322 * non_shrub_load) + (0.6765 * shrub_load) - (0.0276 * env_var.fmois_duff*100) - (5.0796 / non_shrub_load)) - ajd_non_shrub_load) / shrub_load), 0),100)
     return 0
 
 
@@ -202,6 +198,15 @@ def calc_herb_con(flinput: FuelloadInput, con_out: ConOutput):
     con_out : ConOutput
         An instance of the ConOutput class, containing the pre and post burn fuel loads.
     """
+    select_herb_equ(flinput, con_out)
+    herb_consumed = min(max(apply_herb_equ(flinput, con_out), 0), flinput.herb)
+
+    if flinput.herb != 0:
+        con_out.herb_post = flinput.herb - herb_consumed  # Post Amount
+        con_out.herb_per = (herb_consumed / flinput.herb) * 100  # Percentage
+    else:
+        herb_consumed = con_out.herb_post = con_out.herb_per = 0
+    con_out.herb_con = herb_consumed
 
 
 def select_herb_equ(flinput: FuelloadInput, con_out: ConOutput):
@@ -240,14 +245,21 @@ def apply_herb_equ(flinput: FuelloadInput, con_out: ConOutput):
     float
         The amount of herb consumed.
     """
+    
+    herb_equation_dict = { 
+        #equ_num:  factor,
+        223 : 0.9944,
+        221 : 0.9,
+        22 : 1  
+    }
+
     if con_out.herb_eq == 222:
         return Herb_Eq222(flinput)
 
     for herb_equ in herb_equation_dict:
         if con_out.herb_eq == herb_equ:
             return flinput.herb * herb_equation_dict[herb_equ]
-        else:
-            logging.warning("No herb equation found")
+
     
 def Herb_Eq222(flinput: FuelloadInput):
     """
@@ -263,7 +275,8 @@ def Herb_Eq222(flinput: FuelloadInput):
     float
         The amount of herb consumed.
     """
-    return -0.059 + (0.004 * flinput.litter) + (0.917 * flinput.herb)
+    lit_load_tpa = kgsq_to_tpa(flinput.litter)
+    return -0.059 + (0.004 * lit_load_tpa) + (0.917 * flinput.herb)
 
 
 

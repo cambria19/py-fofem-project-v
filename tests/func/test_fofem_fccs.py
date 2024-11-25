@@ -1,167 +1,126 @@
-from cffi import FFI
 import logging
 import pytest
 import csv
-import pkg_resources
-import math
-import csv
-
-from py_fofem.datatypes import e_DuffType, e_FuelCat
+import numpy as np
+import os
+from pathlib import Path
 from py_fofem.run_fofem import main
+from py_fofem import utils
+from py_fofem.datatypes import e_Covergroup
+import random
 
-#TODO test crown fire
-#TODO fix testing in sequence issue
-#make an FFI object
-ffi = FFI()
+project_root = Path(__file__).resolve().parents[2]
+fccs_fuelbeds_path =  os.path.join(project_root, "src","py_fofem","data", "fof_fccs.csv")
 
-#FFI-style headers - these files describe functions in ffi c-like format.
-headers_directory = "tests/ffi_headers"
-header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
+#make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
+num_name_dict = utils.make_fuelbed_num_nume_dict()
 
+def read_input_data(path):
+    #read in input data as dictionary
+    with open(path, mode='r', encoding='utf-8-sig') as file:
+        reader = csv.DictReader(file)
+        input_data_dict = [row for row in reader]
+    return input_data_dict
 
-for path in header_paths:
-    with open(path, 'r') as myfile:
-        source = myfile.read()
-        ffi.cdef(source)
+def read_cpp_data(path):
+    # Initialize dictionary to store data
+    cpp_data = {}
+    current_fuelbed = None
+
+    # Read the CSV file as dictionary where each fuelbed name corresponds to an array with all the data from that simualtion
+    with open(path, mode='r', newline='', encoding='utf-8') as file:
+        reader = csv.reader(file)
         
-#ffi.cdef("int myfunc(int input, int *output);")
-#path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
-path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
-c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
+        for row in reader:
+            if row[0].startswith("simulation_start"):
+                # Extract fuelbed name
+                current_fuelbed = row[0].split(": ", 1)[1]
+                # Initialize a new entry in the dictionary
+                cpp_data[current_fuelbed] = []
+            elif current_fuelbed is not None:
+                # Append data rows to the current fuelbed
+                cpp_data[current_fuelbed].append(row)
+    return cpp_data
 
-#test burn_run
-
-# fuel_moistures = [mois_1kh, mois_100h, mois_10h, mois_1h, mois_lit, mois_duff]
-# fuel moistures must follow adjustemnt pattern in the c for this to work. 100h mois = 10h mois + 0.02, 1h fmois = 10h fmois - 0.02, 1h fmois = lit fmois
-# when py_fofem is run on its own they can be whatever you want
-fuel_moistures1 = [0.15,  0.12,  0.1,  0.08, 0.1, 0.40] 
-fuel_moistures2 = [0.1,  0.12,  0.1,  0.08, 0.08, 0.10]
-fuel_moistures3 = [0.4,  0.22,  0.2,  0.18, 0.18, 0.80]
-
-#TODO fix consequtive run issue
-@pytest.mark.parametrize("lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff", 
-                         [(37.4422246, -120.8096457, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),  #pacificwest
-                          (37.4422246, -120.8096457, "2020-08-01_00:00:00", 30, 1, 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #pacificwest
-                          (33.1781212, -86.8722401, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10),  #southeast
-                          (33.1781212, -86.8722401, "2020-08-01_00:00:00", 30, 1, 50, "Natural", "PeatHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
-                          (42.3082579, -84.9200788, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40),#northeast
-                          (42.3082579, -84.9200788, "2020-08-013_00:00:00", 30, 1, 50, "Natural", "DuffLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #northeast
-                          (39.0284634, -115.0822209, "2021-10-23_00:00:00", 23, 0.5, 0, "Natural", "DuffHigh", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #interiorwest
-                          (39.0284634, -115.0822209, "2020-08-01_00:00:00", 30, 1, 50, "Natural", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #interiorwest
-                          (39.0284634, -115.0822209, "2023-04-15_00:00:00", 15, 2, 25, "Natural", "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80),#interiorwest
-                          #(42.3082579, -84.9200788, "2023-04-15_00:00:00", 15, 2, 25, "Piles", "DuffLow", 0.15,  0.12,  0.1,  0.08, 0.1, 0.40), #northeast
-                          (33.1781212, -86.8722401, "2023-04-15_00:00:00", 15, 2, 25, "Natural", "DuffLow", 0.4,  0.22,  0.2,  0.18, 0.18, 0.80), #southeast
-                          #(37.4422246, -120.8096457, "2023-04-15_00:00:00", 15, 2, 25, "Piles", "PeatLow", 0.1,  0.12,  0.1,  0.08, 0.08, 0.10), #pacificwest
-                                                                                             ])
-   
-def test_brn_run(lat, lon, date, tamb, u, per_cro_brn, fuelcat, dufftype, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff):
+def select_random_fuelbeds():
+    # select a subset of fccs fuelbeds to test fofem, minimum is 10.
+    # randomly select at least 1 fuelbed from each of the 10 covergroups
+    number_of_fuelbeds = 15 #min 10
+    num_name_dict = utils.make_fuelbed_num_nume_dict()
+    name_num_dict = {v: k for k, v in num_name_dict.items()}
+    all_fuelbed_names = utils.get_fuelbed_names()
+    all_fuelbed_nums = [name_num_dict.get(name) for name in all_fuelbed_names]
+    fccs_fuelbed_array = utils.fccs_csv_to_array()
+    all_covertypes = ["SB","SG","SGC","PC","PN","WPH","RJP","BBS","PFL","GG",""]
+    selected_fuelbeds = []
     
-    fccs_data_path = pkg_resources.resource_stream("py_fofem", "/".join(("data", "fof_fccs.csv"))).name
+    #select fuelbed for each covergroup
+    for covergroup in all_covertypes: 
+        covergroup_fuelbeds = [fuelbed[4] for fuelbed in fccs_fuelbed_array if fuelbed[22] == covergroup]
+        selected_fuelbed = random.choice(covergroup_fuelbeds)
+        selected_fuelbeds.append(int(name_num_dict.get(selected_fuelbed)))
     
-    with open(fccs_data_path, newline="") as fccs_csv:
-        fuelload_reader = csv.reader(fccs_csv, delimiter=",")
-        next(fuelload_reader)  # skip header row
-        
-        all_fuelbednames = []
-        for row in fuelload_reader: #create list of all fccs fuelbeds to test them all
-            all_fuelbednames.append(row[4])
-        
-        all_fuelbednames = ["432 Florida poisontree -- West Indian mahogany forest"] #or run test for a single fuelbed specified here, comment out this line otherwise
+    #select extra fuelbeds if needed
+    num_extra_fuelbeds = number_of_fuelbeds - len(selected_fuelbeds)
+    if num_extra_fuelbeds > 0:
+        remaining_fuelbed_nums = [num for num in all_fuelbed_nums if num not in selected_fuelbeds]
+        selected_fuelbeds.extend(random.sample(remaining_fuelbed_nums, min(num_extra_fuelbeds, len(remaining_fuelbed_nums))))
+    print(f"fuelbeds for testing = {selected_fuelbeds}")
+    return selected_fuelbeds
 
-        
+def test_fofem():    
+    project_root = Path(__file__).resolve().parents[2]
+    input_data_path = os.path.join(os.path.dirname(__file__), "test_fofem_fccs_inputdata.csv")
+    
+    input_data_dict = read_input_data(input_data_path)  
+    fuelbed_numbers = select_random_fuelbeds()
+    
     timestep = 15
-    for fuelbed_name in all_fuelbednames:
-        logging.info(f"fuelbed = {fuelbed_name}")
-        
-        #run py_fofem
-        allcon_py, season, region, gf_TotConTPA = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, tamb, u, per_cro_brn, fuelcat, dufftype)
-        
-        #set up to run cpp SpatialFOFEM
-        with open(fccs_data_path, newline="") as fccs_csv:
-            fuelload_reader = csv.reader(fccs_csv, delimiter=",")
-            next(fuelload_reader)  # skip header row
-            
-            for i, row in enumerate(fuelload_reader):
-                if row[4] == fuelbed_name:
-                    logging.debug(f'setting c loads: {i}, {row[4]}')
-                    errmess_cchar= ffi.new('char [100]')  
-                    cons_cstruct = ffi.new('d_CI *')
-                    conout_cstruct = ffi.new("d_CO *")
-                    
-                    covergroup = (row[22])
-                    #set fuelbed data in c
-                    c_fofem_lib.CI_Init(cons_cstruct)
-                    cons_cstruct.f_Duff = float(row[7])      #loads in TPA       
-                    cons_cstruct.f_DufDep = float(row[8])             
-                    cons_cstruct.f_Lit = float(row[6])          
-                    cons_cstruct.f_DW1 = float(row[11])           
-                    cons_cstruct.f_DW10 = float(row[12])           
-                    cons_cstruct.f_DW100 = float(row[13])          
-                    cons_cstruct.f_Snd_DW3 = float(row[14])      
-                    cons_cstruct.f_Snd_DW6 = 0     
-                    cons_cstruct.f_Snd_DW9 = float(row[15])
-                    cons_cstruct.f_Snd_DW20 = float(row[16])
-                    cons_cstruct.f_Rot_DW3 = float(row[17])
-                    cons_cstruct.f_Rot_DW6 = 0
-                    cons_cstruct.f_Rot_DW9 = float(row[18])
-                    cons_cstruct.f_Rot_DW20 = float(row[19])
-                    cons_cstruct.f_Herb = float(row[10])
-                    cons_cstruct.f_Shrub = float(row[9])
-                    cons_cstruct.cr_Region =  str(region)[9:].encode('ascii')
-                    cons_cstruct.cr_Season =  str(season)[9:].encode('ascii')
-                    cons_cstruct.cr_FuelCategory =  str(fuelcat).encode('ascii')
-                    cons_cstruct.cr_DufMoiMet =  b'Entire'
-                    cons_cstruct.cr_CoverGroup = str(covergroup).encode('ascii')
-                    cons_cstruct.cr_DuffType = str(dufftype).encode('ascii')
-                    cons_cstruct.f_Pc_CroBrn = per_cro_brn
-                    break
+    which_efs = "default"
+    fire_type = "wildfire" 
     
-            #set environmental variables
-            cons_cstruct.f_MoistDW10 = fmois10h*100
-            cons_cstruct.f_MoistDW1000 = fmois1kh*100
-            cons_cstruct.f_MoistDuff = fmoisduff*100
-            cons_cstruct.cr_LoadFN =  b""
-            cons_cstruct.cr_EmiFN =  b""
-            cons_cstruct.cr_FirIntFil =  b""
-            cons_cstruct.cr_BatchEqu =  b"No"
+    for test_case_num in range(0,11):
+        
+        cpp_con_data_path = os.path.join(project_root, "tests", "func", "cpp_outfiles", f"con_out_cpp{test_case_num}.csv")
+        cpp_emi_data_path = os.path.join(project_root, "tests", "func", "cpp_outfiles", f"emi_out_cpp{test_case_num}.csv")
+        cpp_con_dict = read_cpp_data(cpp_con_data_path)
+        cpp_emi_dict = read_cpp_data(cpp_emi_data_path)
+        
+        lat = float(input_data_dict[test_case_num]["lat"])
+        lon = float(input_data_dict[test_case_num]["lon"])
+        date = input_data_dict[test_case_num]["date"]
+        per_cro_brn = float(input_data_dict[test_case_num]["per_cro_brn"])
+        fuelcat = input_data_dict[test_case_num]["fuelcat"]
+        dufftype = input_data_dict[test_case_num]["dufftype"]
+        fmois1kh = float(input_data_dict[test_case_num]['fmois1kh'])
+        fmois10h = float(input_data_dict[test_case_num]['fmois10h'])
+        fmoisduff = float(input_data_dict[test_case_num]['fmoisduff'])
+        tamb = float(input_data_dict[test_case_num]["tamb"])
+        windspeed = float(input_data_dict[test_case_num]["windspeed"])
+        fmois100h = fmois10h + 0.02
+        fmois1h = fmois10h - 0.02
+        fmoislit = fmois10h - 0.02
 
-            #set sim params
-            cons_cstruct.l_MAX_TIMES =        3000 
-            cons_cstruct.f_INTENSITY =        50
-            cons_cstruct.f_IG_TIME =          60.00
-            cons_cstruct.f_WINDSPEED =        u
-            cons_cstruct.f_DEPTH =            0.3
-            cons_cstruct.f_AMBIENT_TEMP =     tamb   
-            cons_cstruct.f_R0 =               1.83
-            cons_cstruct.f_DR =               0.4
-            cons_cstruct.f_TIMESTEP =         15
-            cons_cstruct.f_CriInt =           15.0
-
-            #run cpp SpatialFOFEM
-            c_fofem_lib.do_BRN_Init()
-            c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
-            c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
-
-            logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
-            c_gf_TotConTPA = c_fofem_lib.get_gf_TotConTPA()
-            allcon_c = c_fofem_lib.get_allcon()
+        for fuelbed in fuelbed_numbers: 
+            fuelbed_name = num_name_dict.get(fuelbed)
+            logging.info(f"fuelbed = {fuelbed_name}")
+            con_data_rows = cpp_con_dict[fuelbed_name][1:]
+            cpp_con_dict[fuelbed_name] = [list(map(float, row)) for row in con_data_rows]
+            emi_data_rows = cpp_emi_dict[fuelbed_name][1:]
+            cpp_emi_dict[fuelbed_name] = [list(map(float, row)) for row in emi_data_rows]
+            
+            met_data_array = utils.generate_met_data_array(windspeed, tamb)
+            allcon_py, allemi_py, season, region, sim_length_seconds = main(lat, lon, date, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, per_cro_brn, fuelcat, dufftype, met_data_array, which_efs, fire_type, False)
+            
+            con_current_fuelbed_cpp = cpp_con_dict[fuelbed_name]
+            emi_current_fuelbed_cpp = cpp_emi_dict[fuelbed_name]
 
             #asserts     
-            for time in range(1, 30):
-                for fuelbed_index in range(20):
-                    c_value = allcon_c[(time*20)+fuelbed_index]
-                    if math.isnan(allcon_py[time][fuelbed_index]):
-                        allcon_py[time][fuelbed_index] = 0
-    
-                    assert allcon_py[time][fuelbed_index] == pytest.approx(allcon_c[(time*20)+fuelbed_index], abs = 1e-4), f"failed at index ({fuelbed_name}, {time},{fuelbed_index}), python = {allcon_py[time][fuelbed_index]}, c = {c_value}"
-                    
+            for time in range(1, len(con_current_fuelbed_cpp)):
+                for component_index in range(1, 18):
+                    if np.isnan(con_current_fuelbed_cpp[time][component_index]):
+                        con_current_fuelbed_cpp[time][component_index] = 0
+                    assert allcon_py[time][component_index] == pytest.approx(con_current_fuelbed_cpp[time][component_index], abs = 1e-5), f"failed at time: {time}, index: {component_index}, python = {allcon_py[time][component_index]}, c = {con_current_fuelbed_cpp[time][component_index]}, fuelbed = {fuelbed_name}, testcase = {test_case_num}"  
 
-
-
-
-                
-        
-
-    
-
-          
+                for chem_index in range(1,14):
+                    assert allemi_py[time][chem_index] == pytest.approx(emi_current_fuelbed_cpp[time][chem_index], abs = 1e-2), f"failed at time: {time}, index: {chem_index}, python = {allemi_py[time][chem_index]}, c = {emi_current_fuelbed_cpp[time][chem_index]}, fuelbed = {fuelbed_name}, testcase = {test_case_num}"

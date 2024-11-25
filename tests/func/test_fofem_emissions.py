@@ -1,67 +1,52 @@
 import pytest
+import os
 from cffi import FFI
+from pathlib import Path
 
-from py_fofem.datatypes import *
-from py_fofem.run_fofem import main, set_env_var, build_fuelbed, save_inital_load
-from py_fofem.herb_shrub_foliage import HSF_Mngr
-from py_fofem.burnup import brn_run
-from py_fofem.utils import tpa_to_kisq
-from py_fofem.es_calc import FIC
+from py_fofem.datatypes import e_Season, e_DuffType, e_Region, e_FuelCat, e_Covergroup, ComponentInteraction, ConOutput, Consumption, EmiOutput, Emission, EmissionFactor, PointDynamic, FuelloadInput, SigmaVals
+from py_fofem.run_fofem import set_env_var, build_fuelbed, save_inital_load
+from py_fofem.herb_shrub_foliage import hsf_manager
+from py_fofem.burnup import run_burnup
+from py_fofem.utils import tpa_to_kisq, csv_to_array
 
-
-
-#make an FFI object
-ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-headers_directory = "tests/ffi_headers"
-header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
+project_root = Path(__file__).resolve().parents[2]
+path_dylib_fofem = os.path.join(project_root,"tests","SpatialFOFEM", "build", "libspatialfofem_debug_c.dylib")
+header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_funcs.cffih")]
 
 
-for path in header_paths:
-    with open(path, 'r') as myfile:
-        source = myfile.read()
-        ffi.cdef(source)
-        
-#ffi.cdef("int myfunc(int input, int *output);")
-#TODO: make sure that dylib filenames are always correct
-#path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
-path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
-c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
+@pytest.mark.parametrize("u, tamb, dufftype, region, fuelcat, covergroup, season, metdata", [
+                                                                                    (0.3, 21, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer, 'static_metdata1.csv'),
+                                                                                    ])
 
-#test burn_run
-
-fuel_moistures1 = [0.15,  0.12,  0.10,  0.08, 0.1, 0.40] #mois_1kh, mois_100h, mois_10h, mois_1h, mois_lit, mois_duff
-fuel_moistures2 = [0.1,  0.1,  0.1,  0.05, 0.05, 0.10]
-fuel_moistures3 = [0.4,  0.3,  0.2,  0.1, 0.1, 0.80]
-
-
-@pytest.mark.parametrize("tamb, u, dufftype, region, fuelcat, covergroup, season", [
-                                                                                    (21, 0.5, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer), #tnext >= tdone, larger component will burn out this timestep
-                                                                                    (18, 5, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring), #tnow >= tlit, fuel is ignited j=0
-                                                                                    (35, 1, e_DuffType.DuffLow, e_Region.NorthEast, e_FuelCat.Piles, e_Covergroup.SageBrush, e_Season.Summer), #tnow >= tlit, fuel is ignited
-                                                                                    (40, 4.5, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall), #tnow >= tdone, larger component has burned out
-                                                                                    (15, 0, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer), #tnow < dryt, still coming up to drying temp
-                                                                                    ]) 
-def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, season):  
+def test_calc_emissions(u, tamb, dufftype, region, fuelcat, covergroup, season, metdata):
     interactions = ComponentInteraction()
     env_var = PointDynamic()
-    sim_params = GlobalStatic()
     flinput = FuelloadInput()
     con_out = ConOutput()
     con = Consumption()
-    fuel_component = FuelComponent()
     sigma_vals = SigmaVals()
     emi = Emission()
     ef = EmissionFactor()
-    expef = Expanded_EmissionFactor()
-        
+    emi_out = EmiOutput()
     
+    
+    ffi = FFI()
+        
+    for path in header_paths:
+        with open(path, 'r') as myfile:
+            source = myfile.read()
+            ffi.cdef(source)
+
+    c_fofem_lib = ffi.dlopen(path_dylib_fofem)
+        
     errmess_cchar= ffi.new('char [100]')  
     cons_cstruct = ffi.new('d_CI *')
     conout_cstruct = ffi.new("d_CO *")
     es_cstruct = c_fofem_lib.get_ES_struct()
-
+    fuel_moistures = [0.15,  0.12,  0.1,  0.08, 0.08, 0.40] #(1k, 100, 10, 1, lit, duff)
+    
     #set fuelbed data 
     c_fofem_lib.CI_Init(cons_cstruct)
     cons_cstruct.f_Duff = 5.0           #TPA,  
@@ -78,14 +63,17 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     cons_cstruct.f_Rot_DW6 = 0
     cons_cstruct.f_Rot_DW9 = 0.375
     cons_cstruct.f_Rot_DW20 = 0.375
-    cons_cstruct.f_Herb = 2.0
-    cons_cstruct.f_Shrub = 0.9
+    conout_cstruct.f_HerCon = 2.0
+    conout_cstruct.f_ShrCon = 0.9
+    conout_cstruct.f_FolCon = 0.5
+    conout_cstruct.f_BraCon = 0.5
     cons_cstruct.cr_Region =  str(region)[9:].encode('ascii')
     cons_cstruct.cr_Season =  str(season)[9:].encode('ascii')
     cons_cstruct.cr_FuelCategory =  str(fuelcat)[10:].encode('ascii')
     cons_cstruct.cr_DufMoiMet =  b'Entire'
     cons_cstruct.cr_CoverGroup = str(covergroup)[13:].encode('ascii')
-    
+    cons_cstruct.cr_DuffType = str(dufftype)[11:].encode('ascii')
+        
     flinput.litter = tpa_to_kisq(cons_cstruct.f_Lit)  # Litter
     flinput.dw1 = tpa_to_kisq(cons_cstruct.f_DW1)   # 1 Hr, 0->1/4 inch
     flinput.dw10 = tpa_to_kisq(cons_cstruct.f_DW10)   # 10 Hr, 1/4 -> 1 inch
@@ -102,10 +90,11 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     flinput.season = season  # season
     flinput.fuelcat = fuelcat
     flinput.covergroup = covergroup  # covergroup
-    cons_cstruct.cr_DuffType = str(dufftype)[11:].encode('ascii')
     
     flinput.herb = cons_cstruct.f_Herb
     flinput.shrub = cons_cstruct.f_Shrub
+    flinput.crown_branch = conout_cstruct.f_BraCon
+    flinput.crown_foliage = conout_cstruct.f_FolCon
 
     #set environmental variables
     cons_cstruct.f_MoistDW10 = 10
@@ -115,9 +104,6 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     cons_cstruct.cr_EmiFN =  b""
     cons_cstruct.cr_FirIntFil =  b""
     cons_cstruct.cr_BatchEqu =  b"No"
-    cons_cstruct.f_LitMoi = 10
-
-    fuel_moistures = [0.15000000596046448,  0.12000000476837158,  0.10000000149011612,  0.079999998211860657, 0.1, 0.40] #(1k, 100, 10, 1, lit, duff)
     set_env_var(env_var, fuel_moistures, tamb, u, 0)
     
     cons_cstruct.l_MAX_TIMES =        3000 
@@ -131,110 +117,57 @@ def test_save_consumed_amounts(tamb, u, dufftype, region, fuelcat, covergroup, s
     cons_cstruct.f_TIMESTEP =         15
     cons_cstruct.f_CriInt =           -10
     
-   
-    
+    which_efs = "default"
+    fire_type = "wildfire"
+
     c_fofem_lib.do_BRN_Init()
     c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
     c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar)
     c_gf_TotConTPA = c_fofem_lib.get_gf_TotConTPA()
-    
-    all_emi_c = c_fofem_lib.get_allemi()
-    # for i in range(3001):
-    print("c_SmoCon[0]:", all_emi_c[1])
         
-    all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
+            
+    met_data_path = os.path.join(project_root, "src", "py_fofem", "data", metdata)
+    metdat_array = csv_to_array(met_data_path)
 
     save_inital_load(con_out, flinput)
-    HSF_Mngr(flinput, con_out, env_var)
-    brn_run(all_fuels, 15, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, expef)
+    hsf_manager(flinput, con_out, env_var)
+    all_fuels = build_fuelbed(flinput, sigma_vals, env_var)
+    run_burnup(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, dufftype, emi, ef, emi_out, which_efs, fire_type)
     
-                 
-    # for timestep in range(0,100):
-        
-    #     # for fuelbed_index in range(len(all_fuels)):
-    #         assert con.all_emissions[timestep][1] == pytest.approx(all_emi_c[(timestep-1], abs = 1e-2), f"failed at index ({timestep},{fuelbed_index}), python = {con.all_consumption[timestep][fuelbed_index]}, c = {allcon_c[(timestep*20)+fuelbed_index]}"
-
+    #test save consumed amounts
+    allcon_component_c = es_cstruct.all_con_components  
+    all_emissions_c = es_cstruct.all_emissions                   
     
-
-    # print("py_CO2F:", emi.d_CO2F)
-    # print("c_CO2F:", es_cstruct.d_CO2F)
-    # # print("py_CO2S:", emi.d_CO2S)
-    # print("py_totCO2F:", emi.dN_CO2F)
-    # print("c_totCO2F:", es_cstruct.dN_CO2F)
-    # print("py_totCO2S:", emi.dN_CO2S)
-    # print("c_totCO2S:", es_cstruct.dN_CO2S)
-    
-    # for timestep in range(0,100):
-
-
-    
-    # print("c_CO2S:",es_cstruct.d_CO2S)
-    
-    
-    
-    # assert emi.d_CO2S == pytest.approx(es_cstruct.d_CO2S)
-    
-    # assert emi.d_COS == pytest.approx(es_cstruct.d_COS)
-    
-    assert con.percent_dw1ksmo == es_cstruct.d_cn_1kSmoPerCent
-
-    assert con.percent_dw100smo == es_cstruct.d_cn_100HrSmoPerCent
-
-    assert con.percent_dw10smo== es_cstruct.d_cn_10HrSmoPerCent     
-
-    assert con.percent_dw1smo== es_cstruct.d_cn_1HrSmoPerCent
-
-    assert con.percent_litsmo == es_cstruct.d_cn_LitSmoPerCent  
-    
-    assert con.percent_dwsmo == es_cstruct.d_cn_SmoConPC
-    
-    assert flinput.dw20_rot == pytest.approx(es_cstruct.d_rm_1kHr, rel = 0.01)
-    
-    assert flinput.dw100 == pytest.approx(es_cstruct.d_rm_100Hr, rel = 0.01)
-    
-    assert flinput.dw10 == pytest.approx(es_cstruct.d_rm_10Hr)
-    
-    assert flinput.dw1 == pytest.approx(es_cstruct.d_rm_1Hr)
-    
-    assert flinput.litter == pytest.approx(es_cstruct.d_rm_Lit)
-    
-    assert con.con_fla == pytest.approx(es_cstruct.d_FlaCon)
-    
-    assert con.con_smo == pytest.approx(es_cstruct.d_SmoCon, rel= 0.01)
-    
-    assert con.dw1k_con == pytest.approx(es_cstruct.d_cn_1kHr, rel = 0.01)
-    
-    assert con.dw100_con == pytest.approx(es_cstruct.d_cn_100Hr, rel = 0.01)
-    
-    assert con.dw10_con == pytest.approx(es_cstruct.d_cn_10Hr)
-    
-    assert con.dw1_con == pytest.approx(es_cstruct.d_cn_1Hr)
-    
-    assert con.lit_con == pytest.approx(es_cstruct.d_cn_Lit)
-
-    
-
-    
-    # assert con.dw1k_con == es_cstruct.d_cn_1kHr
-    
-    # assert con.dw100_con == es_cstruct.d_cn_100Hr
-
-    # assert con.dr_Cur
-    # print("py_dr_Cur:", con.dr_Cur)
-    
-    # print("py_dr_Dif:", con.dr_Dif)
-    
-    # assert con.tot_con_tpa == pytest.approx(c_gf_TotConTPA) 
-    
-    
-        
-
-
-
-
+    #test per timestep amounts            
+    for time in range(0,100):
                 
-        
+        for component_index in range(1, 18):
+            assert con.all_con_components[time][component_index] == pytest.approx(allcon_component_c[time][component_index], abs = 1e-5), f"failed at time: {time}, index: {component_index}, python = {con.all_con_components[time][component_index]}, c = {allcon_component_c[time][component_index]}"  
 
+        for chem_index in range(1,14):
+            assert emi.all_emissions[time][chem_index] ==pytest.approx(all_emissions_c[time][chem_index], abs = 1e-2), f"failed at time: {time}, index: {chem_index}, python = {emi.all_emissions[time][chem_index]}, c = {all_emissions_c[time][chem_index]}"
+
+
+    #test totals
+    assert con_out.duff_con == pytest.approx(es_cstruct.dN_DuffCon, abs = 1e-4)  # Total Duff Consumed
+    assert con_out.hsfb_con == es_cstruct.dN_HSFBCon
+    assert con_out.smo_duration == es_cstruct.d_SmoDur
+    assert con_out.fla_duration == es_cstruct.d_FlaDur
+    assert con_out.fla_con == pytest.approx(es_cstruct.dN_FlaCon, abs = 1e-4)   # Total Flame Consumed
+    assert con_out.smo_con == pytest.approx(es_cstruct.dN_SmoCon, abs = 1e-4)   # Total Smold Consumed
     
-
-          
+    assert emi_out.total_pm10_fla == pytest.approx(es_cstruct.dN_PM10F, abs = 1e-4)  # Flaming
+    assert emi_out.total_pm25_fla == pytest.approx(es_cstruct.dN_PM25F, abs = 1e-4)
+    assert emi_out.total_ch4_fla == pytest.approx(es_cstruct.dN_CH4F, abs = 1e-4)
+    assert emi_out.total_co_fla == pytest.approx(es_cstruct.dN_COF, abs = 1e-4)
+    assert emi_out.total_co2_fla == pytest.approx(es_cstruct.dN_CO2F, abs = 1e-4)
+    assert emi_out.total_nox_fla == pytest.approx(es_cstruct.dN_NOXF, abs = 1e-4)
+    assert emi_out.total_so2_fla == pytest.approx(es_cstruct.dN_SO2F, abs = 1e-4)
+    assert emi_out.total_pm10_smo == pytest.approx(es_cstruct.dN_PM10S, abs = 1e-4)  # Smoldering
+    assert emi_out.total_pm25_smo == pytest.approx(es_cstruct.dN_PM25S, abs = 1e-4) 
+    assert emi_out.total_ch4_smo == pytest.approx(es_cstruct.dN_CH4S, abs = 1e-4)
+    assert emi_out.total_co_smo == pytest.approx(es_cstruct.dN_COS, abs = 1e-4)
+    assert emi_out.total_co2_smo == pytest.approx(es_cstruct.dN_CO2S, abs = 1e-4)
+    assert emi_out.total_nox_smo == pytest.approx(es_cstruct.dN_NOXS, abs = 1e-4)
+    assert emi_out.total_so2_smo == pytest.approx(es_cstruct.dN_SO2S, abs = 1e-4)
+    

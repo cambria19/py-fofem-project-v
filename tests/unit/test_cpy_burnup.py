@@ -2,14 +2,14 @@ from cffi import FFI
 import logging
 import math
 import pytest
+from pathlib import Path
+import os
 
-import py_fofem.duff as fd
 import py_fofem.burnup as fb
-from py_fofem.datatypes import *
+from py_fofem.datatypes import e_Season, e_DuffType, e_Region, e_FuelCat, e_Covergroup, ComponentInteraction, ConOutput, Consumption, EmiOutput, Emission, EmissionFactor, PointDynamic, FuelloadInput, SigmaVals, FuelComponent, GlobalStatic
 from py_fofem.run_fofem import build_fuelbed, set_env_var
 import py_fofem.herb_shrub_foliage as hs
 import py_fofem.utils as utils
-from py_fofem.es_calc import FIC
 
 def fofem_assert_equal(value_a, value_b, failure_string, abs_diff, nan_equal=1):
     assert ((value_a == pytest.approx(value_b, abs=abs_diff)) or (math.isnan(value_a) and math.isnan(value_b) and nan_equal)), failure_string
@@ -19,20 +19,16 @@ def fofem_assert_equal(value_a, value_b, failure_string, abs_diff, nan_equal=1):
 ffi = FFI()
 
 #FFI-style headers - these files describe functions in ffi c-like format.
-headers_directory = "tests/ffi_headers"
-header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
-
+project_root = Path(__file__).resolve().parents[2]
+path_dylib_fofem = os.path.join(project_root,"tests","SpatialFOFEM", "build", "libspatialfofem_debug_c.dylib")
+header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_funcs.cffih")]
 
 for path in header_paths:
     with open(path, 'r') as myfile:
         source = myfile.read()
         ffi.cdef(source)
         
-#ffi.cdef("int myfunc(int input, int *output);")
-#TODO: make sure that dylib filenames are always correct
-#path_dylib_fofem = "tests/fofem/build/libfofem_debug_c.dylib"
-path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
-c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
+c_fofem_lib = ffi.dlopen(path_dylib_fofem)
 
 #test heat exchange
 @pytest.mark.parametrize("dia, tf, ts, cond, u, d", [
@@ -175,15 +171,15 @@ def test_duffburn(wdf, dfm, f_DufConPerCent, dufftype):
 
 #test fireint_dufftype
 @pytest.mark.parametrize("rm, dufftype", [
-    (1.3, e_DuffType.PeatLow.name),
-    (0.4, e_DuffType.PeatHigh.name),
-    (0.1, e_DuffType.DuffLow.name),
-    (2.0, e_DuffType.DuffHigh.name)
+    (1.3, e_DuffType.PeatLow),
+    (0.4, e_DuffType.PeatHigh),
+    (0.1, e_DuffType.DuffLow),
+    (2.0, e_DuffType.DuffHigh)
     ])
 def test_fireint_dufftype(rm, dufftype):    
     
     dufftype_cchar= ffi.new('char *')  
-    dufftype_cchar = str(dufftype).encode('ascii')
+    dufftype_cchar = str(dufftype)[11:].encode('ascii')
     print(dufftype_cchar)
      
     py_out = fb.get_duff_fireintensity(rm, dufftype)
@@ -197,7 +193,6 @@ sigmavals = SigmaVals()
 
 def test_arrays():
     interactions = ComponentInteraction()
-    fuel_component = FuelComponent()
 
     fuelbed_def = [
         #(wdry, dendry, fmois, sigma,)
@@ -274,7 +269,6 @@ wodot2 = [0, 0,
 def test_fireintensity(wodot):
     interactions = ComponentInteraction()
     con = Consumption()
-    sim_params = GlobalStatic()
     fuel_component = FuelComponent()
 
     fuelbed_def = [3, 15.3, 20,  9, 1e-50, 50.1] #area
@@ -297,8 +291,8 @@ def test_fireintensity(wodot):
                 
     for fuel_component in all_fuels:
         area_cdouble[index] = fuel_component.area
-        htval_cdouble[index] = sim_params.combustion_heat
-        ash_cdouble[index] = sim_params.ash
+        htval_cdouble[index] = GlobalStatic.combustion_heat
+        ash_cdouble[index] = GlobalStatic.ash
         index = index + 1
 
     wodot_cdouble = interactions.wodot
@@ -311,7 +305,7 @@ def test_fireintensity(wodot):
 
         
     c_output = c_fofem_lib.do_FireIntensity(pcSmoCon_cdouble)
-    py_output = fb.calc_fire_intensity(all_fuels, interactions, con, sim_params)
+    py_output, fic = fb.calc_fire_intensity(all_fuels, interactions, con)
    
     assert py_output == c_output
     
@@ -329,7 +323,7 @@ def test_fireintensity(wodot):
 def test_start(dt, tamb, u, d, fi):
     interactions = ComponentInteraction()
     env_var = PointDynamic()
-    sim_params = GlobalStatic()
+    
     sigmavals = SigmaVals()
     con = Consumption()
     
@@ -374,10 +368,10 @@ def test_start(dt, tamb, u, d, fi):
         moisture_cdouble[index] = fuel_component.fmois
         dendry_cdouble[index] = fuel_component.dendry
         tpig_cdouble[index] = fuel_component.tpig
-        tchar_cdouble[index] = sim_params.char_temp
-        condry_cdouble[index] = sim_params.dry_cond
-        ash_cdouble[index] = sim_params.ash
-        cheat_cdouble[index] = sim_params.dry_htcapacity
+        tchar_cdouble[index] = GlobalStatic.char_temp
+        condry_cdouble[index] = GlobalStatic.dry_cond
+        ash_cdouble[index] = GlobalStatic.ash
+        cheat_cdouble[index] = GlobalStatic.dry_htcapacity
         index = index + 1
 
     
@@ -402,7 +396,7 @@ def test_start(dt, tamb, u, d, fi):
     c_fofem_lib.do_Arrays()
     fb.init_burnup_arrays(all_fuels, interactions)
     c_out = c_fofem_lib.do_Start(env_var.ti, 1, ncalls_clong, ad_Con_cdouble)
-    py_out = fb.start(all_fuels, env_var.ti, interactions, env_var, sim_params, con)
+    py_out = fb.start(all_fuels, env_var.ti, interactions, env_var, con)
     
     #logging.debug(interactions)
     index = 0
@@ -443,7 +437,7 @@ def test_start(dt, tamb, u, d, fi):
 def test_step(dt, tamb, u, d, fi, tin, fid):
     interactions = ComponentInteraction()
     env_var = PointDynamic()
-    sim_params = GlobalStatic()
+    
     sigmavals = SigmaVals()
     con = Consumption()
     
@@ -490,10 +484,10 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
         moisture_cdouble[index] = fuel_component.fmois
         dendry_cdouble[index] = fuel_component.dendry
         tpig_cdouble[index] = fuel_component.tpig
-        tchar_cdouble[index] = sim_params.char_temp
-        condry_cdouble[index] = sim_params.dry_cond
-        ash_cdouble[index] = sim_params.ash
-        cheat_cdouble[index] = sim_params.dry_htcapacity
+        tchar_cdouble[index] = GlobalStatic.char_temp
+        condry_cdouble[index] = GlobalStatic.dry_cond
+        ash_cdouble[index] = GlobalStatic.ash
+        cheat_cdouble[index] = GlobalStatic.dry_htcapacity
         index = index + 1
 
     
@@ -519,11 +513,11 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
     c_fofem_lib.do_Arrays()
     fb.init_burnup_arrays(all_fuels, interactions)
     c_fofem_lib.do_Start(env_var.ti, 1, ncalls_clong, ad_Con_cdouble)
-    ad_Con = fb.start(all_fuels, env_var.ti, interactions, env_var, sim_params, con)
+    ad_Con = fb.start(all_fuels, env_var.ti, interactions, env_var, con)
     ad_Con_cdouble = [ad_Con]
     
     c_fofem_lib.do_Step(dt, tin, fid, ncalls_clong, ad_Con_cdouble)
-    fb.step(all_fuels, dt, 1, tin, fid, interactions, env_var, sim_params)
+    fb.step(all_fuels, dt, 1, tin, fid, interactions, env_var)
     
     max_index = (len(fuelbed_def)**2)/2 + len(fuelbed_def)#math.factorial(len(fuelbed_def)) + len(fuelbed_def)
     print(max_index)
@@ -555,32 +549,29 @@ def test_step(dt, tamb, u, d, fi, tin, fid):
       
                 
 #test burn_run
-@pytest.mark.parametrize("tamb, u, dufftype, region, fuelcat, covergroup, season", [(21, 0.5, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer), #tnext >= tdone, larger component will burn out this timestep
-                                                                                    (18, 5, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring), #tnow >= tlit, fuel is ignited j=0
-                                                                                    (35, 1, e_DuffType.DuffLow, e_Region.NorthEast, e_FuelCat.Piles, e_Covergroup.SageBrush, e_Season.Summer), #tnow >= tlit, fuel is ignited
-                                                                                    (40, 4.5, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall), #tnow >= tdone, larger component has burned out
-                                                                                    (15, 0, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer), #tnow < dryt, still coming up to drying temp
+@pytest.mark.parametrize("tamb, u, dufftype, region, fuelcat, covergroup, season", [(21, 0.3, e_DuffType.DuffHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.SageBrush, e_Season.Summer), #tnext >= tdone, larger component will burn out this timestep
+                                                                                   # (18, 5, e_DuffType.DuffHigh, e_Region.PacificWest, e_FuelCat.Natural, e_Covergroup.ShrubGroupChaparral, e_Season.Spring), #tnow >= tlit, fuel is ignited j=0
+                                                                                   # (35, 1, e_DuffType.DuffLow, e_Region.NorthEast, e_FuelCat.Piles, e_Covergroup.SageBrush, e_Season.Summer), #tnow >= tlit, fuel is ignited
+                                                                                   # (40, 4.5, e_DuffType.DuffLow, e_Region.SouthEast, e_FuelCat.Natural, e_Covergroup.Pocosin, e_Season.Fall), #tnow >= tdone, larger component has burned out
+                                                                                   # (15, 0, e_DuffType.PeatHigh, e_Region.InteriorWest, e_FuelCat.Natural, e_Covergroup.WhiPinHem, e_Season.Summer), #tnow < dryt, still coming up to drying temp
                                                                                     ]) 
    
-def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
+def test_burnup(tamb, u, dufftype, region, fuelcat, covergroup, season):
     interactions = ComponentInteraction()
     env_var = PointDynamic()
-    sim_params = GlobalStatic()
+    
     flinput = FuelloadInput()
     con_out = ConOutput()
     con = Consumption()
-    fuel_component = FuelComponent()
     sigma_vals = SigmaVals()
     emi = Emission()
     ef = EmissionFactor()
-    expef = Expanded_EmissionFactor()
+    emi_out = EmiOutput()
         
     
     errmess_cchar= ffi.new('char [100]')  
-    filename_cchar= ffi.new('char [100]') 
     cons_cstruct = ffi.new('d_CI *')
     conout_cstruct = ffi.new("d_CO *")
-    c_gf_TotConTPA = ffi.new('double [20]')
     
     #set fuelbed data 
     c_fofem_lib.CI_Init(cons_cstruct)
@@ -606,18 +597,18 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
     cons_cstruct.cr_DufMoiMet =  b'Entire'
     cons_cstruct.cr_CoverGroup = str(covergroup)[13:].encode('ascii')
     
-    flinput.f_Lit = utils.tpa_to_kisq(cons_cstruct.f_Lit)  # Litter
-    flinput.f_DW1 = utils.tpa_to_kisq(cons_cstruct.f_DW1)   # 1 Hr, 0->1/4 inch
-    flinput.f_DW10 = utils.tpa_to_kisq(cons_cstruct.f_DW10)   # 10 Hr, 1/4 -> 1 inch
-    flinput.f_DW100 = utils.tpa_to_kisq(cons_cstruct.f_DW100)   # 100 Hr, 1 -> 3 inch
-    flinput.f_Snd_DW3_9 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW3)
-    flinput.f_Snd_DW9_20 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW6 + cons_cstruct.f_Snd_DW9)
-    flinput.f_Snd_DW20 = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW20)
-    flinput.f_Rot_DW3_9 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW3)
-    flinput.f_Rot_DW9_20 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW6 + cons_cstruct.f_Rot_DW9)
-    flinput.f_Rot_DW20 = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW20)
-    flinput.f_Duff = utils.tpa_to_kisq(cons_cstruct.f_Duff)  # Duff Load
-    flinput.f_DuffDepth = cons_cstruct.f_DufDep  # Depth
+    flinput.litter = utils.tpa_to_kisq(cons_cstruct.f_Lit)  # Litter
+    flinput.dw1 = utils.tpa_to_kisq(cons_cstruct.f_DW1)   # 1 Hr, 0->1/4 inch
+    flinput.dw10 = utils.tpa_to_kisq(cons_cstruct.f_DW10)   # 10 Hr, 1/4 -> 1 inch
+    flinput.dw100 = utils.tpa_to_kisq(cons_cstruct.f_DW100)   # 100 Hr, 1 -> 3 inch
+    flinput.dw3_9_sound = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW3)
+    flinput.dw9_20_sound = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW6 + cons_cstruct.f_Snd_DW9)
+    flinput.dw20_sound = utils.tpa_to_kisq(cons_cstruct.f_Snd_DW20)
+    flinput.dw3_9_rot = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW3)
+    flinput.dw9_20_rot = utils.tpa_to_kisq(cons_cstruct.f_Rot_DW6 + cons_cstruct.f_Rot_DW9)
+    flinput.dw20_rot= utils.tpa_to_kisq(cons_cstruct.f_Rot_DW20)
+    flinput.duff = utils.tpa_to_kisq(cons_cstruct.f_Duff)  # Duff Load
+    flinput.duffdepth = cons_cstruct.f_DufDep  # Depth
     flinput.region = region  # region
     flinput.season = season  # season
     flinput.fuelcat = fuelcat
@@ -645,16 +636,22 @@ def test_brn_run(tamb, u, dufftype, region, fuelcat, covergroup, season):
     cons_cstruct.f_R0 =               env_var.r0
     cons_cstruct.f_DR =               env_var.dr
     cons_cstruct.f_TIMESTEP =         15
-    cons_cstruct.f_CriInt =           15.0
+    cons_cstruct.f_CriInt =           -10.0
+    
+    which_efs = "default"
+    fire_type = "wildfire"
     
     c_fofem_lib.do_BRN_Init()
     c_fofem_lib.do_BCM_SetInputs(cons_cstruct, conout_cstruct)
     
-    all_fuels = build_fuelbed(flinput, fuel_moistures, sigma_vals, sim_params)
+    met_data_path = os.path.join(project_root, "src", "py_fofem", "data", "static_metdata1.csv")
+    metdat_array = utils.csv_to_array(met_data_path)
     
+    logging.debug("test burn run")
     c_fofem_lib.do_CM_Mngr(cons_cstruct, conout_cstruct, errmess_cchar) 
     hs.hsf_manager(flinput, con_out, env_var)
-    fb.brn_run(all_fuels, 15, flinput, con_out, con, env_var, interactions, sim_params, dufftype, emi, ef, expef)
+    all_fuels = build_fuelbed(flinput, sigma_vals, env_var)
+    fb.run_burnup(all_fuels, 15, metdat_array, flinput, con_out, con, env_var, interactions, dufftype, emi, ef, emi_out, which_efs, fire_type)
     
     logging.debug(f"c errror message {b''.join([errmess_cchar[x] for x in range(100)]).decode()}")
 

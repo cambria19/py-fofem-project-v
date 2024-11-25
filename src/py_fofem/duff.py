@@ -1,6 +1,5 @@
 import logging
 import math
-
 from .utils import InchToMilMeter, MilMeterToInch, tpa_to_mtph
 from .datatypes import ConOutput, FuelloadInput, e_Covergroup, e_FuelCat, e_Region, PointDynamic
 from .utils import kgsq_to_tpa
@@ -72,17 +71,18 @@ def duff_eq16(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic)
     """
     lit_load_tpa = kgsq_to_tpa(flinput.litter) #undo modifications made for burnup
     duff_load_tpa = kgsq_to_tpa(flinput.duff)
-    f_WPRE = lit_load_tpa + duff_load_tpa
+    lit_duff_load = lit_load_tpa + duff_load_tpa
 
-    if f_WPRE > 0:
-        f_W = 3.4958 + (0.3833 * f_WPRE) - (0.0237 * env_var.fmois_duff*100) - (5.6075 / f_WPRE)
+    if lit_duff_load > 0:
+        new_load = 3.4958 + (0.3833 * lit_duff_load) - (0.0237 * env_var.fmois_duff*100) - (5.6075 / lit_duff_load)
     else:
-        f_W = 0
+        new_load = 0
 
-    if f_W < 0 or f_W <= lit_load_tpa or f_WPRE == 0:
+    if new_load < 0 or new_load <= lit_load_tpa or lit_duff_load == 0:
         con_out.duff_per = 0
     else:
-        con_out.duff_per = min(max(100 * ((f_W - lit_load_tpa) / (f_WPRE - lit_load_tpa)), 0), 100)
+        con_out.duff_per = min(max(100 * ((new_load - lit_load_tpa) / (lit_duff_load - lit_load_tpa)), 0), 100)
+        
 
 def duff_eq20(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
     """
@@ -205,19 +205,18 @@ def duff_eq30per(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynami
     Source: Geoff Wang, Clemson Univ. South Carolina.
     """
     
-    lit_load_tpa = kgsq_to_tpa(flinput.litter) #undo modifications made for burnup
+    lit_load_tpa = kgsq_to_tpa(flinput.litter) 
     duff_load_tpa = kgsq_to_tpa(flinput.duff)
     con_out.duff_eq = 30  #the equations number 
+    con_out.lit_eq = 30
 
     if lit_load_tpa + flinput.duff <= 0:
         return
     lit_load = tpa_to_mtph(lit_load_tpa)    # Get to Metric Tons
     duff_load = tpa_to_mtph(duff_load_tpa)  # Lit Load and Duff Load
-
-    X1_Load = lit_load + duff_load
-    X2_LitMoi = env_var.fmois_lit
+    dufflit_load = lit_load + duff_load
                           
-    tot_con = min(max(-3.893 + ( (0.944*X1_Load) - (0.078*X2_LitMoi)), 0), X1_Load) # Total amount consumed, includes litter and duff 
+    tot_con = min(max(-3.893 + ( (0.944*dufflit_load) - (0.078*env_var.fmois_lit)), 0), dufflit_load) # Total amount consumed, includes litter and duff 
     duff_con = max(tot_con - lit_load, 0)    # Tot consmd minus pre-fire Lit load 
     litter_con = tot_con - duff_con    # Litter consumed
     
@@ -231,7 +230,7 @@ def duff_eq30per(flinput: FuelloadInput, con_out: ConOutput, env_var:PointDynami
     if lit_load <= 0:
         con_out.lit_per = 0
     else:
-        con_out.lit_per = min(100.0 * (litter_con / lit_load), 100)
+        con_out.lit_per = min((litter_con / lit_load), 100) * 100
 
 
 def calc_duff_consumed(con_out: ConOutput, flinput: FuelloadInput):
@@ -328,9 +327,6 @@ def call_duff_eq(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynam
 
 
 def duff_manager(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynamic):
-    #top level duff equation, duff equations will be selected based on region, fuel catagory and covertype and then percent consumed will be calculated accordingly. 
-    # Equation numbers come from FOFEM user manual /https://www.firelab.org/sites/default/files/2021-02/FOFEM_6-7_User_Guide.pdf
-    # default equation: duff_eq2
     """
     Manage the calculation of duff consumption.
     Duff equations will be selected based on region, fuel catagory and covertype and then percent consumed will be calculated accordingly. 
@@ -347,7 +343,7 @@ def duff_manager(con_out: ConOutput, flinput: FuelloadInput, env_var: PointDynam
         Class with environmental variables.
     """
     
-    if flinput.fuelcat == e_FuelCat.Piles.name:  # calculate percent consumed for outliers
+    if flinput.fuelcat == e_FuelCat.Piles:  # calculate percent consumed for outliers
         # piles always consume 10%
         con_out.duff_eq = 17
     elif flinput.covergroup == e_Covergroup.ShrubGroupChaparral:

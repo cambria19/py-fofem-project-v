@@ -1,0 +1,12 @@
+﻿test_case_num,lat,lon,date,per_cro_brn,fuelcat,dufftype,fmois1kh,fmois10h,fmoisduff,tamb,windspeed,region,season
+0,37.4422246,-120.8096457,2021-10-23_00:00:00,0,Natural,DuffHigh,0.15,0.1,0.4,21,0.3,PacificWest,Fall
+1,37.4422246,-120.8096457,2020-08-01_00:00:00,50,Natural,DuffLow,0.15,0.1,0.4,15,0,PacificWest,Summer
+2,33.1781212,-86.87224,2020-08-01_00:00:00,50,Natural,PeatHigh,0.4,0.2,0.8,30,5,SouthEast,Summer
+3,42.3082579,-84.9200788,2021-10-23_00:00:00,0,Natural,DuffHigh,0.15,0.1,0.4,10,4,NorthEast,Fall
+4,42.3082579,-84.9200788,2020-08-13_00:00:00,0,Natural,DuffLow,0.1,0.1,0.1,18,0.3,NorthEast,Summer
+5,39.0284634,-115.0822209,2021-10-23_00:00:00,0,Natural,DuffHigh,0.4,0.2,0.8,21,1,InteriorWest,Fall
+6,39.0284634,-115.0822209,2020-08-01_00:00:00,50,Natural,DuffLow,0.15,0.1,0.4,35,1.5,InteriorWest,Summer
+7,39.0284634,-115.0822209,2023-04-15_00:00:00,25,Natural,PeatHigh,0.4,0.2,0.8,21,0.3,InteriorWest,Spring
+8,33.1781212,-86.8722401,2023-04-15_00:00:00,25,Natural,DuffLow,0.4,0.2,0.8,18,2.1,SouthEast,Spring
+9,33.1781212,-86.8722401,2023-04-15_00:00:00,0,Piles,DuffLow,0.4,0.2,0.8,18,2.1,SouthEast,Spring
+10,37.4422246,-120.8096457,2021-10-23_00:00:00,0,Slash,DuffHigh,0.15,0.1,0.4,21,0.3,PacificWest,Fall

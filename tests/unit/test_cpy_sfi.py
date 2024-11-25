@@ -1,22 +1,24 @@
 from cffi import FFI
 import logging
-import math
+import os
 import pytest
+from pathlib import Path
 from py_fofem.sfi import calc_hershr_fi, consume_hershr, consume_hershr_firstmin
 from py_fofem.datatypes import ConOutput, Consumption, GlobalStatic
 
 #make an FFI object
 ffi = FFI()
 #FFI-style headers - these files describe functions in ffi c-like format.
-headers_directory = "tests/ffi_headers"
-header_paths = [f"{headers_directory}/spatial_cffi_structs.cffih", f"{headers_directory}/spatial_cffi_funcs.cffih"]
+project_root = Path(__file__).resolve().parents[2]
+path_dylib_fofem = os.path.join(project_root,"tests","SpatialFOFEM", "build", "libspatialfofem_debug_c.dylib")
+header_paths = [os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_structs.cffih"), os.path.join(project_root,"tests","ffi_headers", "spatial_cffi_funcs.cffih")]
+
 for path in header_paths:
     with open(path, 'r') as myfile:
         source = myfile.read()
         ffi.cdef(source)
       
-path_dylib_fofem = "tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib"
-c_fofem_lib = ffi.dlopen('tests/SpatialFOFEM/build/libspatialfofem_debug_c.dylib')
+c_fofem_lib = ffi.dlopen(path_dylib_fofem)
 
 
 #Testing x_BRN_Intensity function
@@ -38,45 +40,27 @@ def test_x_BRN_Intensity(f_Con, f_Seconds):
 @pytest.mark.parametrize("f_HS, f_LWFI", [
                   (4, 50,), #Tests FireInt, f_HS < x
                   (20, 50,),
-                  (3, 50,), #Tests FireInt, f_HS < x
-                  (290, 50,)
+                  (3, 20,), #Tests FireInt, f_HS < x
+                  (290, 75,)
                    ])
 def test_HSBI_FirstMinute(f_HS, f_LWFI):
-      Con = Consumption()
-      sim_params = GlobalStatic()
       
       af_Con_cdouble = ffi.new('double *')
       af_FI_cdouble = ffi.new('double *')
 
      
-      sfi, f_hs = consume_hershr_firstmin(f_HS, sim_params)
+      first_sfi, f_hs, totcon = consume_hershr_firstmin(f_HS)
 
       c_fofem_lib.do_HSBI_FirstMinute(f_HS, f_LWFI, af_Con_cdouble, af_FI_cdouble)
 
-      assert sfi == pytest.approx(af_FI_cdouble[0])
-
-#Testing HSBI_Next function
-@pytest.mark.parametrize("lwfireint, f_HS", [
-                  (1.2, 50),
-                  (0.80, 50),
-                  (5, 30),
-                  (6, 8),
-                  (5, 20)
-                   ])
-def test_HSBI_Next(lwfireint, f_HS):
-      Con = Consumption()
-      sim_params = GlobalStatic()
-      # f_HS_cfloat = ffi.new('float *')
-      # f_LWFI_cfloat = ffi.new('float *')
-      af_Con_cdouble = ffi.new('double *')
-      af_FI_cdouble = ffi.new('double *')
-
-      f_LWFI = lwfireint
-     
-      sfi, f_hs = consume_hershr(f_HS, sim_params)
+      assert first_sfi == pytest.approx(af_FI_cdouble[0])
+      
+      load_rem = f_HS - totcon
+      next_sfi, f_hs, con = consume_hershr(load_rem)
       c_fofem_lib.do_HSBI_Next(f_LWFI, af_Con_cdouble, af_FI_cdouble)
 
-      assert sfi == pytest.approx(af_FI_cdouble[0])
+      assert next_sfi == pytest.approx(af_FI_cdouble[0])
+
 
 #Testing HSB_Get Function when f_Seconds < 60
 #@pytest.mark.parametrize("f_ShrCon, f_HerCon, f_seconds", [

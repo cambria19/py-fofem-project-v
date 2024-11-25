@@ -4,8 +4,46 @@ from enum import Enum
 import numpy as np
 from shapely.geometry import Point
 from py_fofem import utils
+import os
+
 class e_Covergroup(Enum):
-    # cover groups
+    """
+    Enumeration of cover groups for vegetation types.
+
+    Each cover group represents a vegetation category. The string values represent shorthand codes.
+
+    Attributes
+    ----------
+    SageBrush : str
+        Represents the Sagebrush cover group ("SB").
+    ShrubGroup : str
+        Represents the general Shrub Group ("SG").
+    ShrubGroupChaparral : str
+        Represents Chaparral Shrub Group ("SGC").
+    Pocosin : str
+        Represents the Pocosin vegetation type ("PC").
+    Ponderosa : str
+        Represents the Ponderosa pine type ("PN").
+    WhiPinHem : str
+        Represents White Pine and Hemlock ("WPH").
+    RedJacPin : str
+        Represents Red Jack Pine ("RJP").
+    BalBRWSpr : str
+        Represents Balsam Fir, Red Spruce, White Spruce ("BBS").
+    PinFlaWoo : str
+        Represents Pine Flatwoods ("PFL").
+    GrassGroup : str
+        Represents the Grass Group ("GG").
+    CoastPlain : str
+        Represents the Coastal Plain vegetation type ("CP").
+    CGNone : str
+        No specified cover group ("" - empty string).
+    
+    Methods
+    -------
+    list()
+        Returns a list of all cover group enumeration values.
+    """
     SageBrush = "SB"
     ShrubGroup = "SG"
     ShrubGroupChaparral = "SGC"
@@ -20,11 +58,31 @@ class e_Covergroup(Enum):
     CGNone = ""
     
     def list():
-        return list(map(lambda x: x.value, e_Covergroup._member_map_.values()))
+        return list(map(lambda x: x, e_Covergroup._member_map_))
 
 
 class e_Season(Enum):
-    # seasons
+    """
+    Enumeration for seasonal classifications
+
+    Attributes
+    ----------
+    No_Season : str
+        No specified season ("" - empty string).
+    Winter : str
+        Represents the winter season.
+    Spring : str
+        Represents the spring season.
+    Summer : str
+        Represents the summer season.
+    Fall : str
+        Represents the fall season.
+    
+    Methods
+    -------
+    list()
+        Returns a list of all season enumeration values.
+    """
     No_Season = ""
     Winter = "Winter"
     Spring = "Spring"
@@ -36,7 +94,27 @@ class e_Season(Enum):
 
 
 class e_Region(Enum):
-    # regions
+    """
+    Enumeration for regional classifications, identifying general geographic areas.
+
+    Attributes
+    ----------
+    No_Region : str
+        No specified region ("" - empty string).
+    SouthEast : str
+        Represents the Southeastern region.
+    InteriorWest : str
+        Represents the Interior Western region.
+    PacificWest : str
+        Represents the Pacific Western region.
+    NorthEast : str
+        Represents the Northeastern region.
+    
+    Methods
+    -------
+    list()
+        Returns a list of all region enumeration values.
+    """
     No_Region = ""
     SouthEast = "South East"
     InteriorWest = "Interior West"
@@ -48,7 +126,20 @@ class e_Region(Enum):
 
 
 class e_FuelCat(Enum):
-    # fuel catagories
+    """
+    Enumeration for fuel categories.
+
+    Attributes
+    ----------
+    No_Cat : str
+        No specified fuel category ("" - empty string).
+    Natural : str
+        Represents natural fuel sources.
+    Piles : str
+        Represents piles of fuel, such as branches or logs.
+    Slash : str
+        Represents slash or debris from land clearing or logging activities.
+    """
     No_Cat = ""
     Natural = "Natural"
     Piles = "Piles"
@@ -56,7 +147,22 @@ class e_FuelCat(Enum):
     
         
 class e_DuffType(Enum):
-    # duff types
+    """
+    Enumeration for duff types
+
+    Attributes
+    ----------
+    PeatLow : str
+        Low-density peat type.
+    PeatHigh : str
+        High-density peat type.
+    DuffLow : str
+        Low-density duff type.
+    DuffHigh : str
+        High-density duff type.
+    none : str
+        No specified duff type.
+    """
     PeatLow = "PeatLow"
     PeatHigh = "PeatHigh"
     DuffLow = "DuffLow"
@@ -65,6 +171,56 @@ class e_DuffType(Enum):
 
 
 class FuelloadInput: 
+    """
+    A class to handle fuel load input parameters for burnup modeling from FCCS fuelbed data.
+
+    Methods
+    -------
+    set_fuelbed_id(value)
+        Sets the fuelbed identifier.
+    set_litter(value)
+        Sets the litter load.
+    set_dw1(value)
+        Sets the 1-hour fuel load.
+    set_dw10(value)
+        Sets the 10-hour fuel load.
+    set_dw100(value)
+        Sets the 100-hour fuel load.
+    set_dw3_9_sound(value)
+        Sets the sound wood fuel load (3 to 9 inches).
+    set_dw9_20_sound(value)
+        Sets the sound wood fuel load (9 to 20 inches).
+    set_dw20_sound(value)
+        Sets the sound wood fuel load (20+ inches).
+    set_dw3_9_rot(value)
+        Sets the rotten wood fuel load (3 to 9 inches).
+    set_dw9_20_rot(value)
+        Sets the rotten wood fuel load (9 to 20 inches).
+    set_dw20_rot(value)
+        Sets the rotten wood fuel load (20+ inches).
+    set_crofol(value)
+        Sets the crown foliage load.
+    set_crobra(value)
+        Sets the crown branch load.
+    set_herb(value)
+        Sets the herbaceous vegetation load.
+    set_shrub(value)
+        Sets the shrub load.
+    set_duff(value)
+        Sets the duff load.
+    set_duffdepth(value)
+        Sets the depth of the duff layer, logging an error if the depth is outside 0-999 inches.
+    set_season(date)
+        Sets the season based on the input date string in format YYYY-MM-DD_HH:MM:SS.
+    set_fuelcat(value)
+        Sets the fuel category.
+    set_region(lat, lon)
+        Sets the region based on latitude and longitude, using a geographic region shapefile.
+    set_covergroup(value)
+        Sets the cover group, defaulting to CGNone if the input is invalid.
+    __str__()
+        Returns a string representation of the fuelbed's ID and attributes.
+    """
     def __init__(self):
         # fuel load inputs for burnup from the FCCS fuelbed data
         self.fuelbed_index = 0
@@ -149,7 +305,7 @@ class FuelloadInput:
 
     def set_duffdepth(self, value):  # 0-999
         if 0 <= float(value) <= 999:
-            self.f_duffdepth = float(value)
+            self.duffdepth = float(value)
         else:
             logging.error("Depth must be between 0 and 999")
         
@@ -169,7 +325,7 @@ class FuelloadInput:
         self.fuelcat = e_FuelCat(value)
 
     def set_region(self, lat, lon):
-        fofem_regions_shp = 'src/py_fofem/data/FOFEMregions/FOFEM_regions-polygon.shp'
+        fofem_regions_shp = os.path.join(os.path.dirname(__file__), 'data', 'region_data', 'FOFEM_regions-polygon.shp')
         regions = gpd.read_file(fofem_regions_shp)
 
         def identify_region(lat,lon, regions):
@@ -187,7 +343,7 @@ class FuelloadInput:
         try:
             self.covergroup = e_Covergroup(value)
         except ValueError:
-            self.covergroup = e_Covergroup.CGNone
+            self.covergroup = e_Covergroup("CGNone")
             logging.warning(
                 "Attempted to set an invalid Covergroup Value of " + value + ". Defaulted to CGNone"
             )
@@ -214,16 +370,12 @@ class PointDynamic:
         self.dr = 0.40000000596046448                                   # max - min value of mixing parameter
         self.percent_crownburn = 0 
 
-        
-        
     def set_fmois_dw1k(self, value):
         if 0.01 <= float(value) <= 3:
             self.fmois_dw1k = float(value)
         else:
             logging.error("1000h fuel moisture must be between 0.01 and 3")
             
-            
-        
     def set_fmois_dw100(self, value):
         if 0.01 <= float(value) <= 3:
             self.fmois_dw100 = float(value)
@@ -237,10 +389,10 @@ class PointDynamic:
             logging.error("10h fuel moisture must be between 0.01 and 2.98")
         
     def set_fmois_dw1(self, value):
-        if 0.01 <= float(value) <= 1:
+        if 0.01 <= float(value) <= 2.98:
             self.fmois_dw1 = value
         else:
-            logging.error("1h fuel moisture must be between 0.01 and 1")
+            logging.error("1h fuel moisture must be between 0.01 and 2.98")
         
     def set_fmois_lit(self, value):
         if 0.01 <= float(value) <= 1:
@@ -272,37 +424,41 @@ class PointDynamic:
 
     
 class GlobalStatic:
-    def __init__(self):
-        #simulation parameters
-        self.ntimes = 3000                                                      # total number of timesteps to perform - default to max of 3000
-        self.maxno = 20                                                         # Max number of fuel loadings allowed           
-        self.max_interactions = (self.maxno*(self.maxno +1)//2) + self.maxno    # max size of interaction arrays
-        self.maxstep = 20                                                       # max dimension of historical sequences
-        self.dry_temp = 353.0                                                   # temperature ( all components ) start drying ( K )
-        self.fi_crit = 15                                                       # fire intensity that decides smoldering vs flaming
-        self.combustion_heat = 1.86e7                                           # low heat of combustion , J / kg
-        self.sound_density = 513.0                                              # ovendry mass density, kg/cum Sound
-        self.rot_density = 224.0                                                # ovendry mass density, kg/cum Rotten
-        self.dry_htcapacity = 2750.0                                            # specific heat capacity (J / K) / kg dry mass
-        self.dry_cond = 0.133                                                   # thermal conductivity W / m  K , ovendry
-        self.snd_ignition_temp = 600.0                                          # ignition temperature , K   Sound
-        self.rot_ignition_temp = 575.0                                          # ignition temperature , K   Rotten
-        self.char_temp = 650.0                                                  # pyrolysis temperature ( K )
-        self.ash = 0.05                                                         # mineral content , fraction dry mass
-        self.comb_effi_fla = 0.97                                               # combustion efficiency, flaming
-        self.comb_effi_smo = 0.67                                               # combustion efficiency, smoldering
-        self.h2o_htcapacity = 4186.0                                            # specific heat capacity of water , J / kg K 
-        self.vap_heat = 2.177e06                                                # heat of vaporization of water , J / kg
-        self.hs_maxload60 = 10                                                  # max herb and shrub consumed in 60 seconds
-        self.hs_maxload15 = self.hs_maxload60/4                                 # max herb and shrub consumed in 15 seconds
-        self.fi_min = 0.1                                                       # minimum fire intensity required for burning
-        self.rindef = 1e30    
-        self.cri_int = -1                                                       # negative value indicates emissions calculated by es_calc, positive es_calc_new                                          
+    """
+    A static class for global simulation parameters
+    """
+    ntimes = 3000                                                      # total number of timesteps to perform - default to max of 3000
+    maxno = 20                                                         # Max number of fuel loadings allowed           
+    max_interactions = (maxno*(maxno +1)//2) + maxno                   # max size of interaction arrays
+    maxstep = 20                                                       # max dimension of historical sequences
+    dry_temp = 353.0                                                   # temperature ( all components ) start drying ( K )
+    fi_crit = 15                                                       # fire intensity that decides smoldering vs flaming
+    combustion_heat = 1.86e7                                           # low heat of combustion , J / kg
+    sound_density = 513.0                                              # ovendry mass density, kg/cum Sound
+    rot_density = 224.0                                                # ovendry mass density, kg/cum Rotten
+    dry_htcapacity = 2750.0                                            # specific heat capacity (J / K) / kg dry mass
+    dry_cond = 0.133                                                   # thermal conductivity W / m  K , ovendry
+    snd_ignition_temp = 600.0                                          # ignition temperature , K   Sound
+    rot_ignition_temp = 575.0                                          # ignition temperature , K   Rotten
+    char_temp = 650.0                                                  # pyrolysis temperature ( K )
+    ash = 0.05                                                         # mineral content , fraction dry mass
+    flaming_efficiency = 0.97                                          # combustion efficiency, flaming
+    smoldering_efficiency = 0.67                                       # combustion efficiency, smoldering
+    h2o_htcapacity = 4186.0                                            # specific heat capacity of water , J / kg K 
+    vap_heat = 2.177e06                                                # heat of vaporization of water , J / kg
+    hs_maxload60 = 10                                                  # max herb and shrub consumed in 60 seconds
+    hs_maxload15 = hs_maxload60/4                                      # max herb and shrub consumed in 15 seconds
+    fi_min = 0.1                                                       # minimum fire intensity required for burning
+    rindef = 1e30    
+    cri_int = -1                                                       # negative value indicates emissions calculated by es_calc, positive es_calc_new                                          
         
         
         
 class FuelComponent: 
-    #fuel component properties
+    """
+    Represents a fuel component, holding properties related to its physical 
+    and combustion characteristics.
+    """
     def __init__(self):
         self.ak =     0.0                  # dimensionless parameter that scales the planform area of a particle to its area of influence
         self.wdry =   0.0                  # ovendry mass loading , kg / sq m
@@ -318,31 +474,34 @@ class FuelComponent:
         self.work =   0.0                  # factor of heat transfer rate hbar * (Tfire - Tchar) that yields ddot( component )                               
 
                
-sim_params = GlobalStatic()
-#data associated with a fuel pairing
+
 class ComponentInteraction:
+    """
+    Represents the interactions between pairs of fuel components, tracking 
+    drying, ignition, and burning parameters for each interaction pair.
+    """
     def __init__(self):
-        
-        self.xmat   = np.zeros(sim_params.max_interactions)                                 # Interaction matrix
-        self.tdry   = np.full(sim_params.max_interactions, 1.0e30)                          # time of drying start of the larger of each fuel component pair
-        self.tign   = np.full(sim_params.max_interactions, 1.0e30)                          # ignition time for the larger of each fuel component pair
-        self.tout   = np.full(sim_params.max_interactions, 1.0e30)                          # burnout time of larger component of pairs
-        self.WOO    = np.zeros(sim_params.max_interactions)                                 # initial dry loading by interaction pairs
-        self.wodot  = np.zeros(sim_params.max_interactions)                                 # dry loading loss rate for larger of pair
-        self.diam   = np.zeros(sim_params.max_interactions)                                 # initial diameter , m [ by interaction pairs ]
-        self.ddot   = np.zeros(sim_params.max_interactions)                                 # diameter reduction rate , larger of pair , m / s
-        self.qcum   = np.zeros(sim_params.max_interactions)                                 # cumulative heat input to larger of pair , J / sq m
-        self.tcum   = np.zeros(sim_params.max_interactions)                                 # cumulative temp integral for qcum ( drying )
-        self.acum   = np.zeros(sim_params.max_interactions)                                 # heat pulse area for historical rate averaging
-        self.qdot   = np.zeros((sim_params.max_interactions, sim_params.maxstep))           # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
+        self.xmat   = np.zeros(GlobalStatic.max_interactions)                                 # Interaction matrix
+        self.tdry   = np.full(GlobalStatic.max_interactions, 1.0e30)                          # time of drying start of the larger of each fuel component pair
+        self.tign   = np.full(GlobalStatic.max_interactions, 1.0e30)                          # ignition time for the larger of each fuel component pair
+        self.tout   = np.full(GlobalStatic.max_interactions, 1.0e30)                          # burnout time of larger component of pairs
+        self.WOO    = np.zeros(GlobalStatic.max_interactions)                                 # initial dry loading by interaction pairs
+        self.wodot  = np.zeros(GlobalStatic.max_interactions)                                 # dry loading loss rate for larger of pair
+        self.diam   = np.zeros(GlobalStatic.max_interactions)                                 # initial diameter , m [ by interaction pairs ]
+        self.ddot   = np.zeros(GlobalStatic.max_interactions)                                 # diameter reduction rate , larger of pair , m / s
+        self.qcum   = np.zeros(GlobalStatic.max_interactions)                                 # cumulative heat input to larger of pair , J / sq m
+        self.tcum   = np.zeros(GlobalStatic.max_interactions)                                 # cumulative temp integral for qcum ( drying )
+        self.acum   = np.zeros(GlobalStatic.max_interactions)                                 # heat pulse area for historical rate averaging
+        self.qdot   = np.zeros((GlobalStatic.max_interactions, GlobalStatic.maxstep))           # history ( post ignite ) of heat transfer rate to the larger of component pair , W / sq m
 
     def __str__(self):
         return f'xmat:{str(self.xmat):s}\ntdry:{str(self.tdry):s}tign{str(self.tign):s}\ntout:{str(self.tout):s}\nWOO:{str(self.WOO):s}:\nwodot:{str(self.con_rate):s}\ndiam:{str(self.diam):s}\nddot:{str(self.ddot):s}\nqcum:{str(self.qcum):s}\ntcum:{str(self.tcum):s}\nacum:{str(self.acum):s}\nqdot:{str(self.qdot):s}'
     
                                             
 class SigmaVals:
-    # surface area to volume ratios for different woody fuel sizes and litter,
-    # default values provided
+    """
+    Surface area to volume ratios for different woody fuel sizes and litter
+    """
     def __init__(self):
         self.sigma_lit      = 8200
         self.sigma_dw1      = 1480.0
@@ -355,7 +514,15 @@ class SigmaVals:
                                                  
                                                                                              
 class Consumption:
-    # data structure for intermidiary/per time step data
+    """
+    Represents fuel consumption data over each timestep, including 
+    values for different types of fuel loads consumed and smoldering/flaming activity.
+    
+    Methods
+    -------
+    reset_con_per_dt():
+        Resets consumption values for each timestep to zero, preparing for the next timestep.
+    """
     def __init__(self):
         self.fi_fudgefac2 = 0  # fudge factors that save wodot that start trashes
         self.fi_fudgefac1 = 0  # fudge factors that save wodot that start trashes
@@ -369,109 +536,126 @@ class Consumption:
         self.dw10_con = 0              # 10h woody fuels consumed each timestep
         self.dw100_con = 0             # 100h woody fueld consumed each timestep
         self.dw1k_con = 0              # 1000h woody fuels consumed each timestep, smolder and flame
+        self.dw_con = 0                # down woody consumed each timestep
         
         self.percent_litsmo =  0       # percent of litter that was smoldering this timestep, 0 or 1)
         self.percent_dw1smo = 0        # percent of 1h that was smoldering this timestep, 0 or 1)
         self.percent_dw10smo = 0       # percent of 10h that was smoldering this timestep, 0 or 1)
         self.percent_dw100smo = 0      # percent of 100h that was smoldering this timestep, 0 or 1)
         self.percent_dw1ksmo = 0       # percent of 1000h that was smoldering this timestep, 0 to 100)
-        self.percent_dwsmo = 0         # percent of all woody and litter consumed by smoldering this timestep
+        
         self.con_fla = 0               # flaming consumed this timestep
-        self.fla_duration = 0          # flaming duration
-        self.con_smo_small = 0         # dw fuels smaller than 1k consumed by smoldering this timestep
-        self.con_smo_1k = 0            # 1k dw fuels  consumed by smoldering this timestep
         self.con_smo = 0               # all fuel consumed by smoldering this timestep
-        self.con_fla_small = 0         # dw fuels smaller than 1k consumed by flaming this timestep
-        self.con_fla_1k = 0            # 1k dw fuels  consumed by flaming this timestep
-        self.con_fla = 0               # all fuel consumed by flaming this timestep
-        self.smo_duration = 0          # smoldering duration
+        self.con_smo_dw = 0            # dw fuels consumed by smoldering this timestep
+        self.con_fla_dw = 0            # dw fuels consumed by flaming this timestep
         self.smo_per = 0               # smoldering percent
-
         self.tot_con_tpa = 0           # all consumption this timestep in Tons ac-1
         
-        #TODO clean up these names
-        self.dr_Lst = np.zeros(sim_params.maxno)                    
-        self.dr_Cur = np.zeros(sim_params.maxno)
-        self.dr_Dif = np.zeros(sim_params.maxno)
-        self.dr_Done = np.zeros(sim_params.maxno)
-        self.dr_DD = np.zeros(sim_params.maxno)
-        self.all_consumption = np.zeros((3001,sim_params.maxno))
-        self.all_emissions = np.zeros((3001, 2))
+        self.last_loads = np.zeros(GlobalStatic.maxno)                    
+        self.current_loads = np.zeros(GlobalStatic.maxno)
+        self.current_cons = np.zeros(GlobalStatic.maxno)
+        self.time_out = np.zeros(GlobalStatic.maxno)
+        
+        self.all_consumption = np.zeros((3001,GlobalStatic.maxno)) 
+        self.all_con_components = np.zeros((3001,18))
+        
+        self.reset_con_per_dt()
+        
+    def reset_con_per_dt(self):
+        self.duff_con = 0              # duff consumed this timestep  
+        self.canopy_con = 0            # canopy fuels consumed each timestep,
+        self.hershr_con = 0            # herb, shrub consumed each timestep
+        self.hsfb_con = 0              # herb,shrub,foliage, branch consumed this time step
+        self.lit_con = 0               # litter consumed each timestep
+        self.dw1_con = 0               # 1h woody fuels consumed each timestep
+        self.dw10_con = 0              # 10h woody fuels consumed each timestep
+        self.dw100_con = 0             # 100h woody fueld consumed each timestep
+        self.dw1k_con = 0              # 1000h woody fuels consumed each timestep, smolder and flame
+        self.percent_litsmo =  0       # percent of litter that was smoldering this timestep, 0 or 1)
+        self.percent_dw1smo = 0        # percent of 1h that was smoldering this timestep, 0 or 1)
+        self.percent_dw10smo = 0       # percent of 10h that was smoldering this timestep, 0 or 1)
+        self.percent_dw100smo = 0      # percent of 100h that was smoldering this timestep, 0 or 1)
+        self.percent_dw1ksmo = 0       # percent of 1000h that was smoldering this timestep, 0 to 100)
+        self.con_fla = 0               # flaming consumed this timestep
+        self.con_smo = 0               # all fuel consumed by smoldering this timestep
+        self.con_smo_dw = 0            # dw fuels consumed by smoldering this timestep
+        self.con_fla_dw = 0            # dw fuels consumed by flaming this timestep
+        self.smo_per = 0               # smoldering percent
+        self.tot_con_tpa = 0           # all consumption this timestep in Tons ac-1
+            
 
 
-
-# data structure for Emissions that gets updated every timestep
-# Emission are in g/sq m, Gram per Square meter
-# Kilowatts per square meter
 class Emission:
-    # data structure for Emissions that gets updated every timestep
-    # Emission are in g/sq m, Gram per Square meter Kilowatts per square meter
+    """
+    Represents the emissions produced by combustion processes, updated at each timestep. 
+    Emission values are measured in grams per square meter (g/m²).
+    
+    Methods
+    -------
+    reset_emi_per_dt():
+        Resets all emission values for the current timestep to zero, preparing for the next timestep.
+    """
     def __init__(self):
-        # Emissions at each timestep combined flaming + smoldering
-        self.d_PM25 = 0
-        self.d_PM10 = 0
-        self.d_CH4 = 0
-        self.d_CO2 = 0
-        self.d_CO = 0
-        self.d_NOX = 0
-        self.d_SO2 = 0
+        self.pm25_fla = 0  # Flaming Emissions at each time step
+        self.ch4_fla = 0
+        self.co_fla = 0
+        self.co2_fla = 0
+        self.pm10_fla = 0
+        self.nox_fla = 0
+        self.so2_fla = 0
 
-        self.d_PM25F = 0  # Flaming Emissions at each time step
-        self.d_CH4F = 0
-        self.d_COF = 0
-        self.d_CO2F = 0
-        self.d_PM10F = 0
-        self.d_NOXF = 0
-        self.d_SO2F = 0
+        self.pm25_smo = 0  # Smoldering Emissions at each time step
+        self.ch4_smo = 0  # THIS INCLUDES DUFF
+        self.co_smo = 0
+        self.co2_smo = 0
+        self.pm10_smo = 0
+        self.nox_smo = 0
+        self.so2_smo = 0
+        
+        self.pm25_duff = 0  # Duff Emissions at each time step
+        self.ch4_duff = 0  
+        self.co_duff = 0
+        self.co2_duff = 0
+        self.pm10_duff = 0
+        self.nox_duff = 0
+        self.so2_duff = 0
 
-        self.d_PM25S = 0  # Smoldering Emissions at each time step
-        self.d_CH4S = 0  # THIS INCLUDES DUFF
-        self.d_COS = 0
-        self.d_CO2S = 0
-        self.d_PM10S = 0
-        self.d_NOXS = 0
-        self.d_SO2S = 0
+        self.all_emissions = np.zeros((3001, 18))
+        self.reset_emi_per_dt()
+                                      
+    def reset_emi_per_dt(self):
+        self.pm25_fla = 0  # Flaming Emissions at each time step
+        self.ch4_fla = 0
+        self.co_fla = 0
+        self.co2_fla = 0
+        self.pm10_fla = 0
+        self.nox_fla = 0
+        self.so2_fla = 0
 
-        self.d_PM25S_Duff = 0  # Smoldering Duff - Only
-        self.d_CH4S_Duff = 0
-        self.d_COS_Duff = 0
-        self.d_CO2S_Duff = 0
-        self.d_PM10S_Duff = 0
-        self.d_NOXS_Duff = 0
-        self.d_SO2S_Duff = 0
-
-        # running totals
-        self.dN_PM25F = 0  # Flame Totals
-        self.dN_CH4F = 0
-        self.dN_COF = 0
-        self.dN_CO2F = 0
-        self.dN_PM10F = 0
-        self.dN_NOXF = 0
-        self.dN_SO2F = 0
-
-        self.dN_PM25S = 0  # Smoldering Totals
-        self.dN_CH4S = 0
-        self.dN_COS = 0
-        self.dN_CO2S = 0
-        self.dN_PM10S = 0
-        self.dN_NOXS = 0
-        self.dN_SO2S = 0
-
-        self.dN_PM25S_Duff = 0  # Smoldering Duff - Only
-        self.dN_CH4S_Duff = 0
-        self.dN_COS_Duff = 0
-        self.dN_CO2S_Duff = 0
-        self.dN_PM10S_Duff = 0
-        self.dN_NOXS_Duff = 0
-        self.dN_SO2S_Duff = 0
-
-        self.dN_Cnt = 0
+        self.pm25_smo = 0  # Smoldering Emissions at each time step
+        self.ch4_smo = 0  
+        self.co_smo = 0
+        self.co2_smo = 0
+        self.pm10_smo = 0
+        self.nox_smo = 0
+        self.so2_smo = 0
+        
+        self.pm25_duff = 0  # Duff Emissions at each time step
+        self.ch4_duff = 0  
+        self.co_duff = 0
+        self.co2_duff = 0
+        self.pm10_duff = 0
+        self.nox_duff = 0
+        self.so2_duff = 0
+        
 
 
 class ConOutput:
+    """
+    Represents the consumption running totals. 
+    """
     def __init__(self):
         #consumption totals and overview
-        #TODO check units
         self.final_dict = {}
         # litter
         self.lit_pre = 0  # Preburn loading
@@ -498,7 +682,10 @@ class ConOutput:
         self.dw1k_pre = 0  
         self.dw1k_con = 0  
         self.dw1k_pos = 0 
-        self.dw1k_per = 0  
+        self.dw1k_per = 0 
+        
+        self.dw_con = 0 # total down woody consumed
+         
         # Duff
         self.duff_pre = 0
         self.duff_con = 0
@@ -518,6 +705,7 @@ class ConOutput:
         self.shrub_post = 0
         self.shrub_per = 0
         self.shrub_eq = 0
+        self.hershr_per = 0
         # Foliage
         self.foliage_pre = 0
         self.foliage_con = 0
@@ -542,61 +730,64 @@ class ConOutput:
         # amount and percent consumed in Flaming and Smoldering (Ton/acre)
         self.fla_con = 0  # Total Flame Consumed
         self.smo_con = 0  # Total Smold Consumed
-        
-        self.hershr_first = 0 # Herb Shr consumed in first 60 seconds
-    
-        
+        self.percent_dw_con = 0  # Fraction of down woody consumed
 
 
 # data struct for emmission outputs
 class EmiOutput:
+    """
+    Represents the emissions running totals
+    """
     def __init__(self):
-        self.f_PM10F = 0  # Flaming
-        self.f_PM25F = 0
-        self.f_CH4F = 0
-        self.f_COF = 0
-        self.f_CO2F = 0
-        self.f_NOXF = 0
-        self.f_SO2 = 0
-        self.f_PM10S = 0  # Smoldering
-        self.f_PM25S = 0
-        self.f_CH4S = 0
-        self.f_COS = 0
-        self.f_CO2S = 0
-        self.f_NOXS = 0
-        self.f_SO2S =0
+        self.total_pm10_fla = 0  # Flaming
+        self.total_pm25_fla = 0
+        self.total_ch4_fla = 0
+        self.total_co_fla = 0
+        self.total_co2_fla = 0
+        self.total_nox_fla = 0
+        self.total_so2_fla = 0
+        self.total_pm10_smo = 0  # Smoldering
+        self.total_pm25_smo = 0
+        self.total_ch4_smo = 0
+        self.total_co_smo = 0
+        self.total_co2_smo = 0
+        self.total_nox_smo = 0
+        self.total_so2_smo =0
         self.f_PM10S_Duff = 0  # Smoldering
-        self.f_PM25S_Duff = 0
-        self.f_CH4S_Duff = 0
-        self.f_COS_Duff = 0
-        self.f_CO2S_Duff = 0
-        self.f_NOXS_Duff = 0
-        self.f_SO2S_Duff = 0
         
 class EmissionFactor:
-    # emission factors
+    """
+    Default Emission factors
+    """
     def __init__(self):
-        fuel_component = GlobalStatic()
-        self.d_duff_ef = 0
-        self.d_flame_ef = 0
-        self.d_smolder1k_ef = 0
-        self.d_pm25f = 67.4 - fuel_component.comb_effi_fla * 66.8
-        self.d_pm25s = 67.4 - fuel_component.comb_effi_smo * 66.8  
-        self.d_ch4f = 42.7 - fuel_component.comb_effi_fla * 43.2  
-        self.d_ch4s = 42.7 - fuel_component.comb_effi_smo * 43.2
-        self.d_cof = 961 - fuel_component.comb_effi_fla * 984.0
-        self.d_cos = 961 - fuel_component.comb_effi_smo * 984.0
-        self.d_co2f = fuel_component.comb_effi_fla * 1833.0
-        self.d_co2s = fuel_component.comb_effi_smo * 1833.0
-        self.d_pm10f = (67.4 - fuel_component.comb_effi_fla * 66.8 )  * 1.18
-        self.d_pm10s = (67.4 - fuel_component.comb_effi_smo * 66.8 ) * 1.18
-        self.d_noxf = 3.2
-        self.d_noxs = 0
-        self.d_so2f = 1.0
-        self.d_so2s = 1.0
+        self.pm25f = 67.4 - GlobalStatic.flaming_efficiency * 66.8
+        self.ch4f = 42.7 - GlobalStatic.flaming_efficiency * 43.2
+        self.cof = 961 - GlobalStatic.flaming_efficiency * 984.0 
+        self.co2f = GlobalStatic.flaming_efficiency * 1833.0
+        self.pm10f = (67.4 - GlobalStatic.flaming_efficiency * 66.8 )  * 1.18
+        self.noxf = 3.2
+        self.so2f = 1.0
+        
+        self.pm25s = 67.4 - GlobalStatic.smoldering_efficiency * 66.8  
+        self.ch4s = 42.7 - GlobalStatic.smoldering_efficiency * 43.2
+        self.cos = 961 - GlobalStatic.smoldering_efficiency * 984.0
+        self.co2s = GlobalStatic.smoldering_efficiency * 1833.0
+        self.pm10s = (67.4 - GlobalStatic.smoldering_efficiency * 66.8 ) * 1.18
+        self.noxs = 0
+        self.so2s = 1.0
+        
+        self.pm25d = 0
+        self.ch4d = 0
+        self.cod = 0
+        self.co2d = 0
+        self.pm10d = 0
+        self.noxd = 0
+        self.so2d = 0
 
 class Expanded_EmissionFactor:
-    # emission factors
+    """
+    Represents Emissions factors loaded from a csv (ie urbanski 2014)
+    """
     def __init__(self):
         self.gf_fPM25 = 0
         self.gf_sPM25 = 0
@@ -648,9 +839,9 @@ class Expanded_EmissionFactor:
 class e_expEF(Enum):
     RSC = "RSC"  #residual smoldering
     Woody = "Woody"
-    STFS = "STFS" #Short-term flaming and smoldering emissions
+    STFS = "STFS"        # Short-term flaming and smoldering emissions
     DuffRSC = "DuffRSC"  # duff residual smoldering component emissions
-    CWDRSC = "CWDRSC"   #coarse woody debris residual smoldering component emissions 
+    CWDRSC = "CWDRSC"    # coarse woody debris residual smoldering component emissions 
     DefFlaGrp = "3"
     DefDufGrp = "8"
     DefSmoGrp = "7"
