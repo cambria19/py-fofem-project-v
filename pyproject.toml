@@ -21,7 +21,7 @@ maintainers = [
 ]
 description = "Python version of the First Order Fire Effects Model (FOFEM). Includes consumption and emission calculations from the original cpp version, plus heatflux calculations." 
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.9"
 classifiers = [
     # How mature is this project? Common values are
     #   3 - Alpha
@@ -30,14 +30,13 @@ classifiers = [
     "Development Status :: 3 - Alpha",
 
     # Specify the Python versions you support here.
-    "Programming Language :: Python :: 3.8",
     "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
 
     # Pick your license as you wish (see also "license" above)
-    "License :: OSI Approved :: MIT License"
+    "License :: OSI Approved :: Apache Software License"
 ]
 keywords = [
     "fofem",
@@ -46,6 +45,9 @@ keywords = [
     "heatflux",
 ]
 
+[project.urls]
+Homepage = "https://github.com/wirc-sjsu/fofem_python"
+
 [project.optional-dependencies]
 tests = [
     "pytest",
@@ -53,15 +55,10 @@ tests = [
     "cffi < 2.0",
 ]
 
-[project.urls]
-Homepage = "https://github.com/wirc-sjsu/fofem_python"
-
-dynamic_context = "test_function"
-
-[project.scripts]
-do_bulk_fofem_runs = "py_fofem.bulk_fofem_runs:run_bulk_fofem"
-
 [tool.hatch.build]
 include = [
     "src/py_fofem/data/fof_fccs.csv"
 ]
+
+[project.scripts]
+do_bulk_fofem_runs = "py_fofem.bulk_fofem_runs:run_bulk_fofem"

@@ -40,6 +40,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install '.[tests]'
+          pip list
 
       - name: Install CMake
         run: |
@@ -59,7 +60,4 @@ jobs:
       - name: Run tests with coverage
         run: |
           pytest tests/unit
-          pwd
-          ls -l *
-          ls -l src/py_fofem/*
           pytest tests/func
