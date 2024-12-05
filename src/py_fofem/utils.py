@@ -5,6 +5,7 @@ import json
 import csv
 import os
 from pathlib import Path
+import importlib.resources
 
 def Ton_To_Mega(T):
     """
@@ -419,6 +420,9 @@ def make_fuelbed_num_nume_dict():
     print(f"{__file__=}")
     print(f"{Path(__file__)=}")
 
+    new_path = importlib.resources.path("py_fofem.data", "fof_fccs.csv")
+    print(f"{new_path}")
+    print(f"{os.path.isfile(new_path)}")
 
     #make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
     num_name_dict = {}
