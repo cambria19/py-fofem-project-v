@@ -412,7 +412,8 @@ def make_fuelbed_num_nume_dict():
         A dictionary where the keys are fuelbed numbers (int) and the values are
         fuelbed names (str).
     """
-    fccs_fuelbeds_path = importlib.resources.path("py_fofem.data", "fof_fccs.csv").resolve()
+    with importlib.resources.path("py_fofem.data", "fof_fccs.csv") as temp_path:
+        fccs_fuelbeds_path = temp_path.resolve()
 
     #make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
     num_name_dict = {}
