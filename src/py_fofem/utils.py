@@ -416,9 +416,9 @@ def make_fuelbed_num_nume_dict():
 
     print(f"{project_root=}")
     print(f"{fccs_fuelbeds_path=}")
+    print(f"{__file__=}")
+    print(f"{Path(__file__)=}")
 
-    print(Path(os.getcwd()))
-    print(os.path.join(os.getcwd(), "data", "fof_fccs.csv"))
 
     #make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
     num_name_dict = {}
