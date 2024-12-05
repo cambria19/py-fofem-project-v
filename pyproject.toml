@@ -55,10 +55,5 @@ tests = [
     "cffi < 2.0",
 ]
 
-[tool.hatch.build]
-include = [
-    "src/py_fofem/**"
-]
-
 [project.scripts]
 do_bulk_fofem_runs = "py_fofem.bulk_fofem_runs:run_bulk_fofem"
