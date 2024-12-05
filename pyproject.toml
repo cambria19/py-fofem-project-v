@@ -57,7 +57,7 @@ tests = [
 
 [tool.hatch.build]
 include = [
-    "src/py_fofem/data/fof_fccs.csv"
+    "src/py_fofem/**"
 ]
 
 [project.scripts]

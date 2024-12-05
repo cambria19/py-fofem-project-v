@@ -59,5 +59,7 @@ jobs:
 
       - name: Run tests with coverage
         run: |
+          pwd
+          ls -l *
           pytest tests/unit
           pytest tests/func
