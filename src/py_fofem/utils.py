@@ -413,10 +413,14 @@ def make_fuelbed_num_nume_dict():
         fuelbed names (str).
     """
     fccs_fuelbeds_path =  importlib.resources.path("py_fofem.data", "fof_fccs.csv")
+    print("toto")
+    print(fccs_fuelbeds_path)
+    print(type(fccs_fuelbeds_path))
+    print(str(fccs_fuelbeds_path))
 
     #make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
     num_name_dict = {}
-    with open(fccs_fuelbeds_path, mode='r') as fccs_file:
+    with open(str(fccs_fuelbeds_path), mode='r') as fccs_file:
         reader = csv.reader(fccs_file)
         next(reader)  # Skip header if there is one
         for row in reader:
