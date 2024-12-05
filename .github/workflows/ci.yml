@@ -60,4 +60,5 @@ jobs:
         run: |
           pytest tests/unit
           ls -l *
+          ls -l src/py_fofem/*
           pytest tests/func
