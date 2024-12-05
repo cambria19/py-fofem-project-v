@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "py_fofem"
-version = "0.0.4"
+version = "0.2.0"
 dependencies = [
     "numpy < 2.0",
     "geopandas",
@@ -21,7 +21,7 @@ maintainers = [
 ]
 description = "Python version of the First Order Fire Effects Model (FOFEM). Includes consumption and emission calculations from the original cpp version, plus heatflux calculations." 
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 classifiers = [
     # How mature is this project? Common values are
     #   3 - Alpha
@@ -30,7 +30,6 @@ classifiers = [
     "Development Status :: 3 - Alpha",
 
     # Specify the Python versions you support here.
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
