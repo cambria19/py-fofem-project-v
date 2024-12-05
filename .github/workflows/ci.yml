@@ -59,4 +59,5 @@ jobs:
       - name: Run tests with coverage
         run: |
           pytest tests/unit
+          ls -l *
           pytest tests/func

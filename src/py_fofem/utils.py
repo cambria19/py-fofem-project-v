@@ -414,6 +414,12 @@ def make_fuelbed_num_nume_dict():
     project_root = Path(__file__).resolve().parents[2]
     fccs_fuelbeds_path =  os.path.join(project_root, "src","py_fofem","data", "fof_fccs.csv")
 
+    print(f"{project_root=}")
+    print(f"{fccs_fuelbeds_path=}")
+
+    print(Path(os.getcwd()))
+    print(os.path.join(os.getcwd(), "data", "fof_fccs.csv"))
+
     #make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
     num_name_dict = {}
     with open(fccs_fuelbeds_path, mode='r') as fccs_file:
