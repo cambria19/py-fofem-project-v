@@ -2,6 +2,7 @@ import csv
 import sys
 import matplotlib.pyplot as plt
 import numpy as np
+import logging
 
 kl_print_depth = 25
 k_print_depth = 20
@@ -54,7 +55,7 @@ for time in dump_interactions:
             break
         for index in range(len(dump_interactions[time][field])):
             if not time in final_dict_py:
-                print(f"Error: {time} not in final_dict_py")
+                logging.debug(f"Error: {time} not in final_dict_py")
                 exit_now = 1
                 break
             if final_dict_c[time][field][index] !=0:
@@ -72,7 +73,7 @@ for time in dump_components:
             break
         for index in range(len(dump_components[time][field])):
             if not time in comp_dict_py:
-                print(f"Error: {time} not in comp_dict_py")
+                logging.debug(f"Error: {time} not in comp_dict_py")
                 exit_now = 1
                 break
             if comp_dict_c[time][field][index] !=0:
@@ -113,7 +114,7 @@ for time_string in dump_interactions:
         for index in range(kl_print_depth):
             py_val, c_val, delta_per = dump_interactions[time_string][field][index]
             if abs(delta_per) > 0.001:
-                print(f"\nInteractions Failed at {time_string}, {field}, {index}: py = {py_val}, c = {c_val}\n")
+                logging.debug(f"\nInteractions Failed at {time_string}, {field}, {index}: py = {py_val}, c = {c_val}\n")
                 
                 print_dump_interactions(int(time_string), field)
                     
