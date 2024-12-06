@@ -1,6 +1,4 @@
 import csv
-import pandas as pd
-import pickle
 from datetime import datetime, timedelta
 import os   
 from py_fofem.run_fofem import main
@@ -13,6 +11,7 @@ project_root = Path(__file__).resolve().parents[2]
 #model_data_path = os.path.join(project_root, "fofem_python","src","py_fofem","data", "randomtest_fofem_runs.csv")
 model_data_path = os.path.join(project_root, "fofem_python","src","py_fofem","data", "spatial_wf_fofem_inputs.csv") 
 fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python","src","py_fofem","data", "fof_fccs.csv")
+model_data_path = "/Users/jessica/Documents/fofem/fofem_run_files/spatial_wf_fofem_inputs.csv"
 
 #make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
 num_name_dict = {}
@@ -62,51 +61,59 @@ for row in model_inputs:
     windspeed = float(row[16])
     emission_factors = row[17]
     fire_type = row[18]
-    con_ob = row[19] # False if no observations (normal fofem run), float otherwise
+    load_ob = row[19] 
     
     #pre processing
     if met_dat_path == "false" or met_dat_path == "FALSE" or met_dat_path == False:
         metdat_array = utils.generate_met_data_array(windspeed, ambient_temp)
     else:
         metdat_array =  utils.csv_to_array(met_dat_path)
+        
+    if load_ob  == "false" or load_ob == "FALSE":
+        load_ob = False
+    else:
+        load_ob = float(load_ob)
 
     #run model
-    print(f"{sim_num} of {len(model_inputs)}")
-    all_consumption, all_emissions, season, region, sim_length_seconds = main(lat, lon, date_time, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, percent_crown_burn, fuelcat, dufftype, metdat_array, emission_factors, fire_type, con_ob)
-    sim_num = sim_num + 1
-    #post processing   
-    date_time = datetime.strptime(date_time, "%Y-%m-%d_%H:%M:%S")           
-    consumed_flaming = 0
-    consumed_smoldering = 0
-    for time_index in range(len(all_consumption)):
-        consumed_flaming = consumed_flaming + all_consumption[time_index][13]
-        consumed_smoldering = consumed_smoldering + all_consumption[time_index][15]
-     
-    pm25, pm10, co, co2, ch4, nox, so2 = 0, 0, 0, 0, 0, 0, 0
+    if utils.validate_all_inputs(lat, lon, date_time, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, percent_crown_burn, fuelcat, dufftype, metdat_array, emission_factors, fire_type, load_ob):
+        print(f"{sim_num} of {len(model_inputs)}")
+        all_consumption, all_emissions, season, region, sim_length_seconds = main(lat, lon, date_time, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, percent_crown_burn, fuelcat, dufftype, metdat_array, emission_factors, fire_type, load_ob)
+        sim_num = sim_num + 1
+        #post processing   
+        date_time = datetime.strptime(date_time, "%Y-%m-%d_%H:%M:%S")           
+        consumed_flaming = 0
+        consumed_smoldering = 0
+        for time_index in range(len(all_consumption)):
+            consumed_flaming = consumed_flaming + all_consumption[time_index][13]
+            consumed_smoldering = consumed_smoldering + all_consumption[time_index][15]
 
-    
-    burning = True
-    num_timesteps = int((sim_length_seconds - 60)/15)
-    for time_index in range(num_timesteps):
-        duff_fi = all_emissions[time_index][16]
-        fi = all_emissions[time_index][15] + duff_fi # Dead woody + herb + shrub + duff fire intensity (no crown)
-        pm25 += all_emissions[time_index][1] + all_emissions[time_index][8]
-        pm10 += all_emissions[time_index][5] + all_emissions[time_index][12]
-        co += all_emissions[time_index][3] + all_emissions[time_index][10]
-        co2 += all_emissions[time_index][4] + all_emissions[time_index][11]
-        ch4 += all_emissions[time_index][9] + all_emissions[time_index][2]
-        nox += all_emissions[time_index][6] + all_emissions[time_index][13]
-        so2 += all_emissions[time_index][7] + all_emissions[time_index][14]
+        pm25, pm10, co, co2, ch4, nox, so2 = 0, 0, 0, 0, 0, 0, 0
 
-        # Calculate the time for each heat flux time step
-        if time_index == 1:
-            heatflux_time = date_time + timedelta(seconds=60)
-        else:
-            heatflux_time = date_time + timedelta(seconds=time_index * 15)
-        fi_array.append([str(heatflux_time), lon, lat, fi, duff_fi])
-        model_output_list = [consumed_flaming, consumed_smoldering, pm25, pm10, co, co2, ch4, nox, so2]
-    new_row = list(row) + model_output_list
-    output_totals_array.append(new_row)
+
+        burning = True
+        num_timesteps = int((sim_length_seconds - 60)/15)
+        for time_index in range(num_timesteps + 1):
+            duff_fi = all_emissions[time_index][16]
+            fi = all_emissions[time_index][15] + duff_fi # Dead woody + herb + shrub + duff fire intensity (no crown)
+            pm25 += all_emissions[time_index][1] + all_emissions[time_index][8]
+            pm10 += all_emissions[time_index][5] + all_emissions[time_index][12]
+            co += all_emissions[time_index][3] + all_emissions[time_index][10]
+            co2 += all_emissions[time_index][4] + all_emissions[time_index][11]
+            ch4 += all_emissions[time_index][9] + all_emissions[time_index][2]
+            nox += all_emissions[time_index][6] + all_emissions[time_index][13]
+            so2 += all_emissions[time_index][7] + all_emissions[time_index][14]
+
+            # Calculate the time for each heat flux time step
+            if time_index == 1:
+                heatflux_time = date_time + timedelta(seconds=60)
+            else:
+                heatflux_time = date_time + timedelta(seconds=time_index * 15)
+            fi_array.append([str(heatflux_time), lon, lat, fi, duff_fi])
+            model_output_list = [consumed_flaming, consumed_smoldering, pm25, pm10, co, co2, ch4, nox, so2]
+        new_row = list(row) + model_output_list
+        output_totals_array.append(new_row)
+    else:
+        print("Did not pass validation")
          
 #write csvs 
 fi_out_path = os.path.join(project_root, "fofem_python", "out_files", "wf_spatial_fi.csv") 

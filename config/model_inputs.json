@@ -19,6 +19,7 @@
         "windspeed": 0.0,
         "emmision_factors": "default",
         "fire_type": "wildfire",
-        "emission_factors": "default"
+        "emission_factors": "default",
+        "load_ob": "False"
     }
 }
