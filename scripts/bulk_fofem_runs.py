@@ -4,14 +4,18 @@ import os
 from py_fofem.run_fofem import main
 import py_fofem.utils as utils
 from pathlib import Path
+import logging
 #run multiple cases in fofem 
 
+logging.basicConfig(level=logging.DEBUG)
+is_crown = "nocrown"
+is_crown = "crown"
 #define paths
 project_root = Path(__file__).resolve().parents[2]
 #model_data_path = os.path.join(project_root, "fofem_python","src","py_fofem","data", "randomtest_fofem_runs.csv")
 model_data_path = os.path.join(project_root, "fofem_python","src","py_fofem","data", "spatial_wf_fofem_inputs.csv") 
 fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python","src","py_fofem","data", "fof_fccs.csv")
-model_data_path = "/Users/jessica/Documents/fofem/fofem_run_files/spatial_wf_fofem_inputs.csv"
+model_data_path = f"/Users/jessica/Documents/fofem/fofem_run_files/spatial_wf_{is_crown}_fofem_inputs.csv"
 
 #make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
 num_name_dict = {}
@@ -40,7 +44,7 @@ output_alltimes_array = []
 output_fi_array = [] 
 fi_array = []
 sim_num = 0       
-for row in model_inputs: 
+for row in model_inputs:
     
     lat = float(row[0])
     lon = float(row[1])
@@ -53,7 +57,7 @@ for row in model_inputs:
     fmois1h = float(row[8])
     fmoislit = float(row[9])
     fmoisduff = float(row[10])
-    percent_crown_burn = float(row[11])
+    percent_crown_burn = max((float(row[11]) * 100), 0)
     fuelcat = row[12]
     dufftype = row[13]
     met_dat_path = row[14]
@@ -61,7 +65,7 @@ for row in model_inputs:
     windspeed = float(row[16])
     emission_factors = row[17]
     fire_type = row[18]
-    load_ob = row[19] 
+    load_ob = "false"
     
     #pre processing
     if met_dat_path == "false" or met_dat_path == "FALSE" or met_dat_path == False:
@@ -91,10 +95,11 @@ for row in model_inputs:
 
 
         burning = True
-        num_timesteps = int((sim_length_seconds - 60)/15)
+        num_timesteps = int((sim_length_seconds - 60)/15) + 1
         for time_index in range(num_timesteps + 1):
             duff_fi = all_emissions[time_index][16]
-            fi = all_emissions[time_index][15] + duff_fi # Dead woody + herb + shrub + duff fire intensity (no crown)
+            crown_fi = all_emissions[time_index][17]
+            fi = all_emissions[time_index][15] + duff_fi + crown_fi # Dead woody + herb + shrub + duff + crown fire intensity
             pm25 += all_emissions[time_index][1] + all_emissions[time_index][8]
             pm10 += all_emissions[time_index][5] + all_emissions[time_index][12]
             co += all_emissions[time_index][3] + all_emissions[time_index][10]
@@ -104,11 +109,9 @@ for row in model_inputs:
             so2 += all_emissions[time_index][7] + all_emissions[time_index][14]
 
             # Calculate the time for each heat flux time step
-            if time_index == 1:
-                heatflux_time = date_time + timedelta(seconds=60)
-            else:
-                heatflux_time = date_time + timedelta(seconds=time_index * 15)
-            fi_array.append([str(heatflux_time), lon, lat, fi, duff_fi])
+            heatflux_time = date_time + timedelta(seconds=(60 + (time_index * 15)))
+
+            fi_array.append([str(heatflux_time), lon, lat, fi, duff_fi, crown_fi])
             model_output_list = [consumed_flaming, consumed_smoldering, pm25, pm10, co, co2, ch4, nox, so2]
         new_row = list(row) + model_output_list
         output_totals_array.append(new_row)
@@ -116,10 +119,10 @@ for row in model_inputs:
         print("Did not pass validation")
          
 #write csvs 
-fi_out_path = os.path.join(project_root, "fofem_python", "out_files", "wf_spatial_fi.csv") 
-model_totals_path = os.path.join(project_root, "fofem_python", "out_files", "wf_spatial_runs.csv") 
+fi_out_path = os.path.join(project_root, "fofem_python", "out_files", f"wf_{is_crown}_spatial_fi.csv") 
+model_totals_path = os.path.join(project_root, "fofem_python", "out_files", f"wf_{is_crown}_spatial_runs.csv") 
 totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2"] 
-fi_headers = ["date_time", "lon", "lat", "fi", "duff_fi"]
+fi_headers = ["date_time", "lon", "lat", "fi", "duff_fi", "crown_fi"]
        
 with open(model_totals_path, mode='w', newline='') as outfile: 
     writer = csv.writer(outfile)
