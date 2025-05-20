@@ -16,9 +16,6 @@ for i in range(5):  # Adjust the range to the number of levels you're interested
 import py_fofem.utils as utils
 from py_fofem.run_fofem import main
 import py_fofem.utils as utils
-# from pathlib import Path
-#run multiple cases in fofem 
-
 
 logging.basicConfig( level=logging.DEBUG, format='%(asctime)s - %(levelname)s - %(message)s' )
 
@@ -46,14 +43,12 @@ def process_chunk(chunk, num_name_dict):
         percent_crown_burn = float(chunk_row[11])
         fuelcat = chunk_row[12]
         dufftype = chunk_row[13]
-        met_dat_path = chunk_row[14]
+        met_dat_path = False
         ambient_temp = float(chunk_row[15])
         windspeed = float(chunk_row[16])
         emission_factors = chunk_row[17]
         fire_type = chunk_row[18]
-        cellfrac_burning = chunk_row[19]
-        gf_heatflux = chunk_row[20]
-        merge_index = chunk_row[21]
+        con_ob = False
         
         #pre processing
         if met_dat_path == "false" or met_dat_path == "FALSE" or met_dat_path == False:
@@ -62,31 +57,24 @@ def process_chunk(chunk, num_name_dict):
             metdat_array =  utils.csv_to_array(met_dat_path)
 
         #run model
-        print(sim_num)
-        all_consumption, all_emissions, season, region = main(lat, lon, date_time, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, percent_crown_burn, fuelcat, dufftype, metdat_array, emission_factors, fire_type)
+        all_consumption, all_emissions, season, region, sim_length_seconds = main(lat, lon, date_time, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, percent_crown_burn, fuelcat, dufftype, metdat_array, emission_factors, fire_type, con_ob)
         sim_num = sim_num + 1
-        #post processing                 
+        #post processing 
+        date_time = datetime.strptime(date_time, "%Y-%m-%d_%H:%M:%S")                
         consumed_flaming = 0
         consumed_smoldering = 0
         for time_index in range(len(all_consumption)):
             consumed_flaming = consumed_flaming + all_consumption[time_index][13]
             consumed_smoldering = consumed_smoldering + all_consumption[time_index][15]   
             
-        pm25 = 0 
-        pm10 = 0
-        co = 0
-        co2 = 0
-        ch4 = 0
-        nox = 0
-        so2 = 0 
-        fi_max = 0
-        fi_last = 0
-        for time_index in range(len(all_emissions)):
-            fi_now = all_emissions[time_index][15]
-            if fi_now > fi_last:
-                fi_max = fi_now
-            fi_last = fi_now
-            
+        pm25, pm10, co, co2, ch4, nox, so2, fi_max, fi_last = 0, 0, 0, 0, 0, 0, 0, 0, 0
+        
+        burning = True
+        num_timesteps = int((sim_length_seconds - 60)/15)
+        for time_index in range(num_timesteps):
+            duff_fi = all_emissions[time_index][16]
+            fi_cur = all_emissions[time_index][15] + duff_fi # Dead woody + herb + shrub + duff fire intensity (no crown)
+   
             # pm25   = pm25 + all_emissions[time_index][1] + all_emissions[time_index][8]
             # pm10  = pm10 + all_emissions[time_index][5] + all_emissions[time_index][12]
             # co     = co  + all_emissions[time_index][3] + all_emissions[time_index][10]
@@ -106,9 +94,6 @@ def process_chunk(chunk, num_name_dict):
             
             #fi_row = [date_time, fuelbed_name, time_index, all_emissions[time_index][15]]
             #output_fi_array.append(fi_row)
-            
-            #get current fire intesnity for each timestep
-            fi_cur = all_emissions[time_index][15]
         
             model_output_list = [consumed_flaming, consumed_smoldering, pm25, pm10, co, co2, ch4, nox, so2, fi_cur, time_index]
             chunk_row = list(chunk_row)
@@ -118,9 +103,9 @@ def process_chunk(chunk, num_name_dict):
 
     return output_totals_chunk
     
-# Main processing function
-def process_model_inputs(model_inputs, num_name_dict, chunk_size=1000):
-    pool = mp.Pool(mp.cpu_count())
+# Main multiprocessing function
+def process_model_inputs(model_inputs, num_name_dict, chunk_size=200):
+    pool = mp.Pool(processes=8)
     results = []
 
     # Step 1: Split model inputs into chunks
@@ -131,18 +116,14 @@ def process_model_inputs(model_inputs, num_name_dict, chunk_size=1000):
         result = pool.apply_async(process_chunk, (chunk, num_name_dict))
         results.append(result)
 
-    # # Step 3: Close pool and wait for all processes to finish
-    # pool.close()
-    # pool.join()
-
-    # Step 4: Gather all results
+    # Step 3: Gather all results
     output_totals_array = []
     
     for result in results:
         output_totals_chunk = result.get()
         output_totals_array.extend(output_totals_chunk)
     
-    # Step 3: Close pool and wait for all processes to finish
+    # Step 4: Close pool and wait for all processes to finish
     pool.close()
     pool.join()
 
@@ -150,12 +131,12 @@ def process_model_inputs(model_inputs, num_name_dict, chunk_size=1000):
 
 # Write output arrays to CSV files
 def write_output_to_csv(output_totals_array):
-    # Paths to output files
-    # model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/lin-group18/CW/fireint_casestudy/fof9_5_agg_grouped10out.csv") 
-    model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/lin-group18/CW/fireint_casestudy/fofout_hf_9_57.csv") 
-
+    # Path to output files
+    model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/lin-group22/CW/Fire_Atlas_CA/creekfire/fofout_FA_creekfire.csv") 
+    # model_totals_path = '/Users/newuser/Desktop/WildfireRP/PostPros/Fire_atlas/test_fofem_run_creekfire/creekfire_FA_fofem_outputs_ORIGFCCS.csv'
+    
     # CSV headers
-    totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2", "fi", "timeidx", "cellfrac_burning", "gf_heatflux", "merge_index"]
+    totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2", "fi", "timeidx","con_ob","fire_id","hourly_growth"]
 
     # Write output_totals_array to output CSV
     with open(model_totals_path, mode='w', newline='') as outfile:
@@ -173,8 +154,10 @@ if __name__ == '__main__':
     num_name_dict = {}
     project_root = Path(__file__).resolve().parents[3]
     fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python","src","py_fofem","data", "fof_fccs.csv")
-    # model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/fof9_5_agg_grouped10.csv")  #change this to your input data csv
-    model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/FCCS_scripts/CreekFire/fromang/fofburning_hf_9_57.csv")
+    model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/fire_atlas/hdwi/growth_partitioning/creekfire_FA_fofem_inputs.csv")   #change this to your input data csv
+    # model_data_path = '/Users/newuser/Desktop/WildfireRP/PostPros/Fire_atlas/test_fofem_run_creekfire/creekfire_FA_fofem_inputs.csv'
+    
+    #make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
     with open(fccs_fuelbeds_path, mode='r') as fccs_file:
         reader = csv.reader(fccs_file)
         next(reader)  # Skip header if there is one
@@ -183,13 +166,12 @@ if __name__ == '__main__':
             num, name = num_name.split(' ', 1)
             num_name_dict[int(num)] = num_name
 
-    # Read in model inputs
+    #read in model inputs
     model_inputs = []
     with open(model_data_path, mode='r') as model_file:
         reader = csv.reader(model_file)
         header = next(reader)  # Read header
         fuelbed_name_index = header.index('fuelbed_name')
-
         # Update model data with fuelbed name instead of number and format date_time
         for row in reader:
             fuelbed_name = int(row[fuelbed_name_index])
