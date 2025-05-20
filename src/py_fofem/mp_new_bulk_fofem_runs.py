@@ -59,8 +59,7 @@ def process_chunk(chunk, num_name_dict):
         #run model
         all_consumption, all_emissions, season, region, sim_length_seconds = main(lat, lon, date_time, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, percent_crown_burn, fuelcat, dufftype, metdat_array, emission_factors, fire_type, con_ob)
         sim_num = sim_num + 1
-        #post processing 
-        date_time = datetime.strptime(date_time, "%Y-%m-%d_%H:%M:%S")                
+        #post processing               
         consumed_flaming = 0
         consumed_smoldering = 0
         for time_index in range(len(all_consumption)):
