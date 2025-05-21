@@ -103,30 +103,47 @@ def process_chunk(chunk, num_name_dict):
     return output_totals_chunk
     
 # Main multiprocessing function
-def process_model_inputs(model_inputs, num_name_dict, chunk_size=200):
-    pool = mp.Pool(processes=8)
-    results = []
+# def process_model_inputs(model_inputs, num_name_dict, chunk_size=200):
+#     pool = mp.Pool(processes=8)
+#     results = []
 
-    # Step 1: Split model inputs into chunks
+#     # Step 1: Split model inputs into chunks
+#     chunks = list(chunk_inputs(model_inputs, chunk_size))
+
+#     # Step 2: Process chunks in parallel
+#     for chunk in chunks:
+#         result = pool.apply_async(process_chunk, (chunk, num_name_dict))
+#         results.append(result)
+
+#     # Step 3: Gather all results
+#     output_totals_array = []
+    
+#     for result in results:
+#         output_totals_chunk = result.get()
+#         output_totals_array.extend(output_totals_chunk)
+    
+#     # Step 4: Close pool and wait for all processes to finish
+#     pool.close()
+#     pool.join()
+
+#     return output_totals_array
+
+def process_model_inputs(model_inputs, num_name_dict, chunk_size=50):
+    # Split model inputs into smaller chunks
     chunks = list(chunk_inputs(model_inputs, chunk_size))
-
-    # Step 2: Process chunks in parallel
-    for chunk in chunks:
-        result = pool.apply_async(process_chunk, (chunk, num_name_dict))
-        results.append(result)
-
-    # Step 3: Gather all results
-    output_totals_array = []
+    chunk_args = [(chunk, num_name_dict) for chunk in chunks]
     
-    for result in results:
-        output_totals_chunk = result.get()
-        output_totals_array.extend(output_totals_chunk)
-    
-    # Step 4: Close pool and wait for all processes to finish
-    pool.close()
-    pool.join()
+    num_processes = min(mp.cpu_count(), len(chunks))
 
+    with mp.Pool(processes=num_processes) as pool:
+        results = pool.map(process_chunk_wrapper, chunk_args, chunksize=1)
+
+    output_totals_array = [item for sublist in results for item in sublist]
     return output_totals_array
+
+def process_chunk_wrapper(args):
+    chunk, num_name_dict = args
+    return process_chunk(chunk, num_name_dict)
 
 # Write output arrays to CSV files
 def write_output_to_csv(output_totals_array):
