@@ -1431,9 +1431,7 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
     duff_consumed, available_duff = consume_duff(available_duff, duff_con_dt, env_var.ti)
     crown_fireintensity = fire_intensity_bymass(con_out.canopy_con, 60) # calc fi from crown fire
     hershr_fireintensity, available_hershr, hershr_con = consume_hershr_firstmin(available_hershr) # calc fi from herbaceous and shrubs
-    hershr_con_kg = tpa_to_kisq(hershr_con)
-    crown_con_kg = tpa_to_kisq(con_out.canopy_con) 
-    hsfb_con_kg = crown_con_kg + hershr_con_kg # all crown is consumed in first minute
+    hsfb_con_kg = tpa_to_kisq(hershr_con + con_out.canopy_con)
     env_var.fire_intensity = env_var.fire_intensity + hershr_fireintensity 
     calc_emissions(con_per_dt, emi_per_dt, emi_out, ef, interactions, flinput, con_out, all_fuel, fic, duff_consumed, hsfb_con_kg, time, which_efs, fire_type) # save consumed amounts and apply emission factors
 
@@ -1462,12 +1460,12 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
         # print("current timestep:", time)
         env_var.fire_intensity, fic = calc_fire_intensity(all_fuel, interactions, con_per_dt) 
         hershr_fireintensity, available_hershr, hershr_con = consume_hershr(available_hershr)
-        hershr_con_kg = tpa_to_kisq(hershr_con)
+        hsfb_con_kg = tpa_to_kisq(hershr_con)
         env_var.fire_intensity = env_var.fire_intensity + hershr_fireintensity
         duff_consumed, available_duff = consume_duff(available_duff, duff_con_dt, 15)  # duff that burns this time step
         if duff_consumed == 0:
             duff_fireintensity = 0
-        calc_emissions(con_per_dt, emi_per_dt, emi_out, ef, interactions, flinput, con_out, all_fuel, fic, duff_consumed, hershr_con_kg, time, which_efs, fire_type)
+        calc_emissions(con_per_dt, emi_per_dt, emi_out, ef, interactions, flinput, con_out, all_fuel, fic, duff_consumed, hsfb_con_kg, time, which_efs, fire_type)
 
         
         # save timestep data
@@ -1494,7 +1492,6 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
     
     if logger.isEnabledFor(logging.DEBUG):  
         interactions_csv.close()  
-        components_csv.close() 
-
-    sim_length_seconds = time
-    return sim_length_seconds
+        components_csv.close()  
+    
+    return time

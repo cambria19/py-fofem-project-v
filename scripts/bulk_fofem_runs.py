@@ -12,10 +12,11 @@ is_crown = "nocrown"
 is_crown = "crown"
 #define paths
 project_root = Path(__file__).resolve().parents[2]
-#model_data_path = os.path.join(project_root, "fofem_python","src","py_fofem","data", "randomtest_fofem_runs.csv")
-model_data_path = os.path.join(project_root, "fofem_python","src","py_fofem","data", "spatial_wf_fofem_inputs.csv") 
 fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python","src","py_fofem","data", "fof_fccs.csv")
-model_data_path = f"/Users/jessica/Documents/fofem/fofem_run_files/spatial_wf_{is_crown}_fofem_inputs.csv"
+model_data_path = f"YOUR PATH HERE"
+# out files
+fi_out_path = os.path.join(project_root, "fofem_python", "out_files", f"wf_{is_crown}_spatial_fi.csv") 
+model_totals_path = os.path.join(project_root, "fofem_python", "out_files", f"wf_{is_crown}_spatial_runs.csv")
 
 #make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
 num_name_dict = {}
@@ -36,7 +37,7 @@ with open(model_data_path, mode='r') as model_file:
     # Update model data with fuelbed name instead of number and format date_time
     for row in reader:
         fuelbed_name = int(float(row[fuelbed_name_index]))
-        row[fuelbed_name_index] = num_name_dict.get(fuelbed_name, '')
+        row[fuelbed_name_index] = num_name_dict.get(fuelbed_name, "-999 No Data")
         model_inputs.append(row)
  
 output_totals_array = []  
@@ -65,7 +66,11 @@ for row in model_inputs:
     windspeed = float(row[16])
     emission_factors = row[17]
     fire_type = row[18]
-    load_ob = "false"
+    
+    if is_crown == "scaled":
+        load_ob = (float(row[19]), float(row[20])) #understory, canopy
+    else:
+        load_ob = False
     
     #pre processing
     if met_dat_path == "false" or met_dat_path == "FALSE" or met_dat_path == False:
@@ -73,10 +78,6 @@ for row in model_inputs:
     else:
         metdat_array =  utils.csv_to_array(met_dat_path)
         
-    if load_ob  == "false" or load_ob == "FALSE":
-        load_ob = False
-    else:
-        load_ob = float(load_ob)
 
     #run model
     if utils.validate_all_inputs(lat, lon, date_time, fuelbed_name, timestep, fmois1kh, fmois100h, fmois10h, fmois1h, fmoislit, fmoisduff, percent_crown_burn, fuelcat, dufftype, metdat_array, emission_factors, fire_type, load_ob):
@@ -93,10 +94,9 @@ for row in model_inputs:
 
         pm25, pm10, co, co2, ch4, nox, so2 = 0, 0, 0, 0, 0, 0, 0
 
-
         burning = True
-        num_timesteps = int((sim_length_seconds - 60)/15) + 1
-        for time_index in range(num_timesteps + 1):
+        num_timesteps = min(int((sim_length_seconds - 60)/15) + 1, 3000)
+        for time_index in range(num_timesteps):
             duff_fi = all_emissions[time_index][16]
             crown_fi = all_emissions[time_index][17]
             fi = all_emissions[time_index][15] + duff_fi + crown_fi # Dead woody + herb + shrub + duff + crown fire intensity
@@ -119,9 +119,10 @@ for row in model_inputs:
         print("Did not pass validation")
          
 #write csvs 
-fi_out_path = os.path.join(project_root, "fofem_python", "out_files", f"wf_{is_crown}_spatial_fi.csv") 
-model_totals_path = os.path.join(project_root, "fofem_python", "out_files", f"wf_{is_crown}_spatial_runs.csv") 
-totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2"] 
+if is_crown == "scaled":
+    totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type", "uf_load_ob", "cf_load_ob", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2"] 
+else:
+    totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type", "consumed_flaming", "consumed_smoldering", "pm25", "pm10", "co", "co2", "ch4", "nox", "so2"] 
 fi_headers = ["date_time", "lon", "lat", "fi", "duff_fi", "crown_fi"]
        
 with open(model_totals_path, mode='w', newline='') as outfile: 
