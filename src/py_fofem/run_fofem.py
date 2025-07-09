@@ -112,7 +112,8 @@ def load_fuel_data(lat:float, lon:float, date_time:str, fuelcat:e_FuelCat, dufft
                     logging.info(f'{row[4]}')
                     row_to_flinput(flinput, row) # populate fuel loads
                     break
-    else: use_known_fuelloads(flinput, fuelbed_name, load_ob)
+    else: 
+        use_known_fuelloads(flinput, fuelbed_name, load_ob)
     
 
             

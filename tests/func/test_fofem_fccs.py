@@ -9,6 +9,8 @@ from py_fofem import utils
 from py_fofem.datatypes import e_Covergroup
 import random
 
+logging.basicConfig(level=logging.DEBUG)
+
 project_root = Path(__file__).resolve().parents[2]
 fccs_fuelbeds_path =  os.path.join(project_root, "src","py_fofem","data", "fof_fccs.csv")
 
