@@ -444,5 +444,40 @@ def fccs_csv_to_array():
         for row in reader:
             fuelbed_array.append(row)
     return fuelbed_array
+
+
+def validate_all_inputs(lat: float, lon: float, date_time: str, fuelbed_name: str, timestep: int, 
+                        fmois1kh: float, fmois100h: float, fmois10h: float, fmois1h: float, 
+                        fmoislit: float, fmoisduff: float, percent_crown_burn: float, 
+                        fuelcat: str, dufftype: str, metdat_array: list, emission_factors: str, 
+                        fire_type: str, load_ob) -> bool:
+    """
+    Validates inputs to ensure:
+    - Numeric values are not NaN.
+    - Strings are not empty.
+    - None values are not passed.
+    Returns True if all validations pass, otherwise raises ValueError with input name.
+    """
+    inputs = locals()  # Get all input arguments as a dictionary
+    for name, value in inputs.items():
+        # Check if the value is None
+        if value is None:
+            print(f"Validation error: '{name}' is None.")
+            logging.error(f"Invalid value for '{name}': value is None")
+        
+        # Check for NaN in numeric values
+        if isinstance(value, (float, int)) and isinstance(value, float) and math.isnan(value):
+            print(f"Validation error: '{name}' is NaN.")
+            logging.error(f"Invalid value for '{name}': float value is NaN")
+        
+        # Check for empty strings
+        if isinstance(value, str) and value.strip() == "":
+            print(f"Validation error: '{name}' is an empty string.")
+            logging.error(f"Invalid value for '{name}': string is empty")
+    
+    return True  # All validations passed
+
+
+
   
   

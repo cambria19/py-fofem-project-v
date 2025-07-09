@@ -250,7 +250,6 @@ def save_consumed_amounts(all_fuels:list, interactions:ComponentInteraction, con
 
         if con_per_dt.current_cons[i] > 0:
             con_per_dt.time_out = np.append(con_per_dt.time_out, d_Time)
-        con_per_dt.current_cons[i] = con_per_dt.last_loads[i] - con_per_dt.current_loads[i] #take difference sine last timestep to get acount consumed this timestep
 
         if fuel_component.sigma == sigma_vals.sigma_lit:
             flinput.litter += con_per_dt.current_loads[i]
@@ -432,7 +431,7 @@ def calc_emissions(con_per_dt:Consumption, emi_per_dt:Emission, emi_out:EmiOutpu
     duff_con : float
         The amount of duff consumed during the timestep.
     hsfb_con : float
-        The amount of herb, shrub, duff, foliage and branch consumed during the timestep.
+        The amount of herb, shrub, foliage and branch consumed during the timestep.
     time : float
         The current simulation time.
 

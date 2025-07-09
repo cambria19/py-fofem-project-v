@@ -109,7 +109,7 @@ def calc_fire_intensity(all_fuels, interactions:ComponentInteraction, con_per_dt
         row_length = i + 2  #each 'row' contains i+2 elements (i+1 elements plus 'alone' element)
         component_con_noduff = sum(interactions.wodot[interaction_index + 1 : interaction_index + row_length]) #sum dry loading loss rate of larger component for all interactions
         component_con = component_con_noduff + interactions.wodot[interaction_index]
-        component_fireintensity = (1.0 - GlobalStatic.ash) * GlobalStatic.combustion_heat * component_con * 1e-03 #non ash fuel * heat of combustion * comsumption rate * 1e-3
+        component_fireintensity = (1.0 - GlobalStatic.ash) * GlobalStatic.combustion_heat * component_con * 1e-03 #non ash fuel frac * heat of combustion * comsumption rate * 1e-3
                 
         if fuel_component.area > 1e-8:
             fuel_component.fint = component_fireintensity / fuel_component.area - component_fireintensity  # fint = correction to fi to compute local intensity that may be different due to i burning
@@ -718,7 +718,7 @@ def calc_mean_heatflux(interaction_index, tnext, dt, fire_intensity, r, tamb, di
         for mu in range(2, GlobalStatic.maxstep + 1):
             interactions.qdot[interaction_index][mu-2] = interactions.qdot[interaction_index][mu-1]
         interactions.qdot[interaction_index][GlobalStatic.maxstep-1] = heatflux
-    interactions.acum[interaction_index] = interactions.acum[interaction_index] + ((GlobalStatic.dry_cond / hb)**2 * dt) #heat pulse area for historical rate averaging
+    interactions.acum[interaction_index] = interactions.acum[interaction_index] + ((GlobalStatic.dry_cond / hb)**2 * dt) # heat pulse area for historical rate averaging
     tav1 = tnext - ignition_time
     tav2 = interactions.acum[interaction_index] / fuel_component.alfa 
     tav3 = (diameter / 4.0)**2 / fuel_component.alfa
@@ -733,10 +733,10 @@ def calc_mean_heatflux(interaction_index, tnext, dt, fire_intensity, r, tamb, di
     deltim = dt 
     for index in range(min(nspan, GlobalStatic.maxstep)-1, -1, -1):
         if index == 0:  
-            deltim = tnext - tspan - ignition_time #alone case
+            deltim = tnext - tspan - ignition_time # alone case
         if (tspan + deltim) >= tavg:
             deltim = tavg - tspan
-        qdsum = qdsum + (interactions.qdot[interaction_index][index] * deltim) #sum of heat energy since ignition
+        qdsum = qdsum + (interactions.qdot[interaction_index][index] * deltim) # sum of heat energy since ignition
         tspan = tspan + deltim
         if tspan >= tavg:
             break
@@ -1150,6 +1150,7 @@ def init_interactions(all_fuels:list, interactions:ComponentInteraction):
             area_ofinfluence = get_area_of_influence(fuel_component, interacting_component)
             interactions.xmat[interaction_index] = min(1.0, area_ofinfluence) #store cross coupling factor
             interaction_index = interaction_index + 1
+            #logging.debug(f"area of influence, i = {i}: {area_ofinfluence}")
             
         #fill in 'self interaction' with self area
         area_ofinfluence_self = get_area_of_influence(fuel_component, fuel_component) # special case where the component is interacting with itself 
@@ -1224,7 +1225,7 @@ def burnup_arrays_tocsv(fh, d_time, interactions):
     for index, array in enumerate(row):
         row[index] = np.array2string(array, max_line_width=verybignumber, formatter={'float_kind':lambda x: f'{x:E}'})[1:-1]
     
-    fh.writerow([f'{d_time:04d}'] + row)
+    fh.writerow([f'{d_time:06d}'] + row)
     
 def component_arrays_tocsv(fh, d_time, all_fuels):
     """
@@ -1271,7 +1272,7 @@ def component_arrays_tocsv(fh, d_time, all_fuels):
     
     for index, array in enumerate(row):
         row[index] = np.array2string(array, max_line_width=verybignumber, formatter={'float_kind':lambda x: f'{x:E}'})[1:-1]
-    fh.writerow([f'{d_time:04d}'] + row)
+    fh.writerow([f'{d_time:06d}'] + row)
     
 def save_component_con(con_per_dt:Consumption, con_out:ConOutput, now, time):
     """
@@ -1396,12 +1397,12 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
     """
     #### open csvs where all the data gets dumped for debugging 
     if logger.isEnabledFor(logging.DEBUG):
-        interactions_csv = open('brn_out_py.csv', 'w', newline='')
+        interactions_csv = open('/Users/jessica/Documents/fofem/fofem_python/scripts/brn_out_py.csv', 'w', newline='')
         brn_out_py = csv.writer(interactions_csv, quoting=csv.QUOTE_MINIMAL)
         brn_out_py.writerow(['time','xmat','tdry','tign','tout','WOO','wodot','diam','ddot','qcum','tcum','acum']) #write header of csv
-        components_csv = open('brn_comp_py.csv', 'w', newline='')
+        components_csv = open('/Users/jessica/Documents/fofem/fofem_python/scripts/brn_comp_py.csv', 'w', newline='')
         brn_comp_py = csv.writer(components_csv, quoting=csv.QUOTE_MINIMAL)
-        brn_comp_py.writerow(['time','wdry','fmois','dendry','sigma','alfa','tpig','flit','fout','fint','area','work','key']) #write header of csv
+        brn_comp_py.writerow(['time','wdry','fmois','dendry','sigma','alfa','tpig','flit','fout','fint','area','work']) #write header of csv
     
      
     if (GlobalStatic.ntimes == 0 & len(all_fuel) == 0): #nothing to run
@@ -1409,7 +1410,6 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
         
     init_burnup_arrays(all_fuel, interactions)
     now = 1
-    sim_length_seconds = 45000
     time = env_var.ti
     duff_con_dt, duff_burn_duration, duff_fireintensity = duff_burn(flinput.duff, env_var.fmois_duff, con_out.duff_per, dufftype) #fire intensity due to duff burning is used to up the fire intensity for fuel pieces that are burning without interacting with others (alone)
     available_duff = flinput.duff * con_out.duff_per / 100
@@ -1417,6 +1417,7 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
 
     if logger.isEnabledFor(logging.DEBUG):
         component_arrays_tocsv(brn_comp_py, 0, all_fuel)
+        burnup_arrays_tocsv(brn_out_py, 0, interactions)
     
     interaction_index = 0
     for i in range(0, len(all_fuel)+1): #loop through fuel components
@@ -1427,19 +1428,19 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
     
     start(all_fuel, time, interactions, env_var, con_per_dt)
     env_var.fire_intensity, fic = calc_fire_intensity(all_fuel, interactions, con_per_dt)
-    duff_consumed, available_duff = consume_duff(available_duff, duff_con_dt, 60)
+    duff_consumed, available_duff = consume_duff(available_duff, duff_con_dt, env_var.ti)
     crown_fireintensity = fire_intensity_bymass(con_out.canopy_con, 60) # calc fi from crown fire
     hershr_fireintensity, available_hershr, hershr_con = consume_hershr_firstmin(available_hershr) # calc fi from herbaceous and shrubs
-    hershr_con_kg = tpa_to_kisq(hershr_con)
+    hsfb_con_kg = tpa_to_kisq(hershr_con + con_out.canopy_con)
     env_var.fire_intensity = env_var.fire_intensity + hershr_fireintensity 
-    calc_emissions(con_per_dt, emi_per_dt, emi_out, ef, interactions, flinput, con_out, all_fuel, fic, duff_consumed, hershr_con_kg, time, which_efs, fire_type) # save consumed amounts and apply emission factors
+    calc_emissions(con_per_dt, emi_per_dt, emi_out, ef, interactions, flinput, con_out, all_fuel, fic, duff_consumed, hsfb_con_kg, time, which_efs, fire_type) # save consumed amounts and apply emission factors
 
         
     if (time > duff_burn_duration): # past time when duff is burned out
         duff_fireintensity = 0
     
     if logger.isEnabledFor(logging.DEBUG):
-        # save things for testing and debugging
+    # save things for testing and debugging
         burnup_arrays_tocsv(brn_out_py, time, interactions) 
         component_arrays_tocsv(brn_comp_py, time, all_fuel)
         
@@ -1459,15 +1460,15 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
         # print("current timestep:", time)
         env_var.fire_intensity, fic = calc_fire_intensity(all_fuel, interactions, con_per_dt) 
         hershr_fireintensity, available_hershr, hershr_con = consume_hershr(available_hershr)
-        hershr_con_kg = tpa_to_kisq(hershr_con)
+        hsfb_con_kg = tpa_to_kisq(hershr_con)
         env_var.fire_intensity = env_var.fire_intensity + hershr_fireintensity
         duff_consumed, available_duff = consume_duff(available_duff, duff_con_dt, 15)  # duff that burns this time step
         if duff_consumed == 0:
             duff_fireintensity = 0
-        calc_emissions(con_per_dt, emi_per_dt, emi_out, ef, interactions, flinput, con_out, all_fuel, fic, duff_consumed, hershr_con_kg, time, which_efs, fire_type)
+        calc_emissions(con_per_dt, emi_per_dt, emi_out, ef, interactions, flinput, con_out, all_fuel, fic, duff_consumed, hsfb_con_kg, time, which_efs, fire_type)
 
         
-        #save things for testing
+        # save timestep data
         for i in range (len(all_fuel)): #loop through fuel components
             con_per_dt.all_consumption[now - 1][i] = round(max(con_per_dt.current_loads[i], 0), 5) #now is 1-indexed
         save_component_con(con_per_dt, con_out, now, time)
@@ -1482,15 +1483,15 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
             if available_duff != 0:
                 continue
             break
+
     #total dw consumed
     con_out.dw_con = con_out.dw1_con + con_out.dw10_con + con_out.dw100_con + con_out.dw1k_con + con_out.lit_con
     dw_pre = con_out.dw100_pre + con_out.dw10_pre + con_out.dw1_pre + con_out.dw1k_pre + con_out.lit_pre
     if dw_pre > 0:
         con_out.percent_dw_con = (con_out.dw_con / dw_pre) * 100
-    sim_length_seconds = sim_length_seconds + 15
     
     if logger.isEnabledFor(logging.DEBUG):  
         interactions_csv.close()  
         components_csv.close()  
     
-    return sim_length_seconds
+    return time
