@@ -1,16 +1,11 @@
-build:
-	rm -rf dist
-	python -m build
+# Declare these targets as phony to avoid conflicts with files of the same name
+.PHONY: test fofem SpatialFOFEM clean_fofem clean_SpatialFOFEM code-formatting update-docs-changelog docs clean_docs
 
-upload_test:	
-	python -m twine upload --repository testpypi --verbose dist/*
+# Run all tests without coverage report
+test:
+	pytest tests
 
-debug:
-	python -m pip install --editable .
-
-import:
-	python -m pip install -U --index-url https://test.pypi.org/simple/ --no-deps py_fofem
-
+# Compile fofem C++
 fofem:
 	pwd
 	cd tests/fofem && \
@@ -20,6 +15,7 @@ fofem:
 	cmake .. && \
 	make
 
+# Compile SpatialFOFEM
 SpatialFOFEM:
 	pwd
 	cd tests/SpatialFOFEM && \
@@ -34,3 +30,22 @@ clean_fofem:
 
 clean_SpatialFOFEM:
 	rm -rvf tests/SpatialFOFEM/build
+
+# Run black code formatting
+code-formatting:
+	black --line-length 108 src/py_fofem
+	black --line-length 108 tests
+	black --line-length 108 .github/actions
+	black --line-length 108 scripts
+
+# Update documentation
+update-docs-changelog:
+	python .github/actions/update_changelog_in_docs.py
+
+# generate local documentation
+docs:
+	sphinx-build -b html docs docs/_build/html
+
+# generate local documentation
+clean_docs:
+	rm -rf docs/_build
