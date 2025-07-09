@@ -394,8 +394,8 @@ def set_emission_factors(ef:EmissionFactor, flinput:FuelloadInput, fire_type, wh
             setattr(ef, f"{species}s", default_efs[f"{species}s"])
 
     for species in species_list:
-        logging.debug("%sf = %s", species, getattr(ef, species + "f"))
-        logging.debug("%ss = %s", species, getattr(ef, species + "s"))
+        logging.debug(f"{species}f = {getattr(ef, str(species) + 'f')}")
+        logging.debug(f"{species}f = {getattr(ef, str(species) + 's')}")
     
             
 def main(lat:float, lon:float, date_time:str, fuelbed_name:str, timestep:int, fmois1kh:float, fmois100h:float, fmois10h:float, fmois1h:float, fmoislit:float, fmoisduff:float, percent_crown_burn:float, fuelcat:str, dufftype:str, metdat_array:list, which_efs:str, fire_type:str, load_ob):
