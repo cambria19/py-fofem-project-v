@@ -1,9 +1,10 @@
 # Declare these targets as phony to avoid conflicts with files of the same name
 .PHONY: test fofem SpatialFOFEM clean_fofem clean_SpatialFOFEM code-formatting update-docs-changelog docs clean_docs
 
-# Run all tests without coverage report
+# Run all tests without coverage report (must run unit and func separately)
 test:
-	pytest tests
+	pytest tests/unit
+	pytest tests/func
 
 # Compile fofem C++
 fofem:
