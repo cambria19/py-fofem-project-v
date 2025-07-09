@@ -9,9 +9,8 @@ from pathlib import Path
 #run multiple cases in fofem 
 
 #define paths
-project_root = Path(__file__).resolve().parents[2]
-#model_data_path = os.path.join(project_root, "fofem_python","src","py_fofem","data", "randomtest_fofem_runs.csv")
-model_data_path = os.path.join(project_root, "fofem_python","src","py_fofem","data", "spatial_wf_fofem_inputs.csv") 
+project_root = Path(__file__).resolve().parents[4]
+model_data_path = os.path.join(project_root, "fofem_python","src","py_fofem","data", "randomtest_fofem_runs.csv")  #change this to your input data csv
 fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python","src","py_fofem","data", "fof_fccs.csv")
 
 #make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)

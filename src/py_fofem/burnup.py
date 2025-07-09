@@ -1409,7 +1409,7 @@ def run_burnup(all_fuel, dt, metdat_array, flinput: FuelloadInput, con_out: ConO
         
     init_burnup_arrays(all_fuel, interactions)
     now = 1
-    sim_length_seconds = 50
+    sim_length_seconds = 45000
     time = env_var.ti
     duff_con_dt, duff_burn_duration, duff_fireintensity = duff_burn(flinput.duff, env_var.fmois_duff, con_out.duff_per, dufftype) #fire intensity due to duff burning is used to up the fire intensity for fuel pieces that are burning without interacting with others (alone)
     available_duff = flinput.duff * con_out.duff_per / 100
