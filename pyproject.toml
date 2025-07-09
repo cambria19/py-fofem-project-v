@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "py_fofem"
 version = "0.2.0"
 dependencies = [
-    "numpy < 2.0",
+    "numpy < 3.0",
     "geopandas",
     "setuptools",
     "pint < 1.0",
