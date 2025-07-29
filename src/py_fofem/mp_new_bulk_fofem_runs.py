@@ -72,7 +72,8 @@ def process_chunk(chunk, num_name_dict):
         num_timesteps = int((sim_length_seconds - 60)/15)
         for time_index in range(num_timesteps):
             duff_fi = all_emissions[time_index][16]
-            fi_cur = all_emissions[time_index][15] + duff_fi # Dead woody + herb + shrub + duff fire intensity (no crown)
+            crown_fi = all_emissions[time_index][17]
+            fi_cur = all_emissions[time_index][15] + duff_fi + crown_fi # Dead woody + herb + shrub + duff + crown fire intensity
    
             # pm25   = pm25 + all_emissions[time_index][1] + all_emissions[time_index][8]
             # pm10  = pm10 + all_emissions[time_index][5] + all_emissions[time_index][12]
@@ -91,9 +92,6 @@ def process_chunk(chunk, num_name_dict):
             nox    = all_emissions[time_index][6] + all_emissions[time_index][13]
             so2    = all_emissions[time_index][7] + all_emissions[time_index][14]
             
-            #fi_row = [date_time, fuelbed_name, time_index, all_emissions[time_index][15]]
-            #output_fi_array.append(fi_row)
-        
             model_output_list = [consumed_flaming, consumed_smoldering, pm25, pm10, co, co2, ch4, nox, so2, fi_cur, time_index]
             chunk_row = list(chunk_row)
             new_row = chunk_row[:-3] + model_output_list + chunk_row[-3:]
@@ -102,31 +100,6 @@ def process_chunk(chunk, num_name_dict):
 
     return output_totals_chunk
     
-# Main multiprocessing function
-# def process_model_inputs(model_inputs, num_name_dict, chunk_size=200):
-#     pool = mp.Pool(processes=8)
-#     results = []
-
-#     # Step 1: Split model inputs into chunks
-#     chunks = list(chunk_inputs(model_inputs, chunk_size))
-
-#     # Step 2: Process chunks in parallel
-#     for chunk in chunks:
-#         result = pool.apply_async(process_chunk, (chunk, num_name_dict))
-#         results.append(result)
-
-#     # Step 3: Gather all results
-#     output_totals_array = []
-    
-#     for result in results:
-#         output_totals_chunk = result.get()
-#         output_totals_array.extend(output_totals_chunk)
-    
-#     # Step 4: Close pool and wait for all processes to finish
-#     pool.close()
-#     pool.join()
-
-#     return output_totals_array
 
 def process_model_inputs(model_inputs, num_name_dict, chunk_size=50):
     # Split model inputs into smaller chunks
