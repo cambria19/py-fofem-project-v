@@ -9,10 +9,10 @@ import logging
 import multiprocessing as mp
 from pathlib import Path
 current_path = Path(__file__).resolve()
-print(f"Resolved path: {current_path}")
+# print(f"Resolved path: {current_path}")
 
-for i in range(5):  # Adjust the range to the number of levels you're interested in
-    print(f"Parent[{i}]: {current_path.parents[i]}")
+# for i in range(5):  # Adjust the range to the number of levels you're interested in
+#     print(f"Parent[{i}]: {current_path.parents[i]}")
 import py_fofem.utils as utils
 from py_fofem.run_fofem import main
 import py_fofem.utils as utils
@@ -68,6 +68,7 @@ def process_chunk(chunk, num_name_dict):
         for time_index in range(len(all_consumption)):
             consumed_flaming = consumed_flaming + all_consumption[time_index][13]
             consumed_smoldering = consumed_smoldering + all_consumption[time_index][15] 
+            # print('smoldering consumption this timestep:', all_consumption[time_index][15])
             
             
         pm25, pm10, co, co2, ch4, nox, so2, fi_max, fi_last = 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -77,7 +78,8 @@ def process_chunk(chunk, num_name_dict):
         for time_index in range(num_timesteps):
             duff_fi = all_emissions[time_index][16]
             crown_fi = all_emissions[time_index][17]
-            fi_cur = all_emissions[time_index][15] + duff_fi + crown_fi # Dead woody + herb + shrub + duff + crown fire intensity
+            # print(f"Time index: {time_index}, crown fi: {crown_fi}")
+            fi_cur = all_emissions[time_index][15] + duff_fi # Dead woody + herb + shrub + duff + crown fire intensity
             
             #output flaming/smoldering emissions at each timestep
             pm25_fla   = all_emissions[time_index][1] 
@@ -94,8 +96,9 @@ def process_chunk(chunk, num_name_dict):
             nox_smo    = all_emissions[time_index][13]
             so2_fla    = all_emissions[time_index][7] 
             so2_smo    = all_emissions[time_index][14]
+            # print('smoldering so2 emi:', so2_smo)
 
-            model_output_list = [consumed_flaming, consumed_smoldering, pm25_fla, pm25_smo, pm10_fla, pm10_smo, co_fla, co_smo, co2_fla, co2_smo, ch4_fla, ch4_smo, nox_fla, nox_smo, so2_fla, so2_smo, fi_cur, time_index]
+            model_output_list = [consumed_flaming, consumed_smoldering, pm25_fla, pm25_smo, pm10_fla, pm10_smo, co_fla, co_smo, co2_fla, co2_smo, ch4_fla, ch4_smo, nox_fla, nox_smo, so2_fla, so2_smo, fi_cur, crown_fi, time_index]
             chunk_row = list(chunk_row)
             new_row = chunk_row[:-3] + model_output_list + chunk_row[-3:]
             output_totals_chunk.append(new_row)
@@ -129,11 +132,11 @@ def process_chunk_wrapper(args):
 # Write output arrays to CSV files
 def write_output_to_csv(output_totals_array):
     # Path to output files
-    model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/lin-group22/CW/Fire_Atlas_CA/fofem_outputs/fofout_fuelclass44_allyears_FA_single.csv") 
-    # model_totals_path = '/Users/newuser/Desktop/WildfireRP/PostPros/Fire_atlas/test_fofem_run_creekfire/creekfire_FA_fofem_outputs_ORIGFCCS.csv'
+    # model_totals_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/lin-group22/CW/Fire_Atlas_CA/fofem_outputs/flasmo_emissions/default_emiss/fofout_2020_pt1_FA.csv") 
+    model_totals_path = os.path.join('/uufs/chpc.utah.edu/common/home/u6043241/lin-group22/CW/Fire_Atlas_CA/creekfire/updated_met_2_8_26_fofout_creekfire_wrfsfire_svm.csv')
     
     # CSV headers
-    totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type","con_ob", "consumed_flaming", "consumed_smoldering", "pm25_fla", "pm25_smo", "pm10_fla", "pm10_smo", "co_fla", "co_smo", "co2_fla", "co2_smo", "ch4_fla", "ch4_smo", "nox_fla", "nox_smo", "so2_fla", "so2_smo", "fi", "timeidx","fire_id","hourly_growth","FCCS_class_percent"]
+    totals_headers = ["lat", "lon", "date_time", "fuelbed_name", "timestep", "fmois1kh", "fmois100h", "fmois10h", "fmois1h", "fmoislit", "fmoisduff", "percent_crown_burn", "fuelcat", "dufftype", "met_dat_path", "ambient_temp", "windspeed", "emission_factors", "fire_type","con_ob", "consumed_flaming", "consumed_smoldering", "pm25_fla", "pm25_smo", "pm10_fla", "pm10_smo", "co_fla", "co_smo", "co2_fla", "co2_smo", "ch4_fla", "ch4_smo", "nox_fla", "nox_smo", "so2_fla", "so2_smo", "fi", "crown_fi",  "timeidx","fire_id","hourly_growth","FCCS_class_percent"]
 
     # Write output_totals_array to output CSV
     with open(model_totals_path, mode='w', newline='') as outfile:
@@ -151,8 +154,8 @@ if __name__ == '__main__':
     num_name_dict = {}
     project_root = Path(__file__).resolve().parents[3]
     fccs_fuelbeds_path =  os.path.join(project_root, "fofem_python","src","py_fofem","data", "fof_fccs.csv")
-    model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/fire_atlas/hdwi/growth_partitioning/fofem_inputs/fuelclass44_FA_fofem_inputs_single.csv")   #change this to your input data csv
-    # model_data_path = '/Users/newuser/Desktop/WildfireRP/PostPros/Fire_atlas/test_fofem_run_creekfire/creekfire_FA_fofem_inputs.csv'
+    # model_data_path = os.path.join("/uufs/chpc.utah.edu/common/home/u6043241/fire_atlas/hdwi/growth_partitioning/fofem_inputs/2020_pt1_FA_fofem_inputs.csv")   #change this to your input data csv
+    model_data_path = os.path.join('/uufs/chpc.utah.edu/common/home/u6043241/fire_atlas/wrfsfire_svm/updated_met_2_8_26_wrfsfiresvm_fofem_inputs_9_5_10.csv')
     
     #make dictionary of fofem fuelbed names and fofem fuelbed numbers (universal)
     with open(fccs_fuelbeds_path, mode='r') as fccs_file:
