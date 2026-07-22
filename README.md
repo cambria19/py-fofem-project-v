@@ -20,7 +20,7 @@ git clone -b v0.2.0-release https://github.com/cambria19/py-fofem-project-v.git
 cd py-fofem-project-v
 pip install .
 ```
-## FOFEM inputs
+## FOFEM Inputs & Outputs
 
 Table 1. Description of FOFEM inputs
 
@@ -47,14 +47,14 @@ Table 1. Description of FOFEM inputs
 | emission_factors       | default                    | —               | —         | `"default"` (FOFEM) or `"urbanski"` (Urbanski 2014).                                                                |
 
 
-FOFEM Outputs
+Table 2. Description of FOFEM outputs
 
 | **Field**             | **Units**      | **Description**                                           |
 |-----------------------|----------------|-----------------------------------------------------------|
 | consumed_flaming      | kg m-2         | Fuel consumed during the flaming combustion.              |
 | consumed_smoldering   | kg m-2         | Fuel consumed during the smoldering combustion.           |
-| fi                    | W m-2          | Total fire intensity.                                     |
-| crown_fi              | W m-2          | Fire intensity from crown fuel consumption.               |
+| fi                    | kW m-2          | Total fire intensity.                                     |
+| crown_fi              | kW m-2          | Fire intensity from crown fuel consumption.               |
 | pm25_fla              | g m-2          | Emissions of particulate matter <2.5 μm. in flaming       | 
 | pm10_fla              | g m-2          | Emissions of particulate matter <10 μm. in flaming        |
 | co_fla                | g m-2          | Emissions of carbon monoxide (CO) in flaming              |   
@@ -69,3 +69,22 @@ FOFEM Outputs
 | ch4_smo               | g m-2          | Emissions of methane (CH₄) in smoldering                  |         
 | nox_smo               | g m-2          | Emissions of nitrogen oxides (NOₓ) in smoldering          |     
 | so2_smo               | g m-2          | Emissions of sulfur dioxide (SO₂) in smoldering           |   
+
+
+### File Descriptions**
+### Core FOFEM model:
+- **`run_fofem.py`** – Entry point for running FOFEM; contains methods for initializing the run and calling the main program body.  
+- **`datatypes.py`** – Defines data structures used in `py_fofem` and related class methods; also defines global program variables.  
+- **`duff.py`** – Contains the main logic for modeling duff consumption.  
+- **`herb_shrub_foliage.py`** – Methods for calculating the percent of herbaceous, shrub, and canopy fuel consumed.  
+- **`burnup.py`** – Core **BURNUP** implementation; contains the main time loop and consumption rate calculations for most fuel strata.  
+- **`sfi.py`** – Calculates fire intensity and consumption rate for herbaceous and shrub fuels (related to **BURNUP**).  
+- **`use_known_fuelbeds.py`** – Provides functionality to use user-provided canopy and understory fuel loads instead of FCCS fuelbeds.  
+- **`utils.py`** – Utility functions used across the program.  
+- **`es_calc.py`** – Formats and totals raw fuel consumption data, calculates smoldering consumption, and applies emission factors.
+
+### Complementary scripts:
+- **`custom_fofem_runs.py`** - Creates individual FOFEM runs for single or few row entries. Good for quick FOFEM simulations, doesn't require formatting a CSV.
+- **`mp_new_bulk_fofem_runs.py`** - Initializes FOFEM runs for large input CSV files. I.E. Bulk mode, runs in parellel.
+
+  
